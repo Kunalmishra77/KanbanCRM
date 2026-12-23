@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertTriangle, CalendarClock, CheckCircle2, Flame, Sun, Snowflake, Inbox, Send, KanbanSquare, Eye, UserCheck } from "lucide-react";
@@ -6,9 +6,80 @@ import { inBoard, isWaiting } from "@/lib/boards";
 import { MentionInbox } from "@/components/MentionInbox";
 import { useAuth } from "@/lib/auth";
 import { isAssignedTo } from "@/lib/assignee";
-import { format } from "date-fns";
+import { format, startOfDay, addDays, startOfWeek, startOfMonth, endOfMonth, subMonths, subDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import type { Client, Story } from "@shared/schema";
+import { useParties } from "@/lib/parties";
+import { SalesToday } from "@/components/SalesToday";
+import { DeskToday } from "@/components/DeskToday";
+import { perms } from "@shared/roles";
+
+const ymd = (d: Date) => format(d, "yyyy-MM-dd");
+const PRESETS: { id: string; label: string; range: () => [Date, Date] }[] = [
+  { id: "today", label: "Today", range: () => [new Date(), new Date()] },
+  { id: "yesterday", label: "Yesterday", range: () => { const y = subDays(new Date(), 1); return [y, y]; } },
+  { id: "week", label: "This week", range: () => [startOfWeek(new Date(), { weekStartsOn: 1 }), new Date()] },
+  { id: "7d", label: "Last 7 days", range: () => [subDays(new Date(), 6), new Date()] },
+  { id: "month", label: "This month", range: () => [startOfMonth(new Date()), new Date()] },
+  { id: "lastmonth", label: "Last month", range: () => { const m = subMonths(new Date(), 1); return [startOfMonth(m), endOfMonth(m)]; } },
+];
+
+/** My work for any period: pick the days, see how much was due, how much I finished and how much is still open. Each number opens the stories behind it. */
+function PeriodWork({ stories, user }: { stories: Story[]; user: any }) {
+  const [, setLocation] = useLocation();
+  const [preset, setPreset] = useState<string>("week");
+  const init = PRESETS.find((p) => p.id === "week")!.range();
+  const [from, setFrom] = useState(ymd(init[0]));
+  const [to, setTo] = useState(ymd(init[1]));
+  const pick = (id: string) => { const r = PRESETS.find((p) => p.id === id)!.range(); setPreset(id); setFrom(ymd(r[0])); setTo(ymd(r[1])); };
+  const valid = !!from && !!to && from <= to;
+  const a = valid ? startOfDay(new Date(`${from}T00:00:00`)).getTime() : 0;
+  const b = valid ? addDays(startOfDay(new Date(`${to}T00:00:00`)), 1).getTime() : 0;
+  const c = useMemo(() => {
+    if (!valid) return { planned: 0, finished: 0, notFinished: 0, late: 0 };
+    const mine = stories.filter((s) => isAssignedTo(s, user));
+    const due = mine.filter((s) => { const d = s.dueDate ? new Date(s.dueDate).getTime() : NaN; return d >= a && d < b; });
+    const open = due.filter((s) => s.status !== "Done");
+    return {
+      planned: due.length,
+      finished: mine.filter((s) => { const u = new Date(s.updatedAt as any).getTime(); return s.status === "Done" && u >= a && u < b; }).length,
+      notFinished: open.length,
+      late: open.filter((s) => new Date(s.dueDate).getTime() < Date.now()).length,
+    };
+  }, [stories, user, a, b, valid]);
+  const q = `from=${encodeURIComponent(new Date(a).toISOString())}&to=${encodeURIComponent(new Date(b).toISOString())}`;
+  const tiles = [
+    { key: "planned", label: "Due in this period", value: c.planned, to: `/global-kanban?mine=1&scope=planned&${q}`, tone: "text-foreground" },
+    { key: "finished", label: "Finished in this period", value: c.finished, to: `/global-kanban?mine=1&scope=completed&${q}`, tone: c.finished ? "text-green-600 dark:text-green-300" : "text-muted-foreground" },
+    { key: "notfinished", label: c.late ? `Not finished · ${c.late} late` : "Not finished", value: c.notFinished, to: `/global-kanban?mine=1&scope=planned&${q}`, tone: c.late ? "text-red-600 dark:text-red-300" : c.notFinished ? "text-amber-600 dark:text-amber-300" : "text-muted-foreground" },
+  ];
+  const chip = (on: boolean) => cn("h-8 rounded-md border px-2.5 text-xs font-medium", on ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border");
+  return (
+    <Card className="macos-card border-none" data-testid="period-work">
+      <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" />My work in a period</CardTitle></CardHeader>
+      <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {PRESETS.map((p) => <button key={p.id} type="button" className={chip(preset === p.id)} onClick={() => pick(p.id)} data-testid={`period-${p.id}`}>{p.label}</button>)}
+          <span className="mx-1 text-xs text-muted-foreground">or pick days:</span>
+          <input type="date" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPreset("custom"); }} className="h-8 rounded-md border bg-background px-2 text-sm" aria-label="From" data-testid="period-from" />
+          <span className="text-xs text-muted-foreground">to</span>
+          <input type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPreset("custom"); }} className="h-8 rounded-md border bg-background px-2 text-sm" aria-label="To" data-testid="period-to" />
+        </div>
+        {valid ? (
+          <div className="grid grid-cols-3 gap-2">
+            {tiles.map((t) => (
+              <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`period-${t.key}`} className="text-left rounded-xl border bg-white/60 dark:bg-white/[0.05] p-3 hover:shadow-sm transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
+                <p className={cn("text-2xl font-bold leading-none tabular-nums", t.tone)}>{t.value}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t.label}</p>
+              </button>
+            ))}
+          </div>
+        ) : <p className="text-sm text-red-600" data-testid="period-bad">Pick a start day that is not after the end day.</p>}
+        <p className="text-[11px] text-muted-foreground">Tap a number to open those stories. "Finished" counts stories marked Done in these days.</p>
+      </CardContent>
+    </Card>
+  );
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -58,7 +129,7 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
       doneToday: given.filter((s) => s.status === "Done" && new Date(s.updatedAt as any).getTime() >= dayStart.getTime()).length,
     };
     const byTemp = Object.fromEntries(
-      TEMPS.map(({ stage }) => [stage, open.filter((s) => stageOf.get(s.clientId) === stage).length]),
+      TEMPS.map(({ stage }) => [stage, open.filter((s) => stageOf.get(s.clientId ?? "") === stage).length]),
     );
     const upNext = [...open]
       .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
@@ -71,7 +142,7 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
     return { delegated, overdue: overdue.length, dueToday: dueToday.length, doneToday: doneToday.length, waiting: waiting.length, boards, byTemp, upNext, stageOf, clientsByTemp, myClients: myClients.length, dayStart: dayStart.toISOString() };
   }, [stories, clients, user]);
 
-  const clientName = (id: string) => clients.find((c) => c.id === id)?.name ?? "Client";
+  const { labelOf } = useParties();
 
   // Every number opens the stories behind it on the Global Board (mine=1: always the person's own)
   const mineBoard = (q = "") => `/global-kanban?mine=1${q ? "&" + q : ""}`;
@@ -119,6 +190,9 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
     <section className="space-y-3" data-testid="my-work">
       <h2 className="text-lg font-semibold tracking-tight">My day</h2>
 
+      {perms.leadDeskAccess(user as any) && <DeskToday />}
+      {(user as any)?.team === "Sales" && <SalesToday />}
+
       {delegatesMost && delegatedBlock}
 
 
@@ -141,6 +215,8 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
           </button>
         ))}
       </div>
+
+      <PeriodWork stories={stories} user={user} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 [&>*]:min-w-0" data-testid="my-boards">
         {boardTiles.map((t) => (
@@ -189,7 +265,7 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium truncate">{s.title}</span>
-                    <span className="block text-xs text-muted-foreground truncate">{clientName(s.clientId)}</span>
+                    <span className="block text-xs text-muted-foreground truncate">{labelOf(s)}</span>
                   </span>
                   <span className={cn("text-xs shrink-0", late ? "text-red-600 dark:text-red-300 font-semibold" : "text-muted-foreground")}>
                     {format(new Date(s.dueDate), "d MMM")}

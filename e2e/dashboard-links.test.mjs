@@ -116,6 +116,18 @@ ok(JSON.stringify(await allBoard(p)) === JSON.stringify(['Cold client follow-up'
 await p.goto(BASE + '/global-kanban'); await p.waitForTimeout(2000);
 ok((await p.getByTestId('board-me').getAttribute('aria-selected')) === 'true', 'lead: opening the board directly starts on All my work');
 
+// "My work in a period": presets and custom days, numbers open the stories behind them
+p = await as(sales, salesOnly);
+await p.goto(BASE + '/'); await p.waitForTimeout(2000); if (await p.getByTestId('dash-tab-me').isVisible().catch(() => false)) { await p.getByTestId('dash-tab-me').click(); await p.waitForTimeout(400); }
+ok(await p.getByTestId('period-work').isVisible(), 'My work has a "period" card');
+await p.getByTestId('period-lastmonth').click();
+ok((await p.getByTestId('period-from').inputValue()).endsWith('-01'), 'Last month starts on day 1');
+await p.getByTestId('period-from').fill('2020-01-05'); await p.getByTestId('period-to').fill('2020-01-01');
+ok(await p.getByTestId('period-bad').isVisible(), 'a start after the end is explained');
+await p.getByTestId('period-7d').click();
+await p.getByTestId('period-finished').click(); await p.waitForTimeout(800);
+ok(/scope=completed/.test(p.url()) && /from=/.test(p.url()) && /to=/.test(p.url()), 'Finished opens the board with the period', p.url());
+
 console.log(`\n${pass} passed, ${fail.length} failed`); for (const f of fail) console.log('FAIL', f);
 await b.close(); server.close();
 process.exit(fail.length ? 1 : 0);

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useState, useEffect } from "react";
@@ -11,7 +11,7 @@ import { Loader2, Calendar as CalendarIcon, Check, ChevronsUpDown, User } from "
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import { useClients, useCreateStory, useUsers } from "@/lib/queries";
+import { useClients, useLeads, useCreateStory, useUsers } from "@/lib/queries";
 import { useAuth, useIsFounder } from "@/lib/auth";
 import { perms } from "@shared/roles";
 import { useCreateRecurringTask } from "@/lib/serviceQueries";
@@ -31,10 +31,13 @@ interface CreateStoryModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultClientId?: string;
+  defaultLeadId?: string; // opened from a lead's page: a task before the sale
 }
 
-export function CreateStoryModal({ open, onOpenChange, defaultClientId }: CreateStoryModalProps) {
+export function CreateStoryModal({ open, onOpenChange, defaultClientId, defaultLeadId }: CreateStoryModalProps) {
   const { data: clients = [] } = useClients();
+  const { data: leads = [] } = useLeads();
+  const defaultPartyId = defaultClientId || defaultLeadId || "";
   const { mutate: createStory, isPending } = useCreateStory();
   const { user } = useAuth();
   const isFounder = useIsFounder();
@@ -50,12 +53,18 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId }: Create
   const [days, setDays] = useState<number[]>(() => [new Date().getDay()]);
   const [monthDay, setMonthDay] = useState("1");
   const [dueTime, setDueTime] = useState("end");
+  const [endDate, setEndDate] = useState(""); // repeating tasks: the last day it comes (empty = never stops)
   const [forTeam, setForTeam] = useState("person");
   const [team, setTeam] = useState("");
   const [excluded, setExcluded] = useState<string[]>([]); // team members who should NOT get the repeating task
   const [error, setError] = useState("");
   const { data: users = [] } = useUsers();
-  const [clientId, setClientId] = useState(defaultClientId || "");
+  // The chosen client or lead
+  const [selectedId, setSelectedId] = useState(defaultPartyId);
+  const isLead = (leads as any[]).some((l) => l.id === selectedId) || (!!selectedId && selectedId === defaultLeadId);
+  const party = isLead ? { clientId: null, leadId: selectedId } : { clientId: selectedId, leadId: null };
+  // Lost leads need no more work
+  const openLeads = (leads as any[]).filter((l) => l.stage !== "Lost" || l.id === defaultLeadId);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("Medium");
@@ -65,25 +74,25 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId }: Create
 
   useEffect(() => {
     if (open) {
-      if (defaultClientId) {
-        setClientId(defaultClientId);
+      if (defaultPartyId) {
+        setSelectedId(defaultPartyId);
       }
     }
-  }, [open, defaultClientId]);
+  }, [open, defaultPartyId]);
 
   const resetForm = () => {
     setExcluded([]);
-    setClientId(defaultClientId || "");
+    setSelectedId(defaultPartyId);
     setTitle("");
     setDescription("");
     setPriority("Medium");
     setAssignedTo("unassigned");
     setDate(undefined);
-    setRepeat("none"); setWeekday("1"); setDays([new Date().getDay()]); setMonthDay("1"); setDueTime("end"); setForTeam("person"); setTeam(""); setError("");
+    setRepeat("none"); setWeekday("1"); setDays([new Date().getDay()]); setMonthDay("1"); setDueTime("end"); setEndDate(""); setForTeam("person"); setTeam(""); setError("");
   };
 
   const handleSubmit = () => {
-    if (!clientId || !title.trim()) {
+    if (!selectedId || !title.trim()) {
       return;
     }
 
@@ -93,17 +102,18 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId }: Create
       const self = !canRepeatForOthers;
       const chosenTeam = leadTeam || team;
       if (repeat === "weekly" && days.length === 0) return setError("Pick at least one day.");
+      if (endDate && endDate < istDate()) return setError("The last day cannot be before today.");
       if (!self && forTeam === "team" && !chosenTeam) return setError("Choose the team.");
       if (!self && forTeam === "person" && assignedTo === "unassigned") return setError("Choose the person, or pick a whole team.");
       if (leadTeam && forTeam === "person" && assignedTo !== user?.id && (users as any[]).find((u) => u.id === assignedTo)?.team !== leadTeam)
         return setError(`Choose someone in the ${leadTeam} team.`);
       createRecurring({
-        clientId, title: title.trim(), description: description.trim(), priority, repeat,
+        ...party, title: title.trim(), description: description.trim(), priority, repeat,
         weekday: repeat === "weekly" ? [...days].sort()[0] : null,
         weekdays: repeat === "weekly" ? [...days].sort() : null,
         monthDay: repeat === "monthly" ? Number(monthDay) : null,
         dueTime: dueTime === "end" ? null : dueTime,
-        startDate: istDate(),
+        startDate: istDate(), endDate: endDate || null,
         team: !self && forTeam === "team" ? chosenTeam : null,
         excludeIds: !self && forTeam === "team" ? excluded : [],
         assigneeIds: self ? [user!.id] : forTeam === "person" ? [assignedTo] : [],
@@ -127,7 +137,7 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId }: Create
     }
 
     createStory({
-      clientId,
+      ...party,
       title: title.trim(),
       description: description.trim(),
       priority,
@@ -146,7 +156,7 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId }: Create
     });
   };
 
-  const isValid = clientId && title.trim();
+  const isValid = selectedId && title.trim();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -161,20 +171,32 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId }: Create
         <div className="p-4 sm:p-6 space-y-6 bg-white/30 dark:bg-white/[0.05]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Client *</Label>
-              <Select value={clientId} onValueChange={setClientId}>
+              <Label>Client or lead *</Label>
+              <Select value={selectedId} onValueChange={setSelectedId}>
                 <SelectTrigger className="macos-input" data-testid="select-story-client">
-                  <SelectValue placeholder="Select client" />
+                  <SelectValue placeholder="Select client or lead" />
                 </SelectTrigger>
                 <SelectContent>
-                  {clients.length === 0 ? (
+                  {clients.length === 0 && openLeads.length === 0 && (
                     <div className="py-2 px-3 text-sm text-muted-foreground">
-                      No clients available. Create a client first.
+                      No clients or leads yet. Create one first.
                     </div>
-                  ) : (
-                    clients.map((client: ClientData) => (
-                      <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
-                    ))
+                  )}
+                  {clients.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>Clients</SelectLabel>
+                      {clients.map((client: ClientData) => (
+                        <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
+                  {openLeads.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>Leads (before the sale)</SelectLabel>
+                      {openLeads.map((lead: ClientData) => (
+                        <SelectItem key={lead.id} value={lead.id}>{lead.name}</SelectItem>
+                      ))}
+                    </SelectGroup>
                   )}
                 </SelectContent>
               </Select>
@@ -281,6 +303,17 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId }: Create
                       <Input type="time" className="macos-input" value={dueTime} onChange={(e) => setDueTime(e.target.value || "19:00")} data-testid="input-due-time" />
                     </div>
                   )}
+                  <div className="space-y-2 sm:col-span-2" data-testid="repeat-end">
+                    <Label htmlFor="repeat-end-date">Last day <span className="font-normal text-muted-foreground">(optional · empty = keeps repeating)</span></Label>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Input id="repeat-end-date" type="date" min={istDate()} className="macos-input w-[11rem]" value={endDate} onChange={(e) => setEndDate(e.target.value)} data-testid="input-end-date" />
+                      {[["1 week", 7], ["2 weeks", 14], ["4 weeks", 28], ["3 months", 90]].map(([l, n]) => (
+                        <button key={l as string} type="button" onClick={() => setEndDate(istDate(Date.now() + (n as number) * 86_400_000))} className="h-9 rounded-md border px-2.5 text-xs font-medium hover:bg-muted" data-testid={`end-${(l as string).replace(" ", "")}`}>{l}</button>
+                      ))}
+                      {endDate && <button type="button" onClick={() => setEndDate("")} className="h-9 rounded-md px-2 text-xs text-primary underline" data-testid="end-clear">No end</button>}
+                    </div>
+                    {endDate && <p className="text-xs text-muted-foreground">It stops after {new Date(endDate + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}. Open copies stay; no new ones are made.</p>}
+                  </div>
                   {!canRepeatForOthers ? (
                     <p className="text-xs text-muted-foreground sm:col-span-2">This repeating task will be created for you.</p>
                   ) : (
