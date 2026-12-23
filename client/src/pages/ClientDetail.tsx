@@ -5,11 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, ArrowLeft, TrendingUp, IndianRupee, Loader2, FileText, Trash2, Pencil, Upload, X, Receipt, Phone, Video, Mail, MessageSquare, AlertTriangle, ArrowRightLeft } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { ProposalAnalyzer } from "@/components/ProposalAnalyzer";
 import { StoryModal } from "@/components/StoryModal";
 import { CreateStoryModal } from "@/components/CreateStoryModal";
 import { EntityTimeline } from "@/components/EntityTimeline";
 import { useClient, useStories, useUpdateStory, useInvoices, useCreateInvoice, useUpdateInvoice, useDeleteInvoice, useCommunications, useCreateCommunication, useDeleteCommunication, useConvertToLead } from "@/lib/queries";
-import { useIsOwner, useIsHROrOwner } from "@/lib/auth";
+import { useIsFounder, useCanViewFinance, useCanManageTeam } from "@/lib/auth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +24,7 @@ type KanbanStatus = 'To Do' | 'In Progress' | 'Blocked' | 'Review' | 'Done';
 
 type Story = {
   id: string;
-  clientId: string;
+  clientId: string | null;
   title: string;
   description?: string | null;
   assignedTo?: string | null;
@@ -53,12 +54,13 @@ export default function ClientDetail() {
   const [, params] = useRoute("/clients/:id");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const isOwner = useIsOwner();
-  const isHROrOwner = useIsHROrOwner();
+  const isFounder = useIsFounder();
+  const canViewFinance = useCanViewFinance();
+  const canManageTeam = useCanManageTeam();
 
   const { data: client, isLoading: isLoadingClient } = useClient(params?.id || '');
   const { data: allStories = [], isLoading: isLoadingStories } = useStories(params?.id);
-  const { data: invoices = [], isLoading: isLoadingInvoices } = useInvoices(params?.id || '');
+  const { data: invoices = [], isLoading: isLoadingInvoices } = useInvoices(params?.id || '', useCanViewFinance());
   const { data: communications = [], isLoading: isLoadingComms } = useCommunications(params?.id || '');
   const { mutate: updateStory } = useUpdateStory();
   const { mutate: createInvoice, isPending: isCreatingInvoice } = useCreateInvoice();
@@ -104,7 +106,7 @@ export default function ClientDetail() {
 
     if (past) {
       return (
-        <Badge className="bg-red-500/10 text-red-600 border border-red-200 gap-1 font-normal">
+        <Badge className="bg-red-500/10 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-500/40 gap-1 font-normal">
           <AlertTriangle className="h-3 w-3" />
           Contract ended: {format(endDate, 'MMM dd, yyyy')}
         </Badge>
@@ -112,7 +114,7 @@ export default function ClientDetail() {
     }
     if (daysUntil <= 30) {
       return (
-        <Badge className="bg-orange-500/10 text-orange-600 border border-orange-200 gap-1 font-normal">
+        <Badge className="bg-orange-500/10 text-orange-600 dark:text-orange-300 border border-orange-200 dark:border-orange-500/40 gap-1 font-normal">
           <AlertTriangle className="h-3 w-3" />
           Contract ends: {format(endDate, 'MMM dd, yyyy')}
         </Badge>
@@ -282,7 +284,7 @@ export default function ClientDetail() {
 
   return (
     <div className="min-h-[calc(100vh-8rem)] sm:h-[calc(100vh-8rem)] flex flex-col space-y-4 animate-in fade-in duration-500">
-      <div className="flex flex-col gap-4 border-b border-white/10 pb-4">
+      <div className="flex flex-col gap-4 border-b border-white/10 dark:border-white/10 pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/clients">
             <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full">
@@ -303,8 +305,8 @@ export default function ClientDetail() {
             </Badge>
             {getContractEndDateBadge()}
           </div>
-          <div className="w-full sm:w-auto sm:ml-auto flex gap-2 flex-shrink-0">
-            {isOwner && (
+          <div className="w-full sm:w-auto sm:ml-auto flex flex-wrap gap-2">
+            {(
               <Button
                 variant="outline"
                 className="w-full sm:w-auto gap-2 border-primary/20 text-primary hover:bg-primary/5"
@@ -316,6 +318,7 @@ export default function ClientDetail() {
                 Convert to Lead
               </Button>
             )}
+            <ProposalAnalyzer clientId={client.id} clientName={client.name} />
             <Button
               className="w-full sm:w-auto gap-2 shadow-lg shadow-primary/20"
               onClick={() => setIsCreateStoryOpen(true)}
@@ -328,7 +331,7 @@ export default function ClientDetail() {
         </div>
 
         <div className="flex flex-wrap gap-4 text-sm">
-          {isOwner && (
+          {canViewFinance && (
             <>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <IndianRupee className="h-4 w-4 text-green-500" />
@@ -350,7 +353,7 @@ export default function ClientDetail() {
       <Tabs defaultValue="kanban" className="flex-1 min-h-0 flex flex-col">
         <TabsList className="w-full sm:w-fit overflow-x-auto">
           <TabsTrigger value="kanban" data-testid="tab-kanban">Kanban Board</TabsTrigger>
-          {isOwner && (
+          {canViewFinance && (
             <TabsTrigger value="invoices" data-testid="tab-invoices">
               Invoices ({invoices.length})
             </TabsTrigger>
@@ -448,7 +451,7 @@ export default function ClientDetail() {
                             <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed">{comm.summary}</p>
                           </div>
                         </div>
-                        {isHROrOwner && (
+                        {canManageTeam && (
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive flex-shrink-0">
@@ -483,7 +486,7 @@ export default function ClientDetail() {
           })()}
         </TabsContent>
 
-        {isOwner && (
+        {canViewFinance && (
           <TabsContent value="invoices" className="flex-1 min-h-0 mt-4 overflow-auto">
             <div className="space-y-4">
               <div className="macos-card p-4">
@@ -538,11 +541,11 @@ export default function ClientDetail() {
                       </div>
                       <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                         {invoice.status === 'paid' ? (
-                          <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Paid</span>
+                          <span className="text-xs bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-full font-medium">Paid</span>
                         ) : new Date(invoice.issuedOn) < new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) ? (
-                          <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-medium">Overdue</span>
+                          <span className="text-xs bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full font-medium">Overdue</span>
                         ) : (
-                          <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full font-medium">Pending</span>
+                          <span className="text-xs bg-yellow-100 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded-full font-medium">Pending</span>
                         )}
                         <span className="font-semibold text-lg">₹{parseFloat(invoice.amount).toLocaleString('en-IN')}</span>
                         <div className="flex gap-1">
@@ -550,7 +553,7 @@ export default function ClientDetail() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="text-green-600 hover:text-green-700 hover:bg-green-50 text-xs px-2"
+                              className="text-green-600 dark:text-green-300 hover:text-green-700 hover:bg-green-50 text-xs px-2"
                               onClick={() => updateInvoice({ id: invoice.id, data: { status: 'paid' } })}
                               data-testid={`mark-paid-${invoice.id}`}
                             >
@@ -784,7 +787,7 @@ export default function ClientDetail() {
           <AlertDialogHeader>
             <AlertDialogTitle>Convert Client to Lead</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to convert this client back to a lead? Converting will delete the client and all associated stories, tasks, comments, and invoices. This action cannot be undone.
+              Are you sure you want to convert this client back to a lead? Tasks, repeating tasks and their comments move to the lead. The client record, its invoices and communication logs are deleted. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

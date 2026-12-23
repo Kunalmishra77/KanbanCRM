@@ -92,6 +92,8 @@ export function useConvertToLead() {
       queryClient.removeQueries({ queryKey: ['clients', id] });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
       queryClient.invalidateQueries({ queryKey: ['leads'] });
+      queryClient.invalidateQueries({ queryKey: ['stories'] });
+      queryClient.invalidateQueries({ queryKey: ['recurring-tasks'] });
       queryClient.invalidateQueries({ queryKey: ['activity'] });
       toast({ title: "Client converted back to Lead successfully" });
     },
@@ -149,6 +151,44 @@ export function useUpdateStory() {
   });
 }
 
+/** "Assigned to me": take on a story somebody gave you. */
+export function useAcceptStory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dueDate }: { id: string; dueDate?: string }) => storiesAPI.accept(id, dueDate),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['stories'] });
+      queryClient.invalidateQueries({ queryKey: ['activity'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+/** "Assigned to me": decline with a reason (the story goes back to whoever assigned it). */
+export function useDeclineStory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => storiesAPI.decline(id, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['stories'] });
+      queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'comments' });
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+/** "Assigned to me": a note back to whoever assigned the story (saved as a comment). */
+export function useStoryFeedback() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, message }: { id: string; message: string }) => storiesAPI.feedback(id, message),
+    onSuccess: (_d, v) => {
+      queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'comments' });
+      queryClient.invalidateQueries({ queryKey: ['stories', v.id] });
+    },
+  });
+}
+
 export function useDeleteStory() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -195,6 +235,26 @@ export function useCreateComment() {
   });
 }
 
+export function useEditComment(storyId: string) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: string }) => commentsAPI.edit(id, body),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['comments', storyId] }); toast({ title: "Comment updated" }); },
+    onError: (error: Error) => toast({ title: "Could not edit the comment", description: error.message, variant: "destructive" }),
+  });
+}
+
+export function useDeleteComment(storyId: string) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: (id: string) => commentsAPI.remove(id),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['comments', storyId] }); toast({ title: "Comment deleted" }); },
+    onError: (error: Error) => toast({ title: "Could not delete the comment", description: error.message, variant: "destructive" }),
+  });
+}
+
 // Activity log queries
 export function useActivityLog(limit = 10) {
   return useQuery({
@@ -204,11 +264,12 @@ export function useActivityLog(limit = 10) {
 }
 
 // Invoice queries
-export function useInvoices(clientId: string) {
+/** Invoices are for founders and the accountant; others skip the request (it would only be refused, 4 times). */
+export function useInvoices(clientId: string, allowed = true) {
   return useQuery({
     queryKey: ['invoices', clientId],
     queryFn: () => invoicesAPI.getByClient(clientId),
-    enabled: !!clientId,
+    enabled: !!clientId && allowed,
   });
 }
 
@@ -458,8 +519,19 @@ export function useDeleteLead() {
   const { toast } = useToast();
   return useMutation({
     mutationFn: leadsAPI.delete,
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['leads'] }); toast({ title: "Lead deleted" }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['leads'] }); queryClient.invalidateQueries({ queryKey: ['stories'] }); toast({ title: "Lead deleted" }); },
     onError: (e: Error) => toast({ title: "Failed to delete lead", description: e.message, variant: "destructive" }),
+  });
+}
+
+export function useConvertLeadToClient() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: ({ leadId, data }: { leadId: string; data: any }) => leadsAPI.convertToClient(leadId, data),
+    // Everything that showed the lead now shows the client
+    onSuccess: () => queryClient.invalidateQueries(),
+    onError: (e: Error) => toast({ title: "Failed to convert the lead", description: e.message, variant: "destructive" }),
   });
 }
 
@@ -571,10 +643,11 @@ export function useDeleteInternalDocument() {
 }
 
 // ─── Salary Records ──────────────────────────────────────────────────────────
-export function useSalaryRecords(employeeId?: string) {
+export function useSalaryRecords(employeeId?: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['salary-records', employeeId],
     queryFn: () => salaryAPI.getAll(employeeId),
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -609,10 +682,11 @@ export function useDeleteSalaryRecord() {
 }
 
 // ─── Incentives ──────────────────────────────────────────────────────────────
-export function useIncentives(employeeId?: string) {
+export function useIncentives(employeeId?: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['incentives', employeeId],
     queryFn: () => incentivesAPI.getAll(employeeId),
+    enabled: options?.enabled ?? true,
   });
 }
 

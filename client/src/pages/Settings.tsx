@@ -1,5 +1,6 @@
+import { ROLES, ROLE_LABELS, roleOf } from "@shared/roles";
 import { useTheme } from "next-themes";
-import { useAuth, useIsOwner } from "@/lib/auth";
+import { useAuth, useIsFounder } from "@/lib/auth";
 import { useUsers, useUpdateUser } from "@/lib/queries";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -17,21 +18,19 @@ import { CreateEmployeeModal } from "@/components/CreateEmployeeModal";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { useState } from "react";
 
-const USER_TYPE_LABELS: Record<string, string> = {
-  'co-founder': 'Owner',
-  'hr': 'HR',
-  'employee': 'Employee',
-};
+const USER_TYPE_LABELS: Record<string, string> = ROLE_LABELS;
 
 const USER_TYPE_BADGE: Record<string, string> = {
-  'co-founder': 'bg-purple-100 text-purple-700 border-purple-200',
-  'hr': 'bg-blue-100 text-blue-700 border-blue-200',
-  'employee': 'bg-gray-100 text-gray-700 border-gray-200',
+  'founder': 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-500/40',
+  'team_lead': 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/40',
+  'hr': 'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40',
+  'accountant': 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/40',
+  'employee': 'bg-muted text-foreground/80 border-border',
 };
 
 export default function Settings() {
   const { user } = useAuth();
-  const isOwner = useIsOwner();
+  const isFounder = useIsFounder();
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const { data: allUsers = [], isLoading } = useUsers();
@@ -39,8 +38,7 @@ export default function Settings() {
   const [showAddMember, setShowAddMember] = useState(false);
 
   function handleRoleChange(userId: string, newUserType: string) {
-    const roleMap: Record<string, string> = { 'co-founder': 'admin', 'hr': 'hr', 'employee': 'editor' };
-    updateUser({ id: userId, data: { userType: newUserType, role: roleMap[newUserType] || 'editor' } }, {
+    updateUser({ id: userId, data: { userType: newUserType } }, {
       onSuccess: () => toast({ title: "Role updated successfully" }),
       onError: () => toast({ title: "Failed to update role", variant: "destructive" }),
     });
@@ -96,7 +94,7 @@ export default function Settings() {
               <div className="space-y-1">
                 <p className="font-medium text-lg">{user?.firstName} {user?.lastName}</p>
                 <p className="text-sm text-muted-foreground">{user?.email}</p>
-                <p className="text-xs text-muted-foreground capitalize">Role: {user?.role || 'editor'}</p>
+                <p className="text-xs text-muted-foreground capitalize">Role: {ROLE_LABELS[roleOf(user)]}</p>
               </div>
             </div>
           </CardContent>
@@ -143,7 +141,7 @@ export default function Settings() {
             </div>
           </CardContent>
         </Card>
-        {isOwner && (
+        {isFounder && (
           <Card className="macos-card">
             <CardHeader className="flex flex-row items-center gap-4 pb-4">
               <div className="p-2 rounded-lg bg-primary/10">
@@ -157,7 +155,7 @@ export default function Settings() {
             </CardHeader>
             <CardContent className="space-y-3">
               {(allUsers as any[]).map((u: any) => (
-                <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-secondary/40 border border-black/5">
+                <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-secondary/40 border border-black/5 dark:border-white/10">
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar className="h-8 w-8 shrink-0">
                       <AvatarImage src={u.profileImageUrl || undefined} />
@@ -170,21 +168,21 @@ export default function Settings() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {u.id === user?.id ? (
-                      <Badge variant="outline" className={cn("text-[11px]", USER_TYPE_BADGE[u.userType] || USER_TYPE_BADGE.employee)}>
-                        {USER_TYPE_LABELS[u.userType] || 'Employee'} (You)
+                      <Badge variant="outline" className={cn("text-[11px]", USER_TYPE_BADGE[roleOf(u)])}>
+                        {USER_TYPE_LABELS[roleOf(u)]} (You)
                       </Badge>
                     ) : (
                       <Select
-                        value={u.userType || 'employee'}
+                        value={roleOf(u)}
                         onValueChange={v => handleRoleChange(u.id, v)}
                       >
                         <SelectTrigger className="h-8 w-32 text-xs">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="employee">Employee</SelectItem>
-                          <SelectItem value="hr">HR</SelectItem>
-                          <SelectItem value="co-founder">Owner</SelectItem>
+                          {ROLES.map((r) => (
+                            <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     )}

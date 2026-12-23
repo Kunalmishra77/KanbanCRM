@@ -1,5 +1,5 @@
 import { useClients, useDeleteClient, useStories, useConvertToLead } from "@/lib/queries";
-import { useAuth, useIsHROrOwner, useIsOwner } from "@/lib/auth";
+import { useAuth, useIsFounder, useCanViewFinance, useCanManageTeam } from "@/lib/auth";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,11 +54,11 @@ function getHealthScore(client: ClientData, stories: any[]): { score: number; la
   const stageScore = client.stage === 'Hot' ? 20 : client.stage === 'Warm' ? 15 : client.stage === 'Cold' ? 8 : client.stage === 'Hold' ? 10 : 0;
 
   const total_score = Math.round(progressScore + revenueScore + stageScore);
-  if (client.stage === 'Dropped') return { score: 0, label: 'Inactive', color: 'bg-gray-100 text-gray-500' };
-  if (client.stage === 'Hold') return { score: total_score, label: 'On Hold', color: 'bg-amber-100 text-amber-700' };
-  if (total_score >= 65) return { score: total_score, label: 'Healthy', color: 'bg-green-100 text-green-700' };
-  if (total_score >= 35) return { score: total_score, label: 'At Risk', color: 'bg-yellow-100 text-yellow-700' };
-  return { score: total_score, label: 'Critical', color: 'bg-red-100 text-red-700' };
+  if (client.stage === 'Dropped') return { score: 0, label: 'Inactive', color: 'bg-muted text-muted-foreground' };
+  if (client.stage === 'Hold') return { score: total_score, label: 'On Hold', color: 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300' };
+  if (total_score >= 65) return { score: total_score, label: 'Healthy', color: 'bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300' };
+  if (total_score >= 35) return { score: total_score, label: 'At Risk', color: 'bg-yellow-100 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-300' };
+  return { score: total_score, label: 'Critical', color: 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300' };
 }
 
 export default function Clients() {
@@ -66,8 +66,9 @@ export default function Clients() {
   const { data: stories = [] } = useStories();
   const { mutate: deleteClient } = useDeleteClient();
   const { mutate: convertToLead } = useConvertToLead();
-  const isHROrOwner = useIsHROrOwner();
-  const isOwner = useIsOwner();
+  const canManageTeam = useCanManageTeam();
+  const isFounder = useIsFounder();
+  const canViewFinance = useCanViewFinance();
   const CLIENT_STAGES = ['Hot', 'Warm', 'Cold', 'Hold', 'Dropped'] as const;
 
   const [, setLocation] = useLocation();
@@ -107,7 +108,7 @@ export default function Clients() {
           </p>
         </div>
         <div className="flex w-full sm:w-auto flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-          {isHROrOwner && (
+          {(
             <Button
               className="w-full sm:w-auto gap-2 shadow-lg shadow-primary/20"
               onClick={() => setIsCreateOpen(true)}
@@ -154,13 +155,13 @@ export default function Clients() {
                         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between p-4 gap-6">
                           
                           {/* Client Identity & Industry */}
-                          <div className="flex items-center gap-4 min-w-[240px] max-w-[340px] shrink-0">
-                            <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-orange-500/20 flex items-center justify-center border border-white/20 shrink-0">
+                          <div className="flex items-center gap-4 min-w-0 w-full lg:w-auto lg:min-w-[240px] lg:max-w-[340px] lg:shrink-0">
+                            <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-orange-500/20 flex items-center justify-center border border-white/20 dark:border-white/10 shrink-0">
                               <Briefcase className="h-5 w-5 text-primary" />
                             </div>
-                            <div className="space-y-0.5 truncate">
+                            <div className="space-y-0.5 min-w-0 flex-1">
                               <h3 className="font-semibold text-base sm:text-lg text-foreground truncate hover:text-primary transition-colors">
-                                <Link href={`/clients/${client.id}`}>{client.name}</Link>
+                                <Link href={`/clients/${client.id}`} className="block truncate py-2 -my-2">{client.name}</Link>
                               </h3>
                               <p className="text-xs text-muted-foreground truncate">{client.industry}</p>
                             </div>
@@ -173,18 +174,18 @@ export default function Clients() {
                             </Badge>
                             <Badge variant="outline" className={cn(
                               "border-0 text-[10px] px-2.5 py-1 rounded-full",
-                              client.stage === 'Hot' ? "bg-red-500/10 text-red-600" :
-                              client.stage === 'Warm' ? "bg-orange-500/10 text-orange-600" :
-                              client.stage === 'Dropped' ? "bg-gray-500/10 text-gray-600" :
-                              "bg-blue-500/10 text-blue-600"
+                              client.stage === 'Hot' ? "bg-red-500/10 text-red-600 dark:text-red-300" :
+                              client.stage === 'Warm' ? "bg-orange-500/10 text-orange-600 dark:text-orange-300" :
+                              client.stage === 'Dropped' ? "bg-gray-500/10 text-foreground/80" :
+                              "bg-blue-500/10 text-blue-600 dark:text-blue-300"
                             )}>
                               {client.stage}
                             </Badge>
                           </div>
 
                           {/* Commercials Section (Collected vs Expected) */}
-                          {isOwner && (
-                            <div className="flex-1 min-w-[200px] max-w-[320px] space-y-2 shrink-0">
+                          {canViewFinance && (
+                            <div className="flex-1 min-w-0 lg:min-w-[200px] max-w-[320px] space-y-2 lg:shrink-0">
                               <div className="flex items-center justify-between text-xs">
                                 <span className="text-muted-foreground flex items-center gap-1">
                                   <Receipt className="h-3.5 w-3.5 text-primary/70" />
@@ -216,7 +217,7 @@ export default function Clients() {
                           )}
 
                           {/* Project Progress */}
-                          <div className="flex-1 min-w-[200px] max-w-[320px] space-y-2 shrink-0">
+                          <div className="flex-1 min-w-0 lg:min-w-[200px] max-w-[320px] space-y-2 lg:shrink-0">
                             <div className="flex justify-between text-xs text-muted-foreground">
                               <span>Project Progress</span>
                               <span className="font-semibold">{Number(client.averageProgress).toFixed(0)}%</span>
@@ -238,7 +239,7 @@ export default function Clients() {
                                 View Details
                               </Button>
                             </Link>
-                            {isHROrOwner && (
+                            {(
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button
@@ -253,9 +254,9 @@ export default function Clients() {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="macos-panel">
-                                  {isOwner && (
+                                  {(
                                     <DropdownMenuItem
-                                      className="cursor-pointer text-orange-600 focus:text-orange-700"
+                                      className="cursor-pointer text-orange-600 dark:text-orange-300 focus:text-orange-700"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setClientToConvert(client.id);
@@ -277,6 +278,7 @@ export default function Clients() {
                                     <Pencil className="h-4 w-4 mr-2" />
                                     Edit Client
                                   </DropdownMenuItem>
+                                  {isFounder && (
                                   <DropdownMenuItem
                                     className="text-destructive focus:text-destructive cursor-pointer"
                                     onClick={(e) => {
@@ -288,6 +290,7 @@ export default function Clients() {
                                     <Trash2 className="h-4 w-4 mr-2" />
                                     Delete Client
                                   </DropdownMenuItem>
+                                  )}
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             )}

@@ -1,5 +1,6 @@
+import { ROLES, ROLE_LABELS, roleOf } from "@shared/roles";
 import { useState, useMemo } from "react";
-import { useIsHROrOwner } from "@/lib/auth";
+import { useCanViewPayroll, useCanManageTeam } from "@/lib/auth";
 import { useUsers, useCreateUser } from "@/lib/queries";
 
 // Display name overrides — maps email → proper display name + title
@@ -15,7 +16,7 @@ const EMPLOYEE_DISPLAY: Record<string, { name: string; title: string }> = {
 function getEmployeeDisplay(u: any): { name: string; title: string; initials: string } {
   const override = u.email ? EMPLOYEE_DISPLAY[u.email.toLowerCase()] : null;
   const name = override?.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'Unknown';
-  const title = override?.title || (u.userType === 'co-founder' ? 'Co-Founder' : u.userType === 'hr' ? 'HR' : 'Employee');
+  const title = override?.title || ROLE_LABELS[roleOf(u)];
   const parts = name.split(/\s+/).filter(Boolean);
   const initials = parts.length >= 2 ? parts[0][0] + parts[1][0] : name.slice(0, 2);
   return { name, title, initials: initials.toUpperCase() };
@@ -68,7 +69,8 @@ function shortPeriodLabel(period: string) {
 const INCENTIVE_TYPES = ["bonus", "commission", "reward", "other"] as const;
 
 export default function SalaryIncentives() {
-  const isHROrOwner = useIsHROrOwner();
+  const canViewPayroll = useCanViewPayroll();
+  const canManageTeam = useCanManageTeam();
   const { data: allUsers = [] } = useUsers();
   const { toast } = useToast();
 
@@ -101,13 +103,13 @@ export default function SalaryIncentives() {
   const [incentiveModal, setIncentiveModal] = useState<{ open: boolean; record?: any }>({ open: false });
   const [incentiveForm, setIncentiveForm] = useState({ amount: "", type: "bonus", description: "", period: getCurrentPeriod(), notes: "" });
 
-  if (!isHROrOwner) {
-    return <RestrictedNotice message="Salary and incentives are available to owners and HR only." />;
+  if (!canViewPayroll) {
+    return <RestrictedNotice message="Salary and incentives are available to founders, the Chief of Staff and accountants only." />;
   }
 
   // --- Add Employee ---
   function saveEmployee() {
-    if (!empForm.firstName || !empForm.lastName) return toast({ title: "First and last name required", variant: "destructive" });
+    if (!empForm.firstName.trim() || !empForm.email.trim()) return toast({ title: "First name and email are required", variant: "destructive" });
     createEmployee(empForm, {
       onSuccess: () => { setAddEmpOpen(false); setEmpForm({ firstName: "", lastName: "", email: "", userType: "employee" }); toast({ title: "Employee added" }); },
       onError: (e: any) => toast({ title: "Failed to add employee", description: e.message, variant: "destructive" }),
@@ -190,10 +192,12 @@ export default function SalaryIncentives() {
           <h1 className="text-2xl font-bold text-foreground">Salary & Incentives</h1>
           <p className="text-muted-foreground text-sm mt-1">Manage employee compensation records</p>
         </div>
-        <Button className="gap-2 shrink-0" onClick={() => setAddEmpOpen(true)}>
-          <UserPlus className="h-4 w-4" />
-          Add Employee
-        </Button>
+        {canManageTeam && (
+          <Button className="gap-2 shrink-0" onClick={() => setAddEmpOpen(true)}>
+            <UserPlus className="h-4 w-4" />
+            Add Employee
+          </Button>
+        )}
       </div>
 
       {/* Employee card grid */}
@@ -210,7 +214,7 @@ export default function SalaryIncentives() {
                 className={`text-left rounded-xl p-3 border transition-all duration-150 flex items-center gap-3 group ${
                   isSelected
                     ? 'bg-primary/10 border-primary/40 shadow-sm'
-                    : 'bg-white/60 border-black/5 hover:bg-white/90 hover:border-primary/20 hover:shadow-sm'
+                    : 'bg-white/60 dark:bg-white/[0.08] border-black/5 dark:border-white/10 hover:bg-white/90 dark:hover:bg-white/10 hover:border-primary/20 hover:shadow-sm'
                 }`}
               >
                 <Avatar className={`h-10 w-10 shrink-0 ${isSelected ? 'ring-2 ring-primary/40' : ''}`}>
@@ -246,8 +250,8 @@ export default function SalaryIncentives() {
             </Card>
             <Card className="macos-card border-none">
               <CardContent className="p-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-amber-100 flex items-center justify-center">
-                  <Gift className="h-5 w-5 text-amber-600" />
+                <div className="h-10 w-10 rounded-xl bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center">
+                  <Gift className="h-5 w-5 text-amber-600 dark:text-amber-300" />
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Total Incentives</p>
@@ -257,8 +261,8 @@ export default function SalaryIncentives() {
             </Card>
             <Card className="macos-card border-none">
               <CardContent className="p-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-emerald-100 flex items-center justify-center">
-                  <TrendingUp className="h-5 w-5 text-emerald-600" />
+                <div className="h-10 w-10 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center">
+                  <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Total Compensation</p>
@@ -297,7 +301,7 @@ export default function SalaryIncentives() {
                     <XAxis dataKey="period" fontSize={11} tickLine={false} axisLine={false} stroke="#888" />
                     <YAxis fontSize={11} tickLine={false} axisLine={false} stroke="#888" tickFormatter={v => `₹${v >= 1000 ? (v/1000)+'k' : v}`} />
                     <Tooltip
-                      contentStyle={{ borderRadius: '10px', border: 'none', background: 'rgba(255,255,255,0.95)', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
+                      contentStyle={{ borderRadius: '10px', background: 'hsl(var(--popover))', color: 'hsl(var(--popover-foreground))', border: '1px solid hsl(var(--border))', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
                       formatter={(value: number) => [`₹${value.toLocaleString('en-IN')}`, '']}
                     />
                     <Legend iconSize={10} wrapperStyle={{ fontSize: '12px' }} />
@@ -461,12 +465,12 @@ export default function SalaryIncentives() {
                 <Input placeholder="e.g. Rahul" value={empForm.firstName} onChange={e => setEmpForm(f => ({ ...f, firstName: e.target.value }))} />
               </div>
               <div className="space-y-1.5">
-                <Label>Last Name *</Label>
+                <Label>Last Name (optional)</Label>
                 <Input placeholder="e.g. Sharma" value={empForm.lastName} onChange={e => setEmpForm(f => ({ ...f, lastName: e.target.value }))} />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Email</Label>
+              <Label>Email *</Label>
               <Input type="email" placeholder="rahul@company.com" value={empForm.email} onChange={e => setEmpForm(f => ({ ...f, email: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
@@ -474,9 +478,9 @@ export default function SalaryIncentives() {
               <Select value={empForm.userType} onValueChange={v => setEmpForm(f => ({ ...f, userType: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="employee">Employee</SelectItem>
-                  <SelectItem value="hr">HR</SelectItem>
-                  <SelectItem value="co-founder">Owner</SelectItem>
+                  {ROLES.map((r) => (
+                    <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

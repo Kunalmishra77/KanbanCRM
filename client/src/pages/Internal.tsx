@@ -1,3 +1,6 @@
+import { ROLES, ROLE_LABELS, roleOf, perms } from "@shared/roles";
+import { TEAMS } from "@shared/teams";
+import { WORK_PATTERNS } from "@shared/schedule";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -39,16 +42,19 @@ import {
   useUsers,
   useUpdateUser,
   useDeleteUser,
-  useCreateEmployee,
   useFounderInvestments,
   useCreateFounderInvestment,
   useDeleteFounderInvestment,
   useActivityLog,
   useInternalDocuments,
   useCreateInternalDocument,
-  useDeleteInternalDocument
+  useDeleteInternalDocument,
+  useUpdateFounderInvestment,
+  useUpdateInternalDocument
 } from "@/lib/queries";
 import { useAuth } from "@/lib/auth";
+import { CreateEmployeeModal } from "@/components/CreateEmployeeModal";
+import { useToast } from "@/hooks/use-toast";
 import {
   Users,
   IndianRupee,
@@ -66,7 +72,8 @@ import {
   Upload,
   Link as LinkIcon,
   Download,
-  ExternalLink
+  ExternalLink,
+  Pencil,
 } from "lucide-react";
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
 import { format } from "date-fns";
@@ -80,7 +87,7 @@ export default function Internal() {
   const { data: activityLog = [], isLoading: isLoadingActivity } = useActivityLog(20) as { data: ActivityLog[], isLoading: boolean };
   const { data: documents = [], isLoading: isLoadingDocuments } = useInternalDocuments() as { data: InternalDocument[], isLoading: boolean };
 
-  const isCoFounder = currentUser?.userType === 'co-founder';
+  const isCoFounder = perms.manageInternal(currentUser);
 
   if (!isCoFounder) {
     return (
@@ -88,7 +95,7 @@ export default function Internal() {
         <Shield className="h-16 w-16 text-muted-foreground/50" />
         <h2 className="text-2xl font-semibold text-foreground">Access Restricted</h2>
         <p className="text-muted-foreground text-center max-w-md">
-          This internal dashboard is exclusively for co-founders. Please contact your administrator if you believe you should have access.
+          This internal dashboard is for founders, the Chief of Staff and accountants. Please contact a founder if you believe you should have access.
         </p>
       </div>
     );
@@ -102,8 +109,8 @@ export default function Internal() {
     );
   }
 
-  const coFounders = users.filter(u => u.userType === 'co-founder');
-  const employees = users.filter(u => u.userType === 'employee' || u.userType === 'hr');
+  const coFounders = users.filter(u => roleOf(u) === 'founder');
+  const employees = users.filter(u => roleOf(u) !== 'founder');
 
   const totalInvestment = investments.reduce((acc, inv) => acc + Number(inv.amount || 0), 0);
   const totalShareholding = coFounders.reduce((acc, u) => acc + Number(u.shareholdingPercent || 0), 0);
@@ -112,22 +119,22 @@ export default function Internal() {
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Internal Dashboard</h1>
-        <p className="text-muted-foreground">Co-founder exclusive view of team, investments, and shareholding.</p>
+        <p className="text-muted-foreground">Founder-exclusive view of team, investments, and shareholding.</p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid grid-cols-1 [&>*]:min-w-0 gap-6 md:grid-cols-3">
         <Card className="macos-card border-none" data-testid="stat-card-team">
           <CardContent className="p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-3 rounded-xl bg-blue-100/50">
-                <Users className="h-6 w-6 text-blue-600" />
+              <div className="p-3 rounded-xl bg-blue-100/50 dark:bg-blue-500/20">
+                <Users className="h-6 w-6 text-blue-600 dark:text-blue-300" />
               </div>
             </div>
             <div>
               <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Team Size</h3>
               <div className="text-2xl font-bold tracking-tight text-foreground">{users.length}</div>
               <p className="text-xs text-muted-foreground mt-1">
-                {coFounders.length} co-founder{coFounders.length !== 1 ? 's' : ''}, {users.filter(u => u.userType === 'hr').length > 0 ? `${users.filter(u => u.userType === 'hr').length} HR, ` : ''}{users.filter(u => u.userType === 'employee').length} employee{users.filter(u => u.userType === 'employee').length !== 1 ? 's' : ''}
+                {ROLES.map((r) => `${users.filter(u => roleOf(u) === r).length} ${ROLE_LABELS[r]}`).join(', ')}
               </p>
             </div>
           </CardContent>
@@ -136,8 +143,8 @@ export default function Internal() {
         <Card className="macos-card border-none" data-testid="stat-card-investment">
           <CardContent className="p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-3 rounded-xl bg-green-100/50">
-                <IndianRupee className="h-6 w-6 text-green-600" />
+              <div className="p-3 rounded-xl bg-green-100/50 dark:bg-green-500/20">
+                <IndianRupee className="h-6 w-6 text-green-600 dark:text-green-300" />
               </div>
             </div>
             <div>
@@ -153,8 +160,8 @@ export default function Internal() {
         <Card className="macos-card border-none" data-testid="stat-card-shareholding">
           <CardContent className="p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-3 rounded-xl bg-purple-100/50">
-                <PieChart className="h-6 w-6 text-purple-600" />
+              <div className="p-3 rounded-xl bg-purple-100/50 dark:bg-purple-500/20">
+                <PieChart className="h-6 w-6 text-purple-600 dark:text-purple-300" />
               </div>
             </div>
             <div>
@@ -217,99 +224,27 @@ export default function Internal() {
 }
 
 function TeamSection({ users, coFounders, employees }: { users: User[], coFounders: User[], employees: User[] }) {
-  const updateUser = useUpdateUser();
-  const deleteUser = useDeleteUser();
-  const createEmployee = useCreateEmployee();
-  const [editingUser, setEditingUser] = useState<User | null>(null);
-  const [userType, setUserType] = useState<string>('');
-  const [shareholding, setShareholding] = useState<string>('');
+  const { user: me } = useAuth();
+  const canManage = perms.manageTeam(me);
   const [isAddingUser, setIsAddingUser] = useState(false);
-  const [newUser, setNewUser] = useState({ firstName: '', lastName: '', email: '', userType: 'employee' });
-
-  const handleSave = () => {
-    if (!editingUser) return;
-    updateUser.mutate({
-      id: editingUser.id,
-      data: {
-        userType,
-        shareholdingPercent: shareholding,
-      }
-    }, {
-      onSuccess: () => setEditingUser(null),
-    });
-  };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <Building2 className="h-5 w-5 text-primary" />
-          Co-Founders ({coFounders.length})
+          Founders ({coFounders.length})
         </h3>
-        <Dialog open={isAddingUser} onOpenChange={setIsAddingUser}>
-          <DialogTrigger asChild>
-            <Button size="sm">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Team Member
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="macos-panel">
-            <DialogHeader>
-              <DialogTitle>Add Team Member</DialogTitle>
-              <DialogDescription>Pre-register an employee or co-founder so they can access the CRM when they log in.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>First Name</Label>
-                  <Input value={newUser.firstName} onChange={e => setNewUser({ ...newUser, firstName: e.target.value })} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Last Name</Label>
-                  <Input value={newUser.lastName} onChange={e => setNewUser({ ...newUser, lastName: e.target.value })} />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label>Email</Label>
-                <Input type="email" value={newUser.email} onChange={e => setNewUser({ ...newUser, email: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>Role</Label>
-                <Select value={newUser.userType} onValueChange={v => setNewUser({ ...newUser, userType: v })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="co-founder">Co-founder (Admin)</SelectItem>
-                    <SelectItem value="hr">HR</SelectItem>
-                    <SelectItem value="employee">Employee</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsAddingUser(false)}>Cancel</Button>
-              <Button 
-                onClick={() => {
-                  if (!newUser.firstName || !newUser.lastName || !newUser.email) return;
-                  createEmployee.mutate(newUser, {
-                    onSuccess: () => {
-                      setIsAddingUser(false);
-                      setNewUser({ firstName: '', lastName: '', email: '', userType: 'employee' });
-                    }
-                  });
-                }} 
-                disabled={createEmployee.isPending}
-              >
-                {createEmployee.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Add Member
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        {canManage && (
+          <Button size="sm" onClick={() => setIsAddingUser(true)} data-testid="add-member">
+            <Plus className="h-4 w-4 mr-2" />
+            Add Team Member
+          </Button>
+        )}
+        <CreateEmployeeModal open={isAddingUser} onOpenChange={setIsAddingUser} />
       </div>
       <div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {coFounders.map(user => (
             <Card key={user.id} className="macos-card border-none" data-testid={`user-card-${user.id}`}>
               <CardContent className="p-4">
@@ -321,7 +256,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <h4 className="font-semibold text-foreground truncate">{user.firstName} {user.lastName}</h4>
-                      <Badge variant="secondary" className="bg-primary/10 text-primary text-xs">Co-founder</Badge>
+                      <Badge variant="secondary" className="bg-primary/10 text-primary text-xs">Founder</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground truncate">{user.email}</p>
                     <div className="flex items-center gap-2 mt-2">
@@ -331,85 +266,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 mt-3">
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button
-                      variant="ghost"
-                      size="sm"
-                      className="w-full mt-3"
-                      onClick={() => {
-                        setEditingUser(user);
-                        setUserType(user.userType || 'employee');
-                        setShareholding(user.shareholdingPercent?.toString() || '0');
-                      }}
-                      data-testid={`edit-user-${user.id}`}
-                    >
-                      Edit
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="macos-panel">
-                    <DialogHeader>
-                      <DialogTitle>Edit Team Member</DialogTitle>
-                      <DialogDescription>Update role and shareholding for {user.firstName} {user.lastName}</DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                      <div className="space-y-2">
-                        <Label>Role</Label>
-                        <Select value={userType} onValueChange={setUserType}>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="co-founder">Co-founder</SelectItem>
-                            <SelectItem value="hr">HR</SelectItem>
-                            <SelectItem value="employee">Employee</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Shareholding (%)</Label>
-                        <Input
-                          type="number"
-                          value={shareholding}
-                          onChange={e => setShareholding(e.target.value)}
-                          min="0"
-                          max="100"
-                          step="0.1"
-                        />
-                      </div>
-                    </div>
-                    <DialogFooter>
-                      <Button onClick={handleSave} disabled={updateUser.isPending}>
-                        {updateUser.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                        Save Changes
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-                
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="ghost" size="icon" aria-label="Remove team member" className="mt-3 shrink-0 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent className="macos-panel">
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete {user.firstName}?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This will permanently remove {user.firstName} {user.lastName} from the CRM. All their activity logs will be deleted, and any assigned tasks or clients will be unassigned.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => deleteUser.mutate(user.id)} className="bg-red-500 hover:bg-red-600 text-white">
-                        {deleteUser.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Delete'}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-                </div>
+                <MemberActions member={user} />
               </CardContent>
             </Card>
           ))}
@@ -428,7 +285,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {employees.map(user => (
               <Card key={user.id} className="macos-card border-none" data-testid={`user-card-${user.id}`}>
                 <CardContent className="p-4">
@@ -441,95 +298,178 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
                       <h4 className="font-semibold text-foreground truncate">{user.firstName} {user.lastName}</h4>
                       <p className="text-sm text-muted-foreground truncate">{user.email}</p>
                       <Badge variant="outline" className="text-xs mt-2">
-                        {user.userType === 'hr' ? 'HR' : 'Employee'}
+                        {ROLE_LABELS[roleOf(user)]}
                       </Badge>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 mt-3">
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full mt-3"
-                        onClick={() => {
-                          setEditingUser(user);
-                          setUserType(user.userType || 'employee');
-                          setShareholding(user.shareholdingPercent?.toString() || '0');
-                        }}
-                        data-testid={`edit-user-${user.id}`}
-                      >
-                        Edit
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="macos-panel">
-                      <DialogHeader>
-                        <DialogTitle>Edit Team Member</DialogTitle>
-                        <DialogDescription>Update role and shareholding for {user.firstName} {user.lastName}</DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-4 py-4">
-                        <div className="space-y-2">
-                          <Label>Role</Label>
-                          <Select value={userType} onValueChange={setUserType}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="co-founder">Co-founder</SelectItem>
-                              <SelectItem value="hr">HR</SelectItem>
-                              <SelectItem value="employee">Employee</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Shareholding (%)</Label>
-                          <Input
-                            type="number"
-                            value={shareholding}
-                            onChange={e => setShareholding(e.target.value)}
-                            min="0"
-                            max="100"
-                            step="0.1"
-                          />
-                        </div>
-                      </div>
-                      <DialogFooter>
-                        <Button onClick={handleSave} disabled={updateUser.isPending}>
-                          {updateUser.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                          Save Changes
-                        </Button>
-                      </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
-
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon" aria-label="Remove team member" className="mt-3 shrink-0 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent className="macos-panel">
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete {user.firstName}?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This will permanently remove {user.firstName} {user.lastName} from the CRM. All their activity logs will be deleted, and any assigned tasks or clients will be unassigned.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => deleteUser.mutate(user.id)} className="bg-red-500 hover:bg-red-600 text-white">
-                          {deleteUser.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Delete'}
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                  </div>
+                  <MemberActions member={user} />
                 </CardContent>
               </Card>
             ))}
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Edit / remove one person. Only what this viewer may actually do is shown. */
+function MemberActions({ member }: { member: User }) {
+  const { user: me } = useAuth();
+  const iAmFounder = perms.isFounder(me);
+  // Founders and the chief of staff manage the team; only a founder may change or remove a founder
+  const canEdit = perms.manageTeam(me) && (iAmFounder || roleOf(member) !== 'founder');
+  const canRemove = canEdit && member.id !== me?.id;
+  const updateUser = useUpdateUser();
+  const deleteUser = useDeleteUser();
+  const [isEditing, setIsEditing] = useState(false);
+  const [userType, setUserType] = useState<string>('');
+  const [editFirstName, setEditFirstName] = useState('');
+  const [editLastName, setEditLastName] = useState('');
+  const [editTeam, setEditTeam] = useState('none');
+  const [editPattern, setEditPattern] = useState('mon-sat');
+  const [shareholding, setShareholding] = useState<string>('');
+  const [deskAccess, setDeskAccess] = useState(false);
+
+  if (!canEdit) return null;
+
+  const openEdit = () => {
+    setUserType(roleOf(member));
+    setEditFirstName(member.firstName || '');
+    setEditLastName(member.lastName || '');
+    setEditTeam((member as any).team || 'none');
+    setEditPattern((member as any).workPattern || 'mon-sat');
+    setShareholding(member.shareholdingPercent?.toString() || '0');
+    setDeskAccess(!!(member as any).leadDeskAccess);
+    setIsEditing(true);
+  };
+
+  const handleSave = () => {
+    updateUser.mutate({
+      id: member.id,
+      data: {
+        firstName: editFirstName.trim() || member.firstName,
+        lastName: editLastName.trim(),
+        team: editTeam === 'none' ? null : editTeam,
+        workPattern: editPattern,
+        userType,
+        leadDeskAccess: deskAccess,
+        // The server refuses shareholding from anyone but a founder, so it is only sent by one
+        ...(iAmFounder ? { shareholdingPercent: shareholding.trim() || '0' } : {}),
+      }
+    }, {
+      onSuccess: () => setIsEditing(false),
+    });
+  };
+
+  return (
+    <div className="flex items-center gap-2 mt-3">
+      <Button variant="ghost" size="sm" className="w-full mt-3" onClick={openEdit} data-testid={`edit-user-${member.id}`}>
+        Edit
+      </Button>
+      <Dialog open={isEditing} onOpenChange={setIsEditing}>
+        <DialogContent className="macos-panel">
+          <DialogHeader>
+            <DialogTitle>Edit Team Member</DialogTitle>
+            <DialogDescription>Update the details for {userFullName(member)}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>First name</Label>
+                <Input value={editFirstName} onChange={e => setEditFirstName(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Last name</Label>
+                <Input value={editLastName} onChange={e => setEditLastName(e.target.value)} />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Team</Label>
+              <Select value={editTeam} onValueChange={setEditTeam}>
+                <SelectTrigger data-testid="edit-team"><SelectValue placeholder="Choose a team" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No team</SelectItem>
+                  {TEAMS.map((t) => (<SelectItem key={t} value={t}>{t}</SelectItem>))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Working days</Label>
+              <Select value={editPattern} onValueChange={setEditPattern}>
+                <SelectTrigger data-testid="edit-pattern"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(WORK_PATTERNS).map(([k, v]) => (<SelectItem key={k} value={k}>{v.label}</SelectItem>))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Role</Label>
+              <Select value={userType} onValueChange={setUserType}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ROLES.filter((r) => r !== 'founder' || iAmFounder).map((r) => (
+                    <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {!perms.leadDeskAccess({ userType, team: editTeam === 'none' ? null : editTeam } as any) || deskAccess ? (
+              <label className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer" data-testid="desk-access">
+                <input type="checkbox" className="h-4 w-4 mt-0.5 accent-primary" checked={deskAccess} onChange={(e) => setDeskAccess(e.target.checked)} />
+                <span className="text-sm"><b>Lead Desk access</b><br /><span className="text-muted-foreground">Can see every lead, call and log. Founders, the Chief of Staff and the Sales team lead always have it.</span></span>
+              </label>
+            ) : (
+              <p className="text-xs text-muted-foreground rounded-lg border p-3">Lead Desk access: always on for this role.</p>
+            )}
+            {iAmFounder && (
+              <div className="space-y-2">
+                <Label>Shareholding (%)</Label>
+                <Input
+                  type="number"
+                  value={shareholding}
+                  onChange={e => setShareholding(e.target.value)}
+                  min="0"
+                  max="100"
+                  step="0.1"
+                />
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button onClick={handleSave} disabled={updateUser.isPending} data-testid="save-member">
+              {updateUser.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {canRemove && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Remove team member" className="mt-3 shrink-0 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent className="macos-panel">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete {member.firstName}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will permanently remove {userFullName(member)} from the CRM. All their activity logs will be deleted, and any assigned tasks or clients will be unassigned.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={() => deleteUser.mutate(member.id)} className="bg-red-500 hover:bg-red-600 text-white">
+                {deleteUser.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Delete'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }
@@ -542,10 +482,10 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
     userId: '',
     amount: '',
     description: '',
-    investedOn: new Date().toISOString().split('T')[0],
+    investedOn: format(new Date(), 'yyyy-MM-dd'),
   });
 
-  const coFounders = users.filter(u => u.userType === 'co-founder');
+  const coFounders = users.filter(u => roleOf(u) === 'founder');
 
   const handleCreateInvestment = () => {
     if (!newInvestment.userId || !newInvestment.amount) return;
@@ -556,7 +496,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
           userId: '',
           amount: '',
           description: '',
-          investedOn: new Date().toISOString().split('T')[0],
+          investedOn: format(new Date(), 'yyyy-MM-dd'),
         });
       },
     });
@@ -588,14 +528,15 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
           <DialogContent className="macos-panel">
             <DialogHeader>
               <DialogTitle>Add Investment</DialogTitle>
-              <DialogDescription>Record a new investment from a co-founder.</DialogDescription>
+              <DialogDescription>Record a new investment from a founder.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
+              <p className="text-xs text-muted-foreground">Choose the founder and enter the amount.</p>
               <div className="space-y-2">
-                <Label>Co-founder</Label>
+                <Label>Founder</Label>
                 <Select value={newInvestment.userId} onValueChange={v => setNewInvestment({ ...newInvestment, userId: v })}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select co-founder" />
+                    <SelectValue placeholder="Select founder" />
                   </SelectTrigger>
                   <SelectContent>
                     {coFounders.map(user => (
@@ -632,7 +573,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsAddingInvestment(false)}>Cancel</Button>
-              <Button onClick={handleCreateInvestment} disabled={createInvestment.isPending}>
+              <Button onClick={handleCreateInvestment} disabled={!newInvestment.userId || !newInvestment.amount || createInvestment.isPending}>
                 {createInvestment.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 Add Investment
               </Button>
@@ -641,7 +582,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
         </Dialog>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2">
         {investmentsByUser.map(({ user, total }) => (
           <Card key={user.id} className="macos-card border-none">
             <CardContent className="p-4">
@@ -652,7 +593,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
                 </Avatar>
                 <div>
                   <h4 className="font-semibold">{user.firstName} {user.lastName}</h4>
-                  <p className="text-xl font-bold text-green-600">₹{total.toLocaleString('en-IN')}</p>
+                  <p className="text-xl font-bold text-green-600 dark:text-green-300">₹{total.toLocaleString('en-IN')}</p>
                 </div>
               </div>
             </CardContent>
@@ -676,8 +617,8 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
                   data-testid={`investment-row-${inv.id}`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-green-100/50">
-                      <IndianRupee className="h-4 w-4 text-green-600" />
+                    <div className="p-2 rounded-lg bg-green-100/50 dark:bg-green-500/20">
+                      <IndianRupee className="h-4 w-4 text-green-600 dark:text-green-300" />
                     </div>
                     <div>
                       <p className="font-medium">{getUserName(inv.userId)}</p>
@@ -686,7 +627,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
-                      <p className="font-semibold text-green-600">₹{Number(inv.amount).toLocaleString('en-IN')}</p>
+                      <p className="font-semibold text-green-600 dark:text-green-300">₹{Number(inv.amount).toLocaleString('en-IN')}</p>
                       <p className="text-xs text-muted-foreground flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
                         {format(new Date(inv.investedOn), 'MMM d, yyyy')}
@@ -697,6 +638,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
                         <FileText className="h-4 w-4" />
                       </Button>
                     )}
+                    <EditInvestmentButton investment={inv} />
                     <Button
                       variant="ghost"
                       size="icon"
@@ -736,7 +678,7 @@ function ShareholdingSection({ coFounders, totalShareholding }: { coFounders: Us
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 [&>*]:min-w-0 gap-6 lg:grid-cols-2">
         <Card className="macos-card border-none">
           <CardHeader>
             <CardTitle>Equity Distribution</CardTitle>
@@ -793,7 +735,7 @@ function ShareholdingSection({ coFounders, totalShareholding }: { coFounders: Us
             <div className="pt-4 border-t">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-gray-200" />
+                  <div className="w-3 h-3 rounded-full bg-muted" />
                   <span className="font-medium text-muted-foreground">Unallocated</span>
                 </div>
                 <span className="font-semibold text-muted-foreground">{(100 - totalShareholding).toFixed(1)}%</span>
@@ -815,10 +757,10 @@ function ActivitySection({ activityLog, users }: { activityLog: ActivityLog[], u
 
   const getActionColor = (action: string) => {
     switch (action) {
-      case 'created': return 'bg-green-100 text-green-700';
-      case 'updated': return 'bg-blue-100 text-blue-700';
-      case 'deleted': return 'bg-red-100 text-red-700';
-      default: return 'bg-gray-100 text-gray-700';
+      case 'created': return 'bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300';
+      case 'updated': return 'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300';
+      case 'deleted': return 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300';
+      default: return 'bg-muted text-foreground/80';
     }
   };
 
@@ -865,6 +807,7 @@ function ActivitySection({ activityLog, users }: { activityLog: ActivityLog[], u
 
 function DocumentsSection({ documents, users }: { documents: InternalDocument[], users: User[] }) {
   const createDocument = useCreateInternalDocument();
+  const { toast } = useToast();
   const deleteDocument = useDeleteInternalDocument();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [docFile, setDocFile] = useState<File | null>(null);
@@ -915,7 +858,8 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
         });
 
         if (!uploadResponse.ok) {
-          throw new Error('Upload failed');
+          const body = await uploadResponse.json().catch(() => null);
+          throw new Error(body?.error || 'Upload failed');
         }
 
         const { publicUrl } = await uploadResponse.json();
@@ -947,7 +891,7 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
       });
     } catch (error: any) {
       console.error('Upload error:', error);
-      // You might want to show a toast here
+      toast({ title: "Could not upload the file", description: error.message, variant: "destructive" });
     } finally {
       setIsUploading(false);
     }
@@ -981,11 +925,11 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
 
   const getCategoryColor = (category: string) => {
     switch (category) {
-      case 'legal': return 'bg-red-100 text-red-700';
-      case 'financial': return 'bg-green-100 text-green-700';
-      case 'contracts': return 'bg-blue-100 text-blue-700';
-      case 'general': return 'bg-gray-100 text-gray-700';
-      default: return 'bg-gray-100 text-gray-700';
+      case 'legal': return 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300';
+      case 'financial': return 'bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300';
+      case 'contracts': return 'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300';
+      case 'general': return 'bg-muted text-foreground/80';
+      default: return 'bg-muted text-foreground/80';
     }
   };
 
@@ -994,7 +938,7 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold">Company Documents</h3>
-          <p className="text-sm text-muted-foreground">Shared internal documents for co-founders only.</p>
+          <p className="text-sm text-muted-foreground">Shared internal documents for founders only.</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
@@ -1106,7 +1050,7 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {documents.map(doc => (
             <Card key={doc.id} className="macos-card border-none" data-testid={`document-card-${doc.id}`}>
               <CardContent className="p-4">
@@ -1122,6 +1066,8 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
                       </Badge>
                     </div>
                   </div>
+                  <div className="flex items-center shrink-0">
+                  <EditDocumentButton document={doc} />
                   <Button
                     variant="ghost"
                     size="sm"
@@ -1132,6 +1078,7 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
+                  </div>
                 </div>
                 {doc.description && (
                   <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{doc.description}</p>
@@ -1167,5 +1114,129 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
         </div>
       )}
     </div>
+  );
+}
+
+
+function EditInvestmentButton({ investment }: { investment: FounderInvestment }) {
+  const update = useUpdateFounderInvestment();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ amount: '', description: '', investedOn: '' });
+
+  const openDialog = () => {
+    setForm({
+      amount: String(investment.amount ?? ''),
+      description: investment.description || '',
+      investedOn: new Date(investment.investedOn).toISOString().split('T')[0],
+    });
+    setOpen(true);
+  };
+
+  return (
+    <>
+      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={openDialog} aria-label="Edit investment" data-testid={`edit-investment-${investment.id}`}>
+        <Pencil className="h-4 w-4" />
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="macos-panel">
+          <DialogHeader>
+            <DialogTitle>Edit Investment</DialogTitle>
+            <DialogDescription>Update the amount, description or date.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Amount (₹)</Label>
+              <Input type="number" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Date</Label>
+              <Input type="date" value={form.investedOn} onChange={e => setForm({ ...form, investedOn: e.target.value })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button
+              disabled={!form.amount || update.isPending}
+              onClick={() => update.mutate({ id: investment.id, data: form }, { onSuccess: () => setOpen(false) })}
+            >
+              {update.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function EditDocumentButton({ document: doc }: { document: InternalDocument }) {
+  const update = useUpdateInternalDocument();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ title: '', description: '', category: 'general', externalLink: '' });
+
+  const openDialog = () => {
+    setForm({
+      title: doc.title,
+      description: doc.description || '',
+      category: doc.category,
+      externalLink: doc.externalLink || '',
+    });
+    setOpen(true);
+  };
+
+  return (
+    <>
+      <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={openDialog} aria-label="Edit document" data-testid={`button-edit-document-${doc.id}`}>
+        <Pencil className="h-4 w-4" />
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Document</DialogTitle>
+            <DialogDescription>Change the title, description, category or link. To replace the file, delete and re-add it.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Title *</Label>
+              <Input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Category</Label>
+              <Select value={form.category} onValueChange={v => setForm({ ...form, category: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="general">General</SelectItem>
+                  <SelectItem value="legal">Legal</SelectItem>
+                  <SelectItem value="financial">Financial</SelectItem>
+                  <SelectItem value="contracts">Contracts</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>External Link</Label>
+              <Input value={form.externalLink} onChange={e => setForm({ ...form, externalLink: e.target.value })} placeholder="https://..." />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button
+              disabled={!form.title || update.isPending}
+              onClick={() => update.mutate({ id: doc.id, data: { ...form, externalLink: form.externalLink || null, description: form.description || null } }, { onSuccess: () => setOpen(false) })}
+            >
+              {update.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

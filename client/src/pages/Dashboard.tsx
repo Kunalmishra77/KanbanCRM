@@ -1,10 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useClients, useStories, useActivityLog, useUsers, useRevenueTargets, useUpsertRevenueTarget, useLeads } from "@/lib/queries";
+import { useClients, useStories, useUsers, useRevenueTargets, useUpsertRevenueTarget, useLeads } from "@/lib/queries";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Cell, PieChart, Pie, Legend } from "recharts";
 import { ArrowUpRight, Clock, TrendingUp, Users, Briefcase, CheckCircle2, AlertCircle, Loader2, ExternalLink, IndianRupee, Receipt, UserMinus, AlertTriangle, Target, Pencil, Gift, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useAuth, useIsOwner, useIsHROrOwner } from "@/lib/auth";
+import { useAuth, useCanViewFinance, useCanManageTeam, useCanViewPayroll, useIsFounder, useCanViewOverview, usePerm } from "@/lib/auth";
 import { useLocation } from "wouter";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
@@ -13,30 +13,44 @@ import { useState, useMemo } from "react";
 import { useSalaryRecords, useIncentives } from "@/lib/queries";
 import { format, subMonths } from "date-fns";
 import { getStoryBottleneck } from "@/lib/bottleneck";
+import { MyWork } from "@/components/MyWork";
+import { FounderOverview } from "@/components/FounderOverview";
+import { perms } from "@shared/roles";
+import { AnnouncementTicker } from "@/components/AnnouncementTicker";
+import { SalesGlance } from "@/components/SalesToday";
+import { AttendanceCalendar } from "@/components/AttendanceCalendar";
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const isOwner = useIsOwner();
-  const isHROrOwner = useIsHROrOwner();
+  const canViewFinance = useCanViewFinance();
+  const canManageTeam = useCanManageTeam();
+  const isFounderUser = useIsFounder();
+  const canSetTargets = usePerm("setRevenueTargets");
+  const canViewOverview = useCanViewOverview();
+  const canViewPayroll = useCanViewPayroll();
   const [, setLocation] = useLocation();
   const { data: clients = [], isLoading: isLoadingClients } = useClients() as { data: Client[], isLoading: boolean };
   const { data: stories = [], isLoading: isLoadingStories } = useStories() as { data: Story[], isLoading: boolean };
-  const { data: activityLog = [], isLoading: isLoadingActivity } = useActivityLog() as { data: ActivityLog[], isLoading: boolean };
-  const { data: leads = [], isLoading: isLoadingLeads } = useLeads() as { data: any[], isLoading: boolean };
+  const { data: leads = [] } = useLeads() as { data: any[] };
   const { data: users = [] } = useUsers();
-  const { data: revenueTargets = [] } = useRevenueTargets({ enabled: isOwner });
+  const { data: revenueTargets = [] } = useRevenueTargets({ enabled: canViewFinance });
   const { mutate: upsertTarget } = useUpsertRevenueTarget();
+  type DashTab = 'team' | 'me' | 'business';
+  const [tab, setTab] = useState<DashTab | null>(() => {
+    try { const v = localStorage.getItem('dashboard-tab'); if (v === 'team' || v === 'me' || v === 'business') return v; } catch { /* private mode */ }
+    return null; // nothing chosen yet: each role gets the tab that matters most to it
+  });
   const [editingTarget, setEditingTarget] = useState(false);
   const [targetInput, setTargetInput] = useState('');
   const currentPeriod = new Date().toISOString().slice(0, 7); // YYYY-MM
   const currentTarget = (revenueTargets as any[]).find(t => t.period === currentPeriod);
 
   // Salary & Incentive data (HR/Owner only)
-  const { data: allSalaryRecords = [] } = useSalaryRecords(undefined);
-  const { data: allIncentiveRecords = [] } = useIncentives(undefined);
+  const { data: allSalaryRecords = [] } = useSalaryRecords(undefined, { enabled: canViewPayroll });
+  const { data: allIncentiveRecords = [] } = useIncentives(undefined, { enabled: canViewPayroll });
 
   const payrollChartData = useMemo(() => {
-    if (!isHROrOwner) return [];
+    if (!canViewPayroll) return [];
     const months = Array.from({ length: 6 }, (_, i) => {
       const d = subMonths(new Date(), 5 - i);
       return format(d, "yyyy-MM");
@@ -50,7 +64,7 @@ export default function Dashboard() {
         .reduce((s: number, r: any) => s + parseFloat(r.amount || 0), 0);
       return { period: format(new Date(period + '-01'), "MMM yy"), salary, incentive };
     });
-  }, [allSalaryRecords, allIncentiveRecords, isHROrOwner]);
+  }, [allSalaryRecords, allIncentiveRecords, canViewPayroll]);
 
   const currentMonthSalary = (allSalaryRecords as any[])
     .filter((r: any) => r.period === currentPeriod)
@@ -59,7 +73,7 @@ export default function Dashboard() {
     .filter((r: any) => r.period === currentPeriod)
     .reduce((s: number, r: any) => s + parseFloat(r.amount || 0), 0);
 
-  if (isLoadingClients || isLoadingStories || isLoadingActivity || isLoadingLeads) {
+  if (isLoadingClients || isLoadingStories) {
     return (
       <div className="flex items-center justify-center h-[50vh]">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -108,16 +122,58 @@ export default function Dashboard() {
     { name: 'Dropped', value: droppedClients, color: '#6b7280' },
   ];
 
+  // Tabs: Team (founders, chief of staff, team leads) · My day (everyone) · Business (money and pipeline roles)
+  const showTeam = canViewOverview || (perms.isTeamLead(user) && !!(user as any)?.team);
+  const showBusiness = canViewFinance || canViewPayroll || canManageTeam;
+  const tabs = [
+    ...(showTeam ? [{ id: 'team' as const, label: canViewOverview ? 'Team' : `My team · ${(user as any)?.team}` }] : []),
+    { id: 'me' as const, label: 'My day' },
+    ...(showBusiness ? [{ id: 'business' as const, label: 'Business' }] : []),
+  ];
+  // Managers open on the team, finance people on the business numbers, everyone else on their own day
+  const defaultTab: DashTab = showTeam ? 'team' : canViewFinance && showBusiness ? 'business' : 'me';
+  const activeTab = tab && tabs.some((t) => t.id === tab) ? tab : tabs.some((t) => t.id === defaultTab) ? defaultTab : tabs[0].id;
+  const pickTab = (t: DashTab) => { setTab(t); try { localStorage.setItem('dashboard-tab', t); } catch { /* private mode */ } };
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="space-y-5">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Overview</h1>
-        <p className="text-muted-foreground">Welcome back, {user?.firstName || 'there'}. Here's what's happening today.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{greeting}, {user?.firstName || 'there'}</h1>
+        <p className="text-muted-foreground">{format(new Date(), 'EEEE, d MMMM')}</p>
       </div>
 
+      <AnnouncementTicker />
+
+      {tabs.length > 1 && (
+        <div className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/30 p-1 w-full sm:w-fit" role="tablist" aria-label="Dashboard" data-testid="dashboard-tabs">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={activeTab === t.id} onClick={() => pickTab(t.id)} data-testid={`dash-tab-${t.id}`}
+              className={cn("shrink-0 rounded-lg px-4 h-9 text-sm transition-colors", activeTab === t.id ? "bg-background shadow text-foreground font-medium" : "text-muted-foreground hover:text-foreground")}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {perms.viewSales(user as any) && activeTab !== 'me' && <SalesGlance />}
+
+      {activeTab === 'team' && <AttendanceCalendar />}
+
+      {activeTab === 'team' && (
+        <FounderOverview title={canViewOverview ? 'Company' : `Team · ${(user as any)?.team}`} stories={stories} />
+      )}
+
+      {activeTab === 'me' && <AttendanceCalendar mineOnly myId={(user as any)?.id} />}
+
+      {activeTab === 'me' && <MyWork stories={stories} clients={clients} />}
+
+      {activeTab === 'business' && (
+        <div className="space-y-6">
       {/* Hero Stats Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        {isOwner && (
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 2xl:grid-cols-6">
+        {canViewFinance && (
           <Card
             className="macos-card border-none relative overflow-hidden group hover:-translate-y-1 transition-transform duration-300 cursor-pointer"
             onClick={() => setLocation('/insights/revenue')}
@@ -125,10 +181,10 @@ export default function Dashboard() {
           >
             <CardContent className="p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
-                <div className="p-3 rounded-xl bg-green-100/50">
-                  <IndianRupee className="h-6 w-6 text-green-600" />
+                <div className="p-3 rounded-xl bg-green-100/50 dark:bg-green-500/20">
+                  <IndianRupee className="h-6 w-6 text-green-600 dark:text-green-300" />
                 </div>
-                <div className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-green-100 text-green-700">
+                <div className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300">
                   <TrendingUp className="h-3 w-3" />
                   {collectionRate}% collected
                 </div>
@@ -141,7 +197,7 @@ export default function Dashboard() {
                 <div className="h-px bg-border" />
                 <div>
                   <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Received Revenue</h3>
-                  <div className="text-xl font-semibold tracking-tight text-green-600">₹{totalReceived.toLocaleString('en-IN')}</div>
+                  <div className="text-xl font-semibold tracking-tight text-green-600 dark:text-green-300">₹{totalReceived.toLocaleString('en-IN')}</div>
                 </div>
               </div>
             </CardContent>
@@ -154,10 +210,10 @@ export default function Dashboard() {
         >
           <CardContent className="p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-3 rounded-xl bg-blue-100/50">
-                <Briefcase className="h-6 w-6 text-blue-600" />
+              <div className="p-3 rounded-xl bg-blue-100/50 dark:bg-blue-500/20">
+                <Briefcase className="h-6 w-6 text-blue-600 dark:text-blue-300" />
               </div>
-              <div className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-blue-100 text-blue-700">
+              <div className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300">
                 <ArrowUpRight className="h-3 w-3" />
                 +{newClientsLast30Days} new (30d)
               </div>
@@ -170,7 +226,7 @@ export default function Dashboard() {
               <div className="h-px bg-border" />
               <div>
                 <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Active Clients</h3>
-                <div className="text-xl font-semibold tracking-tight text-blue-600">{activeClients}</div>
+                <div className="text-xl font-semibold tracking-tight text-blue-600 dark:text-blue-300">{activeClients}</div>
               </div>
             </div>
           </CardContent>
@@ -182,10 +238,10 @@ export default function Dashboard() {
         >
           <CardContent className="p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
-              <div className="p-3 rounded-xl bg-orange-100/50">
-                <Users className="h-6 w-6 text-orange-600" />
+              <div className="p-3 rounded-xl bg-orange-100/50 dark:bg-orange-500/20">
+                <Users className="h-6 w-6 text-orange-600 dark:text-orange-300" />
               </div>
-              <div className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-orange-100 text-orange-700">
+              <div className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-orange-100 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300">
                 <ArrowUpRight className="h-3 w-3" />
                 Pipeline
               </div>
@@ -198,46 +254,26 @@ export default function Dashboard() {
               <div className="h-px bg-border" />
               <div>
                 <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Active Leads</h3>
-                <div className="text-xl font-semibold tracking-tight text-orange-600">{activeLeads}</div>
+                <div className="text-xl font-semibold tracking-tight text-orange-600 dark:text-orange-300">{activeLeads}</div>
               </div>
             </div>
           </CardContent>
         </Card>
-        <StatCard 
-          title="Pending Stories" 
-          value={(totalStories - completedStories).toString()} 
-          icon={Clock} 
-          trend={`${storiesDueSoon} due in 7 days`}
-          trendUp={false}
-          color="text-orange-600"
-          bgColor="bg-orange-100/50"
-          onClick={() => setLocation('/global-kanban')}
-        />
-        <StatCard 
-          title="Completion Rate" 
-          value={`${completionRate}%`} 
-          icon={CheckCircle2} 
-          trend={`${completedStories}/${totalStories} done`}
-          trendUp={true}
-          color="text-purple-600"
-          bgColor="bg-purple-100/50"
-          onClick={() => setLocation('/insights/completion')}
-        />
         <StatCard 
           title="Dropped Clients" 
           value={droppedClients.toString()} 
           icon={UserMinus} 
           trend="Lost"
           trendUp={false}
-          color="text-gray-600"
+          color="text-foreground/80"
           bgColor="bg-gray-100/50"
           onClick={() => setLocation('/clients?stage=Dropped')}
         />
       </div>
 
-      <div className="grid gap-6 md:grid-cols-7">
+      <div className="grid grid-cols-1 [&>*]:min-w-0 gap-6 md:grid-cols-7">
         {/* Revenue Chart - Owner only */}
-        {isOwner && <Card className="col-span-7 lg:col-span-4 macos-card border-none shadow-sm">
+        {canViewFinance && <Card className="col-span-7 lg:col-span-4 macos-card border-none shadow-sm">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-lg font-semibold">Expected vs Received Revenue</CardTitle>
@@ -290,11 +326,10 @@ export default function Dashboard() {
                     dx={-10}
                   />
                   <Tooltip 
-                    cursor={{fill: 'rgba(0,0,0,0.05)'}}
+                    cursor={{fill: 'hsl(var(--muted-foreground) / 0.12)'}}
                     contentStyle={{ 
                       borderRadius: '12px', 
-                      border: 'none', 
-                      background: 'rgba(255,255,255,0.9)', 
+                      background: 'hsl(var(--popover))', color: 'hsl(var(--popover-foreground))', border: '1px solid hsl(var(--border))', 
                       backdropFilter: 'blur(12px)', 
                       boxShadow: '0 8px 30px rgba(0,0,0,0.12)',
                       padding: '12px'
@@ -348,8 +383,7 @@ export default function Dashboard() {
                   <Tooltip 
                     contentStyle={{ 
                       borderRadius: '12px', 
-                      border: 'none', 
-                      background: 'rgba(255,255,255,0.9)', 
+                      background: 'hsl(var(--popover))', color: 'hsl(var(--popover-foreground))', border: '1px solid hsl(var(--border))', 
                       backdropFilter: 'blur(12px)', 
                       boxShadow: '0 8px 30px rgba(0,0,0,0.12)' 
                     }} 
@@ -375,7 +409,7 @@ export default function Dashboard() {
       </div>
       
       {/* Owner-only: Target vs Achievement */}
-      {isOwner && (() => {
+      {canViewFinance && (() => {
         const targetAmt = currentTarget ? Number(currentTarget.targetAmount) : 0;
         const achievedPct = targetAmt > 0 ? Math.min((totalReceived / targetAmt) * 100, 100) : 0;
         const monthName = new Date().toLocaleString('default', { month: 'long', year: 'numeric' });
@@ -387,9 +421,9 @@ export default function Dashboard() {
                   <Target className="h-4 w-4 text-primary" />
                   Target vs Achievement — {monthName}
                 </CardTitle>
-                <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => { setTargetInput(targetAmt ? String(targetAmt) : ''); setEditingTarget(true); }}>
+                {canSetTargets && <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => { setTargetInput(targetAmt ? String(targetAmt) : ''); setEditingTarget(true); }}>
                   <Pencil className="h-3 w-3" /> Set Target
-                </Button>
+                </Button>}
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -410,7 +444,7 @@ export default function Dashboard() {
                   </div>
                   <Progress value={achievedPct} className="h-3" />
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span className={cn(achievedPct >= 100 ? "text-green-600 font-medium" : achievedPct >= 70 ? "text-orange-600" : "text-red-600")}>{achievedPct.toFixed(0)}% of target achieved</span>
+                    <span className={cn(achievedPct >= 100 ? "text-green-600 dark:text-green-300 font-medium" : achievedPct >= 70 ? "text-orange-600 dark:text-orange-300" : "text-red-600 dark:text-red-300")}>{achievedPct.toFixed(0)}% of target achieved</span>
                     <span>{achievedPct < 100 ? `₹${(targetAmt - totalReceived).toLocaleString('en-IN')} remaining` : 'Target reached!'}</span>
                   </div>
                 </div>
@@ -420,93 +454,14 @@ export default function Dashboard() {
         );
       })()}
 
-      {/* HR/Owner: Overdue Tasks + Employee Workload */}
-      {isHROrOwner && (() => {
-        const overdueTasks = stories.filter((s: Story) => s.dueDate && s.status !== 'Done' && new Date(s.dueDate as any as string) < new Date());
-        const workload = users.map((u: any) => ({
-          name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
-          active: stories.filter((s: Story) => s.assignedTo === u.id && s.status !== 'Done').length,
-          done: stories.filter((s: Story) => s.assignedTo === u.id && s.status === 'Done').length,
-        })).filter((u: any) => u.active + u.done > 0);
-
-        return (
-          <div className="grid gap-6 md:grid-cols-2">
-            {/* Overdue Tasks */}
-            <Card className="macos-card border-none shadow-sm">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 text-red-500" />
-                  Overdue Tasks
-                  {overdueTasks.length > 0 && (
-                    <span className="ml-auto text-xs font-medium bg-red-100 text-red-700 px-2 py-0.5 rounded-full">{overdueTasks.length}</span>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0 pb-4">
-                {overdueTasks.length === 0 ? (
-                  <p className="text-sm text-muted-foreground px-6 py-2">No overdue tasks.</p>
-                ) : (
-                  <div className="divide-y divide-black/5 max-h-[220px] overflow-y-auto">
-                    {overdueTasks.slice(0, 8).map((s: Story) => {
-                      const client = clients.find((c: Client) => c.id === s.clientId);
-                      return (
-                        <div key={s.id} className="flex items-center gap-3 px-6 py-2.5">
-                          <div className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium truncate">{s.title}</p>
-                            <p className="text-xs text-muted-foreground">{client?.name} · Due {new Date(s.dueDate as any as string).toLocaleDateString()}</p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Employee Workload */}
-            <Card className="macos-card border-none shadow-sm">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <Users className="h-4 w-4 text-primary" />
-                  Employee Workload
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {workload.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No tasks assigned yet.</p>
-                ) : workload.map((u: any) => (
-                  <div
-                    key={u.name}
-                    className="space-y-1 cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 p-1 rounded-lg transition-colors"
-                    onClick={() => setLocation(`/global-kanban?assignee=${encodeURIComponent(u.name)}`)}
-                  >
-                    <div className="flex justify-between text-sm">
-                      <span className="font-medium">{u.name}</span>
-                      <span className="text-muted-foreground text-xs">{u.active} active · {u.done} done</span>
-                    </div>
-                    <div className="h-2 w-full bg-secondary rounded-full overflow-hidden">
-                      <div
-                        className={cn("h-full rounded-full transition-all", u.active > 5 ? "bg-red-500" : u.active > 3 ? "bg-orange-400" : "bg-primary")}
-                        style={{ width: `${Math.min((u.active / Math.max(...workload.map((w: any) => w.active), 1)) * 100, 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          </div>
-        );
-      })()}
-
       {/* HR/Owner: Leads Pipeline Summary */}
-      {isHROrOwner && (
+      {canManageTeam && (
         <div className="space-y-4 animate-in fade-in duration-500">
           <h2 className="text-lg font-semibold px-1 flex items-center gap-2">
             <Users className="h-5 w-5 text-primary" />
             Leads Pipeline Summary
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {['New', 'Contacted', 'Proposal Sent', 'Negotiation'].map(stage => {
               const stageLeads = leads.filter(l => l.stage === stage);
               const totalValue = stageLeads.reduce((acc, l) => acc + Number(l.estimatedValue || 0), 0);
@@ -535,14 +490,14 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* HR/Owner: Payroll Summary */}
-      {isHROrOwner && (
+      {/* Payroll Summary */}
+      {canViewPayroll && (
         <div className="space-y-4">
           <h2 className="text-lg font-semibold px-1 flex items-center gap-2">
             <Wallet className="h-5 w-5 text-primary" />
             Payroll Overview
           </h2>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 sm:grid-cols-3">
             <Card className="macos-card border-none cursor-pointer hover:-translate-y-1 transition-transform duration-300" onClick={() => setLocation('/salary')}>
               <CardContent className="p-4 sm:p-6">
                 <div className="flex items-center justify-between mb-3">
@@ -559,8 +514,8 @@ export default function Dashboard() {
             <Card className="macos-card border-none cursor-pointer hover:-translate-y-1 transition-transform duration-300" onClick={() => setLocation('/salary')}>
               <CardContent className="p-4 sm:p-6">
                 <div className="flex items-center justify-between mb-3">
-                  <div className="p-3 rounded-xl bg-amber-100/60">
-                    <Gift className="h-5 w-5 text-amber-600" />
+                  <div className="p-3 rounded-xl bg-amber-100/60 dark:bg-amber-500/20">
+                    <Gift className="h-5 w-5 text-amber-600 dark:text-amber-300" />
                   </div>
                 </div>
                 <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">This Month Incentives</h3>
@@ -571,8 +526,8 @@ export default function Dashboard() {
             <Card className="macos-card border-none cursor-pointer hover:-translate-y-1 transition-transform duration-300" onClick={() => setLocation('/salary')}>
               <CardContent className="p-4 sm:p-6">
                 <div className="flex items-center justify-between mb-3">
-                  <div className="p-3 rounded-xl bg-emerald-100/60">
-                    <TrendingUp className="h-5 w-5 text-emerald-600" />
+                  <div className="p-3 rounded-xl bg-emerald-100/60 dark:bg-emerald-500/20">
+                    <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
                   </div>
                 </div>
                 <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Payroll This Month</h3>
@@ -581,8 +536,8 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
-          {/* Payroll 6-month chart */}
-          <Card className="macos-card border-none">
+          {/* Payroll 6-month chart (only when there is payroll to show) */}
+          {payrollChartData.some((d) => d.salary || d.incentive) && <Card className="macos-card border-none">
             <CardHeader className="pb-2">
               <CardTitle className="text-base">Monthly Payroll — Last 6 Months</CardTitle>
             </CardHeader>
@@ -604,7 +559,7 @@ export default function Dashboard() {
                     <YAxis fontSize={12} tickLine={false} axisLine={false} stroke="#888" dx={-8} tickFormatter={formatAxisRupees} />
                     <Tooltip
                       cursor={{ fill: 'rgba(0,0,0,0.04)' }}
-                      contentStyle={{ borderRadius: '12px', border: 'none', background: 'rgba(255,255,255,0.95)', boxShadow: '0 8px 30px rgba(0,0,0,0.1)', padding: '12px' }}
+                      contentStyle={{ borderRadius: '12px', background: 'hsl(var(--popover))', color: 'hsl(var(--popover-foreground))', border: '1px solid hsl(var(--border))', boxShadow: '0 8px 30px rgba(0,0,0,0.1)', padding: '12px' }}
                       formatter={(value: number) => [`₹${value.toLocaleString('en-IN')}`, '']}
                     />
                     <Legend iconSize={10} wrapperStyle={{ fontSize: '12px' }} />
@@ -614,74 +569,12 @@ export default function Dashboard() {
                 </ResponsiveContainer>
               </div>
             </CardContent>
-          </Card>
+          </Card>}
         </div>
       )}
 
-      {/* Bottlenecks Card */}
-      {bottleneckStories.length > 0 && (
-        <div className="space-y-4">
-          <h2 className="text-lg font-semibold px-1 flex items-center gap-2">
-            <AlertCircle className="h-5 w-5 text-orange-500" />
-            Active Bottlenecks
-            <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">{bottleneckStories.length}</span>
-          </h2>
-          <Card className="macos-card border-none shadow-sm overflow-hidden">
-            <CardContent className="p-0">
-              <div className="divide-y divide-black/5">
-                {bottleneckStories.map(({story, bottleneck}: any) => {
-                  const client = clients.find(c => c.id === story.clientId);
-                  const borderClass = bottleneck.color.split(' ').find((c: string) => c.startsWith('border-'))?.replace('border-', 'border-l-4 border-') || 'border-l-4 border-gray-400';
-                  const bgClass = bottleneck.color.split(' ').find((c: string) => c.startsWith('bg-')) || 'bg-gray-50';
-                  const textClass = bottleneck.color.split(' ').find((c: string) => c.startsWith('text-')) || 'text-gray-700';
-                  
-                  return (
-                    <div key={story.id} className={cn("flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4", borderClass, bgClass, textClass)}>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold truncate">{story.title}</p>
-                        <p className="text-xs opacity-80 mt-1">{client?.name} · Assignee: {story.person || 'Unassigned'}</p>
-                      </div>
-                      <div className="text-sm font-medium pl-4 text-right">
-                         <div className="flex items-center gap-1.5 justify-end">
-                            <span className="bg-white/60 px-2 py-0.5 rounded-md shadow-sm border border-black/5 uppercase tracking-wide text-[10px]">{bottleneck.type}</span>
-                         </div>
-                         <p className="text-xs mt-1 opacity-90">{bottleneck.description}</p>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </CardContent>
-          </Card>
         </div>
       )}
-
-      {/* Recent Activity Feed */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold px-1">Latest Activity</h2>
-        <Card className="macos-card border-none shadow-sm">
-          <CardContent className="p-0">
-            <div className="divide-y divide-black/5 dark:divide-white/5">
-              {activityLog.map((log) => (
-                <div key={log.id} className="flex items-center gap-4 p-4 hover:bg-black/[0.02] transition-colors">
-                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                    {log.entityType === 'story' ? <Clock className="h-5 w-5" /> : <Users className="h-5 w-5" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{log.details}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                       <span className="text-xs text-muted-foreground">by {user?.firstName || 'Team'} {user?.lastName || ''}</span>
-                       <span className="text-[10px] text-muted-foreground/50">•</span>
-                       <span className="text-xs text-muted-foreground">{new Date(log.createdAt).toLocaleString()}</span>
-                    </div>
-                  </div>
-                  <Button variant="ghost" size="sm" className="text-xs">View</Button>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
 }
@@ -701,7 +594,7 @@ function StatCard({ title, value, icon: Icon, trend, trendUp, color, bgColor, on
           <div className="flex items-center gap-2">
             <div className={cn(
               "flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full",
-              trendUp ? "bg-green-100 text-green-700" : "bg-orange-100 text-orange-700"
+              trendUp ? "bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300" : "bg-orange-100 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300"
             )}>
               {trendUp ? <ArrowUpRight className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
               {trend}

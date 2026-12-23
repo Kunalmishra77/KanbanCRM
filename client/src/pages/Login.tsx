@@ -2,8 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
 import { Loader2 } from "lucide-react";
-import generatedImage from '@/assets/wallpaper.png';
 import agentixLogo from '../assets/agentix-full-logo.png';
+import agentixLogoDark from '../assets/agentix-full-logo-dark.png';
 
 export default function Login() {
   const { login, isLoading } = useAuth();
@@ -13,21 +13,20 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden font-sans selection:bg-primary/30 selection:text-primary-foreground">
       {/* Background Wallpaper Layer */}
       <div
-        className="fixed inset-0 z-0 opacity-40 pointer-events-none saturate-150 blur-sm scale-105"
+        className="fixed inset-0 z-0 opacity-40 pointer-events-none"
         style={{
-          backgroundImage: `url(${generatedImage})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
+          backgroundImage: 'radial-gradient(60% 50% at 15% 10%, hsl(24 95% 60% / 0.35), transparent), radial-gradient(50% 45% at 90% 85%, hsl(210 90% 65% / 0.30), transparent)',
         }}
       />
 
       <div className="w-full max-w-md z-10 px-4">
         <div className="mb-8 text-center space-y-2 animate-in fade-in slide-in-from-bottom-4 duration-700">
-          <img src={agentixLogo} alt="AGENTiX" className="h-32 mx-auto mb-4" />
+          <img src={agentixLogo} alt="AGENTiX" className="h-32 mx-auto mb-4 dark:hidden" />
+          <img src={agentixLogoDark} alt="AGENTiX" className="h-32 mx-auto mb-4 hidden dark:block" />
           <p className="text-muted-foreground text-lg">Workspace for the modern era.</p>
         </div>
 
-        <Card className="macos-panel border-white/40 shadow-2xl animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-100">
+        <Card className="macos-panel border-white/40 dark:border-white/10 shadow-2xl animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-100">
           <CardHeader className="space-y-1 text-center pb-2">
             <CardTitle className="text-xl">Welcome</CardTitle>
             <CardDescription>Sign in with your preferred account to continue</CardDescription>
@@ -36,7 +35,7 @@ export default function Login() {
             {loginError && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+                className="rounded-lg border border-red-200 dark:border-red-500/40 bg-red-50 dark:bg-red-500/20 px-3 py-2 text-sm text-red-700 dark:text-red-300"
                 data-testid="login-error"
               >
                 {loginError === "not_registered"
@@ -77,7 +76,7 @@ export default function Login() {
               )}
             </Button>
           </CardContent>
-          <CardFooter className="justify-center border-t border-black/5 pt-4 pb-4">
+          <CardFooter className="justify-center border-t border-black/5 dark:border-white/10 pt-4 pb-4">
             <p className="text-sm text-muted-foreground text-center">
               Access is limited to registered AGENTiX team members.
             </p>

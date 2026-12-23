@@ -4,6 +4,8 @@ import { registerRoutes } from "./routes.js";
 import { createServer } from "http";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import compression from "compression";
+import { reportDbStall } from "../db/index.js";
 
 console.log("App: Initializing Express app...");
 
@@ -36,6 +38,9 @@ app.use(
       : false,
   }),
 );
+
+// gzip every response; the JS bundle and JSON lists are large and many users are on mobile data
+app.use(compression());
 
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -84,9 +89,35 @@ app.use((req, res, next) => {
   next();
 });
 
+// Log page reads that take over 30s (for diagnosis only; the watchdog in db/index.ts decides on restarts).
+app.use("/api", (req, res, next) => {
+  if (req.method !== "GET" || req.path === "/events" || req.path.startsWith("/files/")) return next();
+  const t = setTimeout(() => {
+    if (!res.writableEnded) reportDbStall(`GET ${req.originalUrl.split("?")[0]}`);
+  }, 30_000);
+  const clear = () => clearTimeout(t);
+  res.on("finish", clear);
+  res.on("close", clear);
+  next();
+});
+
 // Health check endpoint
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
+});
+
+// For the downtime alert: also checks that the database answers within 10s
+app.get("/api/health/deep", async (_req, res) => {
+  const started = Date.now();
+  try {
+    const { db } = await import("../db/index.js");
+    const { sql } = await import("drizzle-orm");
+    const ok = await Promise.race([db.execute(sql`select 1`).then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 10_000))]);
+    if (!ok) return res.status(503).json({ status: "database not answering", ms: Date.now() - started });
+    res.json({ status: "ok", database: "ok", ms: Date.now() - started });
+  } catch (e: any) {
+    res.status(503).json({ status: "database error", error: String(e?.message || e).slice(0, 200) });
+  }
 });
 
 // Initialization wrapper to ensure routes are registered only once

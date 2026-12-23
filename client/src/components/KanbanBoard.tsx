@@ -1,5 +1,6 @@
 import { DragDropContext, Droppable, DropResult } from "@hello-pangea/dnd";
 import type { Story } from "@shared/schema";
+import { partyId } from "@shared/party";
 
 export type KanbanStatus = 'To Do' | 'In Progress' | 'Blocked' | 'Review' | 'Done';
 import { StoryCard } from "./StoryCard";
@@ -72,7 +73,7 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick, clients = [] }
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
-      <div className="flex h-full gap-4 overflow-x-auto pb-4 snap-x snap-mandatory no-scrollbar items-start">
+      <div className="flex h-full gap-4 overflow-x-auto pb-3 snap-x snap-mandatory sm:snap-none visible-scrollbar items-start">
         {COLUMNS.map((status) => {
           const columnStories = localStories.filter((s: Story) => s.status === status);
 
@@ -91,7 +92,7 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick, clients = [] }
                   )} />
                   {status}
                 </h3>
-                <span className="bg-white/40 px-2 py-0.5 rounded-full text-xs font-medium text-muted-foreground">
+                <span className="bg-white/40 dark:bg-white/[0.05] px-2 py-0.5 rounded-full text-xs font-medium text-muted-foreground">
                   {columnStories.length}
                 </span>
               </div>
@@ -115,7 +116,7 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick, clients = [] }
                         story={story}
                         index={index}
                         onClick={onStoryClick}
-                        clientName={clientMap.get(story.clientId)}
+                        clientName={clientMap.get(partyId(story))}
                       />
                     ))}
                     {provided.placeholder}

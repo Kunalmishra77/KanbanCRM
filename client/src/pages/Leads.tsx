@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect, useMemo } from "react";
+import { useLocation, useSearch } from "wouter";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
-import { useLeads, useCreateLead, useUpdateLead, useDeleteLead, useCreateClient, useLeadComments, useCreateLeadComment } from "@/lib/queries";
-import { useIsOwner, useAuth } from "@/lib/auth";
+import { useLeads, useCreateLead, useUpdateLead, useDeleteLead, useStories } from "@/lib/queries";
+import { LeadNotes } from "@/components/LeadNotes";
+import { ConvertLeadDialog } from "@/components/ConvertLeadDialog";
+import { INDUSTRIES } from "@/lib/leads";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -11,29 +14,23 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardContent } from "@/components/ui/card";
-import { Plus, MoreHorizontal, Trash2, Pencil, Loader2, Trophy, IndianRupee, ArrowRightLeft, Send, MessageSquare, Briefcase, List, LayoutGrid, Mail, Phone, User } from "lucide-react";
+import { Plus, MoreHorizontal, Trash2, Pencil, Loader2, Trophy, IndianRupee, ArrowRightLeft, MessageSquare, Briefcase, List, LayoutGrid, Mail, Phone, User, ListTodo } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 const LEAD_STAGES = ['New', 'Contacted', 'Proposal Sent', 'Negotiation', 'Hold', 'Won', 'Lost'] as const;
 type LeadStage = typeof LEAD_STAGES[number];
 
-const INDUSTRIES = [
-  "Technology", "Finance", "Healthcare", "Retail", "Manufacturing",
-  "Media", "Consulting", "Real Estate", "Education", "SaaS", "Logistics", "Other"
-];
 
 const STAGE_COLORS: Record<LeadStage, string> = {
-  New: "bg-blue-500/10 text-blue-600 border-blue-200",
-  Contacted: "bg-purple-500/10 text-purple-600 border-purple-200",
-  "Proposal Sent": "bg-orange-500/10 text-orange-600 border-orange-200",
-  Negotiation: "bg-yellow-500/10 text-yellow-700 border-yellow-200",
-  Hold: "bg-amber-500/10 text-amber-700 border-amber-200",
-  Won: "bg-green-500/10 text-green-600 border-green-200",
-  Lost: "bg-gray-500/10 text-gray-600 border-gray-200",
+  New: "bg-blue-500/10 text-blue-600 dark:text-blue-300 border-blue-200 dark:border-blue-500/40",
+  Contacted: "bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-200 dark:border-purple-500/40",
+  "Proposal Sent": "bg-orange-500/10 text-orange-600 dark:text-orange-300 border-orange-200 dark:border-orange-500/40",
+  Negotiation: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-500/40",
+  Hold: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/40",
+  Won: "bg-green-500/10 text-green-600 dark:text-green-300 border-green-200 dark:border-green-500/40",
+  Lost: "bg-gray-500/10 text-foreground/80 border-border",
 };
 
 const STAGE_HEADER_COLORS: Record<LeadStage, string> = {
@@ -82,69 +79,6 @@ const defaultForm: LeadForm = {
   notes: "",
 };
 
-function LeadCommentsTab({ leadId }: { leadId: string }) {
-  const { data: comments = [], isLoading } = useLeadComments(leadId);
-  const { mutate: createComment, isPending } = useCreateLeadComment();
-  const [newComment, setNewComment] = useState("");
-
-  const handlePost = () => {
-    if (!newComment.trim()) return;
-    createComment({ leadId, body: newComment.trim() }, {
-      onSuccess: () => setNewComment("")
-    });
-  };
-
-  return (
-    <div className="flex flex-col h-[400px]">
-      <ScrollArea className="flex-1 pr-4 mb-4">
-        {isLoading ? (
-          <div className="flex justify-center p-4"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
-        ) : comments.length === 0 ? (
-          <div className="text-center text-muted-foreground p-4 text-sm">No notes yet. Be the first to add one!</div>
-        ) : (
-          <div className="space-y-4">
-            {comments.map((comment: any) => (
-              <div key={comment.id} className="flex gap-3">
-                <Avatar className="h-8 w-8 mt-1">
-                  <AvatarFallback>{comment.authorName?.charAt(0) || 'U'}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold">{comment.authorName}</p>
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(comment.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="text-sm bg-background/90 text-foreground p-3 rounded-md border shadow-sm whitespace-pre-wrap">
-                    {comment.body}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </ScrollArea>
-      <div className="flex gap-2 items-end border-t border-border pt-4">
-        <Textarea
-          placeholder="Add a note or update..."
-          value={newComment}
-          onChange={(e) => setNewComment(e.target.value)}
-          className="min-h-[60px] resize-none bg-background/50"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              handlePost();
-            }
-          }}
-        />
-        <Button onClick={handlePost} disabled={isPending || !newComment.trim()} aria-label="Add note" className="h-[60px] w-[60px] shrink-0 rounded-xl">
-          {isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 export default function Leads() {
   const { data: leadsData, isLoading } = useLeads();
   // A fresh `[]` default every render would retrigger the sync effect below forever while loading
@@ -152,9 +86,25 @@ export default function Leads() {
   const { mutate: createLead, isPending: isCreating } = useCreateLead();
   const { mutate: updateLead, isPending: isUpdating } = useUpdateLead();
   const { mutate: deleteLead } = useDeleteLead();
-  const { mutate: createClient, isPending: isConverting } = useCreateClient();
-  const isOwner = useIsOwner();
-  const { user } = useAuth();
+  const [, setLocation] = useLocation();
+  const search = useSearch();
+  // Open and overdue tasks per lead (the ones this person can see, same as on the boards)
+  const { data: stories = [] } = useStories();
+  const tasksByLead = useMemo(() => {
+    const m: Record<string, { total: number; open: number; overdue: number }> = {};
+    for (const s of stories as any[]) {
+      if (!s.leadId) continue;
+      const c = (m[s.leadId] ??= { total: 0, open: 0, overdue: 0 });
+      c.total++;
+      if (s.status !== 'Done') { c.open++; if (new Date(s.dueDate).getTime() < Date.now()) c.overdue++; }
+    }
+    return m;
+  }, [stories]);
+  const taskText = (id: string) => {
+    const c = tasksByLead[id];
+    if (!c) return "Add tasks";
+    return `${c.open} open task${c.open === 1 ? "" : "s"}${c.overdue ? ` · ${c.overdue} overdue` : ""}`;
+  };
   const { toast } = useToast();
 
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -174,17 +124,6 @@ export default function Leads() {
   };
   const [convertingLead, setConvertingLead] = useState<Lead | null>(null);
   const [form, setForm] = useState<LeadForm>(defaultForm);
-  const [convertForm, setConvertForm] = useState({
-    name: '',
-    industry: '',
-    stage: 'Hot',
-    contactName: '',
-    contactEmail: '',
-    contactPhone: '',
-    expectedRevenue: '',
-    notes: '',
-  });
-
   const [localLeads, setLocalLeads] = useState<Lead[]>([]);
   const pendingMoves = useRef<Set<string>>(new Set());
 
@@ -268,20 +207,6 @@ export default function Leads() {
     setIsAddOpen(true);
   };
 
-  const openConvertModal = (lead: Lead) => {
-    setConvertingLead(lead);
-    setConvertForm({
-      name: lead.name,
-      industry: lead.industry || '',
-      stage: 'Hot',
-      contactName: lead.contactName || '',
-      contactEmail: lead.contactEmail || '',
-      contactPhone: lead.contactPhone || '',
-      expectedRevenue: lead.estimatedValue ? String(lead.estimatedValue) : '',
-      notes: lead.notes || '',
-    });
-  };
-
   const handleSubmit = () => {
     if (!form.name.trim()) {
       toast({ title: "Company name is required", variant: "destructive" });
@@ -304,34 +229,15 @@ export default function Leads() {
     }
   };
 
-  const handleConvert = () => {
-    if (!convertingLead || !user?.id) return;
-    if (!convertForm.name.trim() || !convertForm.industry) {
-      toast({ title: "Company name and industry are required", variant: "destructive" });
-      return;
-    }
-    const revenueValue = parseFloat(convertForm.expectedRevenue.replace(/[^0-9.]/g, '')) || 0;
-    createClient({
-      name: convertForm.name.trim(),
-      industry: convertForm.industry,
-      stage: convertForm.stage,
-      ownerId: user.id,
-      averageProgress: '0',
-      expectedRevenue: revenueValue.toString(),
-      revenueTotal: '0',
-      notes: convertForm.notes.trim() || null,
-      contactName: convertForm.contactName.trim() || null,
-      contactEmail: convertForm.contactEmail.trim() || null,
-      contactPhone: convertForm.contactPhone.trim() || null,
-    }, {
-      onSuccess: () => {
-        // Delete lead since it is now a client
-        deleteLead(convertingLead.id);
-        setConvertingLead(null);
-        toast({ title: '🎉 Lead converted!', description: `${convertForm.name} is now a client.` });
-      }
-    });
-  };
+  // The lead page's "Edit" opens the same window here: /leads?edit=<id>
+  useEffect(() => {
+    const id = new URLSearchParams(search).get('edit');
+    const lead = id ? leads.find((l) => l.id === id) : undefined;
+    if (!lead) return;
+    openEditModal(lead);
+    setLocation('/leads', { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, leads]);
 
   const handleDelete = () => {
     if (!leadToDelete) return;
@@ -386,7 +292,7 @@ export default function Leads() {
             </Button>
           </div>
 
-          {isOwner && (
+          {(
             <Button className="gap-2 shadow-lg shadow-primary/20 shrink-0" onClick={openAddModal}>
               <Plus className="h-4 w-4" />
               Add Lead
@@ -435,7 +341,7 @@ export default function Leads() {
                             
                             {/* Lead Identity & Industry */}
                             <div className="flex items-center gap-4 min-w-[240px] max-w-[340px] shrink-0">
-                              <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/15 to-violet-500/15 flex items-center justify-center border border-white/20 shrink-0">
+                              <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/15 to-violet-500/15 flex items-center justify-center border border-white/20 dark:border-white/10 shrink-0">
                                 <Briefcase className="h-5 w-5 text-primary" />
                               </div>
                               <div className="space-y-1 truncate">
@@ -447,7 +353,7 @@ export default function Leads() {
                                     {lead.name}
                                   </h3>
                                   {lead.stage === "Won" && (
-                                    <Badge className="bg-green-100 text-green-700 border-green-200 text-[10px] font-semibold gap-1">
+                                    <Badge className="bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300 border-green-200 dark:border-green-500/40 text-[10px] font-semibold gap-1">
                                       <Trophy className="h-2.5 w-2.5" />
                                       Won
                                     </Badge>
@@ -500,7 +406,7 @@ export default function Leads() {
                               {lead.estimatedValue ? (
                                 <div className="space-y-0.5">
                                   <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Est. Value</span>
-                                  <div className="flex items-center text-base sm:text-lg font-bold text-green-600">
+                                  <div className="flex items-center text-base sm:text-lg font-bold text-green-600 dark:text-green-300">
                                     <IndianRupee className="h-4 w-4 mr-0.5" />
                                     {Number(lead.estimatedValue).toLocaleString("en-IN")}
                                   </div>
@@ -511,7 +417,16 @@ export default function Leads() {
                             </div>
 
                             {/* Actions */}
-                            <div className="flex items-center justify-end gap-2 shrink-0 lg:ml-auto">
+                            <div className="flex items-center justify-end gap-2 flex-wrap shrink-0 lg:ml-auto">
+                              <Button
+                                size="sm"
+                                className={cn("h-8 text-xs px-3 gap-1.5", tasksByLead[lead.id]?.overdue && "bg-red-600 hover:bg-red-700 text-white")}
+                                onClick={() => setLocation(`/leads/${lead.id}`)}
+                                data-testid={`lead-tasks-${lead.id}`}
+                              >
+                                <ListTodo className="h-3.5 w-3.5" />
+                                {taskText(lead.id)}
+                              </Button>
                               <Button 
                                 variant="outline" 
                                 size="sm" 
@@ -520,7 +435,7 @@ export default function Leads() {
                               >
                                 View Details & Notes
                               </Button>
-                              {isOwner && (
+                              {(
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
                                     <Button
@@ -540,8 +455,8 @@ export default function Leads() {
                                       Edit
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
-                                      className="cursor-pointer text-green-600 focus:text-green-700"
-                                      onClick={() => openConvertModal(lead)}
+                                      className="cursor-pointer text-green-600 dark:text-green-300 focus:text-green-700"
+                                      onClick={() => setConvertingLead(lead)}
                                     >
                                       <ArrowRightLeft className="h-4 w-4 mr-2" />
                                       Convert to Client
@@ -577,7 +492,7 @@ export default function Leads() {
               return (
                 <div
                   key={stage}
-                  className={`min-w-[260px] w-[80vw] sm:w-[280px] flex flex-col snap-center shrink-0 rounded-xl border border-white/10 border-t-4 ${STAGE_HEADER_COLORS[stage]} bg-white/5 h-full`}
+                  className={`min-w-[260px] w-[80vw] sm:w-[280px] flex flex-col snap-center shrink-0 rounded-xl border border-white/10 dark:border-white/10 border-t-4 ${STAGE_HEADER_COLORS[stage]} bg-white/5 dark:bg-white/[0.05] h-full`}
                 >
                   {/* Column Header */}
                   <div className="px-4 py-3 flex items-center justify-between shrink-0">
@@ -635,12 +550,12 @@ export default function Leads() {
                                 <div
                                   className={cn(
                                     "macos-card p-3 space-y-2 relative group/card cursor-grab group-active:cursor-grabbing hover:border-primary/30 transition-colors",
-                                    snapshot.isDragging && "shadow-xl ring-2 ring-primary/30 bg-white"
+                                    snapshot.isDragging && "shadow-xl ring-2 ring-primary/30 bg-white dark:bg-card"
                                   )}
                                 >
                                   {/* Won celebration badge */}
                                   {lead.stage === "Won" && (
-                                    <div className="flex items-center gap-1 text-green-600 text-xs font-semibold mb-1">
+                                    <div className="flex items-center gap-1 text-green-600 dark:text-green-300 text-xs font-semibold mb-1">
                                       <Trophy className="h-3 w-3" />
                                       Won!
                                     </div>
@@ -649,7 +564,7 @@ export default function Leads() {
                                   {/* Card header: company + menu */}
                                   <div className="flex items-start justify-between gap-2">
                                     <p className="font-semibold text-sm leading-tight">{lead.name}</p>
-                                    {isOwner && (
+                                    {(
                                       <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
                                           <Button
@@ -682,8 +597,8 @@ export default function Leads() {
                                             Edit
                                           </DropdownMenuItem>
                                           <DropdownMenuItem
-                                            className="cursor-pointer text-green-600 focus:text-green-700"
-                                            onClick={(e) => { e.stopPropagation(); openConvertModal(lead); }}
+                                            className="cursor-pointer text-green-600 dark:text-green-300 focus:text-green-700"
+                                            onClick={(e) => { e.stopPropagation(); setConvertingLead(lead); }}
                                           >
                                             <ArrowRightLeft className="h-4 w-4 mr-2" />
                                             Convert to Client
@@ -711,11 +626,26 @@ export default function Leads() {
 
                                   {/* Last Contacted Badge */}
                                   {lead.updatedAt && (
-                                    <div className="flex items-center gap-1 mt-1 text-[10px] text-muted-foreground bg-black/5 w-fit px-1.5 py-0.5 rounded-sm">
+                                    <div className="flex items-center gap-1 mt-1 text-[10px] text-muted-foreground bg-black/5 dark:bg-white/10 w-fit px-1.5 py-0.5 rounded-sm">
                                       <MessageSquare className="h-3 w-3" />
                                       Last Contacted: {new Date(lead.updatedAt).toLocaleDateString()}
                                     </div>
                                   )}
+
+                                  {/* Tasks before the sale: opens the lead's task board (not the edit window) */}
+                                  <button
+                                    type="button"
+                                    className={cn("flex items-center gap-1.5 text-xs font-medium min-h-[32px] hover:underline", tasksByLead[lead.id]?.overdue ? "text-red-600 dark:text-red-300" : "text-primary")}
+                                    onClick={(e) => { e.stopPropagation(); setLocation(`/leads/${lead.id}`); }}
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                    onMouseUp={(e) => e.stopPropagation()}
+                                    onTouchStart={(e) => e.stopPropagation()}
+                                    onTouchEnd={(e) => e.stopPropagation()}
+                                    data-testid={`lead-card-tasks-${lead.id}`}
+                                  >
+                                    <ListTodo className="h-3.5 w-3.5" />
+                                    {taskText(lead.id)}
+                                  </button>
 
                                   {/* Bottom row: industry badge + value */}
                                   <div className="flex items-center justify-between gap-2 pt-1">
@@ -728,7 +658,7 @@ export default function Leads() {
                                       </Badge>
                                     )}
                                     {lead.estimatedValue && (
-                                      <div className="flex items-center gap-0.5 text-xs font-semibold text-green-600 ml-auto">
+                                      <div className="flex items-center gap-0.5 text-xs font-semibold text-green-600 dark:text-green-300 ml-auto">
                                         <IndianRupee className="h-3 w-3" />
                                         {Number(lead.estimatedValue).toLocaleString("en-IN")}
                                       </div>
@@ -762,7 +692,7 @@ export default function Leads() {
 
           {editingLead ? (
             <Tabs defaultValue="details" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-4 bg-white/40">
+              <TabsList className="grid w-full grid-cols-2 mb-4 bg-white/40 dark:bg-white/[0.05]">
                 <TabsTrigger value="details">Details</TabsTrigger>
                 <TabsTrigger value="notes">Notes & Comments</TabsTrigger>
               </TabsList>
@@ -855,7 +785,7 @@ export default function Leads() {
               </TabsContent>
               
               <TabsContent value="notes">
-                <LeadCommentsTab leadId={editingLead.id} />
+                <LeadNotes leadId={editingLead.id} />
               </TabsContent>
             </Tabs>
           ) : (
@@ -964,6 +894,7 @@ export default function Leads() {
             <AlertDialogTitle>Delete Lead</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete "{leadToDelete?.name}"? This action cannot be undone.
+              {leadToDelete && tasksByLead[leadToDelete.id] ? ` Its ${tasksByLead[leadToDelete.id].total} task(s) and their comments are deleted too (founders only). To keep them, move the lead to Lost instead.` : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -978,112 +909,7 @@ export default function Leads() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Convert to Client Modal */}
-      <Dialog open={!!convertingLead} onOpenChange={(open) => !open && setConvertingLead(null)}>
-        <DialogContent className="macos-panel sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ArrowRightLeft className="h-5 w-5 text-green-600" />
-              Convert Lead to Client
-            </DialogTitle>
-            <DialogDescription>
-              Review and confirm the client details. The lead will be converted and removed from the lead panel.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-2 max-h-[65vh] overflow-y-auto pr-1">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="sm:col-span-2 space-y-2">
-                <Label htmlFor="convert-name">Company Name *</Label>
-                <Input
-                  id="convert-name"
-                  value={convertForm.name}
-                  onChange={(e) => setConvertForm(p => ({ ...p, name: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="convert-industry">Industry *</Label>
-                <select
-                  id="convert-industry"
-                  className="w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-                  value={convertForm.industry}
-                  onChange={(e) => setConvertForm(p => ({ ...p, industry: e.target.value }))}
-                >
-                  <option value="">Select industry</option>
-                  {INDUSTRIES.map(ind => <option key={ind} value={ind}>{ind}</option>)}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="convert-stage">Client Stage</Label>
-                <select
-                  id="convert-stage"
-                  className="w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-                  value={convertForm.stage}
-                  onChange={(e) => setConvertForm(p => ({ ...p, stage: e.target.value }))}
-                >
-                  <option value="Hot">Hot</option>
-                  <option value="Warm">Warm</option>
-                  <option value="Cold">Cold</option>
-                  <option value="Hold">Hold</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="convert-contact-name">Contact Name</Label>
-                <Input
-                  id="convert-contact-name"
-                  value={convertForm.contactName}
-                  onChange={(e) => setConvertForm(p => ({ ...p, contactName: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="convert-contact-email">Contact Email</Label>
-                <Input
-                  id="convert-contact-email"
-                  type="email"
-                  value={convertForm.contactEmail}
-                  onChange={(e) => setConvertForm(p => ({ ...p, contactEmail: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="convert-contact-phone">Contact Phone</Label>
-                <Input
-                  id="convert-contact-phone"
-                  value={convertForm.contactPhone}
-                  onChange={(e) => setConvertForm(p => ({ ...p, contactPhone: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="convert-revenue">Expected Revenue (₹)</Label>
-                <Input
-                  id="convert-revenue"
-                  type="number"
-                  value={convertForm.expectedRevenue}
-                  onChange={(e) => setConvertForm(p => ({ ...p, expectedRevenue: e.target.value }))}
-                />
-              </div>
-              <div className="sm:col-span-2 space-y-2">
-                <Label htmlFor="convert-notes">Notes</Label>
-                <Textarea
-                  id="convert-notes"
-                  value={convertForm.notes}
-                  onChange={(e) => setConvertForm(p => ({ ...p, notes: e.target.value }))}
-                  rows={3}
-                />
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConvertingLead(null)}>Cancel</Button>
-            <Button
-              onClick={handleConvert}
-              disabled={isConverting}
-              className="bg-green-600 hover:bg-green-700 text-white gap-2"
-            >
-              {isConverting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRightLeft className="h-4 w-4" />}
-              Convert to Client
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConvertLeadDialog lead={convertingLead} onClose={() => setConvertingLead(null)} />
     </div>
   );
 }

@@ -1,0 +1,213 @@
+import { useEffect, useMemo, useState } from "react";
+import { Download, Search, Trash2, UserPlus, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { serverNow } from "@/lib/serverTime";
+import { useToast } from "@/hooks/use-toast";
+import { followUpState, fmtDay, fmtWhen, relative, TONE, STATUS_TONE, TEMP_TONE } from "@/lib/deskFormat";
+import { useAssignLeads, useTrashLeads, type DeskLead } from "@/lib/deskQueries";
+import { addDays, istDate } from "@shared/istDate";
+import { DESK_STATUSES, DESK_TEMPS, isClosed, queueRank, RANK, splitCounts } from "@shared/leadDesk";
+
+const KEY = "desk-all-filters", SCROLL = "desk-all-scroll";
+type Saved = { q: string; status: string; temp: string; owner: string; source: string; when: string; from: string; to: string };
+const readSaved = (): Partial<Saved> => { try { return JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch { return {}; } };
+const dayOf = (l: DeskLead) => (l.assignedAt ? istDate(new Date(l.assignedAt)) : null);
+
+const sel = "h-10 rounded-lg border border-border bg-background px-2 text-sm cursor-pointer";
+
+/** Every lead in one list with filters; click one to work on it. Managers can download what they see. */
+export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete = false, initialOwnerId = null, onOpen }: { leads: DeskLead[]; users?: any[]; canAssign?: boolean; canDelete?: boolean; initialOwnerId?: string | null; onOpen: (id: string) => void }) {
+  const { toast } = useToast();
+  const assign = useAssignLeads();
+  const trash = useTrashLeads();
+  const [splitOpen, setSplitOpen] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [assignTo, setAssignTo] = useState("");
+  // Filters survive opening a lead and coming back (kept for this browser tab)
+  const saved = useMemo(() => (initialOwnerId ? {} : readSaved()), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [q, setQ] = useState(saved.q ?? "");
+  const [status, setStatus] = useState(saved.status ?? "");
+  const [temp, setTemp] = useState(saved.temp ?? "");
+  const [owner, setOwner] = useState(() => (initialOwnerId ? leads.find((l) => l.ownerId === initialOwnerId)?.ownerName ?? "" : saved.owner ?? ""));
+  const [source, setSource] = useState(saved.source ?? "");
+  const [when, setWhen] = useState(saved.when ?? "");
+  const [from, setFrom] = useState(saved.from ?? "");
+  const [to, setTo] = useState(saved.to ?? "");
+  const [perDay, setPerDay] = useState(false);
+  useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify({ q, status, temp, owner, source, when, from, to })); } catch { /* private mode */ } }, [q, status, temp, owner, source, when, from, to]);
+  useEffect(() => { const y = Number(sessionStorage.getItem(SCROLL) || 0); if (y) requestAnimationFrame(() => { (document.scrollingElement || document.documentElement).scrollTop = y; document.querySelectorAll("main").forEach((m) => { (m as HTMLElement).scrollTop = y; }); }); }, []);
+  const open = (id: string) => { try { sessionStorage.setItem(SCROLL, String(Math.max((document.scrollingElement || document.documentElement).scrollTop, ...Array.from(document.querySelectorAll("main")).map((m) => (m as HTMLElement).scrollTop)))); } catch { /* ignore */ } onOpen(id); };
+  const now = serverNow();
+  const today = istDate(now);
+  const owners = useMemo(() => Array.from(new Set(leads.map((l) => l.ownerName || "Unassigned"))).sort(), [leads]);
+  const sources = useMemo(() => Array.from(new Set(leads.map((l) => l.source))).sort(), [leads]);
+
+  const base = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return leads.filter((l) => {
+      if (s && !`${l.name} ${l.phone} ${l.company ?? ""} ${l.email ?? ""}`.toLowerCase().includes(s)) return false;
+      if (status && l.status !== status) return false;
+      if (temp && l.temperature !== temp) return false;
+      if (owner && (l.ownerName || "Unassigned") !== owner) return false;
+      if (source && l.source !== source) return false;
+      const r = queueRank(l, now);
+      if (when === "overdue" && r !== RANK.DEMO_RESULT && r !== RANK.OVERDUE) return false;
+      if (when === "today" && r !== RANK.DEMO_TODAY && r !== RANK.LATER_TODAY) return false;
+      if (when === "never" && r !== RANK.NEVER) return false;
+      if (when === "notlifting" && (isClosed(l.status) || (l.attemptsSinceConnect ?? 0) < 2)) return false;
+      if (when === "nodemo" && !(l.status === "Demo Booked" && !l.demoAt)) return false;
+      if (when === "open" && isClosed(l.status)) return false;
+      return true;
+    });
+  }, [leads, q, status, temp, owner, source, when, now]);
+  const rows = useMemo(() => base.filter((l) => { if (!from && !to) return true; const d = dayOf(l); return !!d && (!from || d >= from) && (!to || d <= to); }), [base, from, to]);
+  // How many leads were given out on each day (other filters applied): the last 14 days, or the picked range
+  const days = useMemo(() => {
+    const count = new Map<string, number>();
+    base.forEach((l) => { const d = dayOf(l); if (d) count.set(d, (count.get(d) ?? 0) + 1); });
+    const end = today, start = from && from < addDays(end, -13) ? from : addDays(end, -13);
+    const out: { day: string; n: number }[] = [];
+    for (let d = end, i = 0; d >= start && i < 62; d = addDays(d, -1), i++) out.push({ day: d, n: count.get(d) ?? 0 });
+    return out;
+  }, [base, from, today]);
+  const setRange = (a: string, b: string) => { setFrom(a); setTo(b); };
+  const clearAll = () => { setQ(""); setStatus(""); setTemp(""); setOwner(""); setSource(""); setWhen(""); setFrom(""); setTo(""); };
+  const anyFilter = !!(q || status || temp || owner || source || when || from || to);
+
+  const shown = rows.slice(0, 500);
+  const allOn = shown.length > 0 && shown.every((l) => selected.has(l.id));
+  const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const people = useMemo(() => users.filter((u) => u.team === "Sales" || u.leadDeskAccess || leads.some((l) => l.ownerId === u.id)), [users, leads]);
+  const doAssign = () => assign.mutate({ ids: Array.from(selected), ownerId: assignTo === "none" ? null : assignTo }, {
+    onSuccess: ({ changed }) => { toast({ title: changed ? `${changed} lead${changed === 1 ? "" : "s"} assigned` : "Nothing changed" }); setSelected(new Set()); setAssignTo(""); },
+    onError: (e: Error) => toast({ title: "Could not assign", description: e.message, variant: "destructive" }),
+  });
+  const nameOf = (u: any) => `${u.firstName || ""} ${u.lastName || ""}`.trim();
+  const togglePerson = (id: string) => { setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])); setTyped({}); };
+  const plan = splitCounts(selected.size, picked.length || 1, Object.keys(typed).length ? picked.map((id) => Number(typed[id] ?? 0)) : null);
+  const evenPlan = splitCounts(selected.size, picked.length || 1, null);
+  const shownCount = (i: number, id: string) => (typed[id] !== undefined ? typed[id] : String("counts" in evenPlan ? evenPlan.counts[i] : 0));
+  const doSplit = () => {
+    const counts = picked.map((id, i) => Number(shownCount(i, id)));
+    assign.mutate({ ids: Array.from(selected), ownerIds: picked, counts }, {
+      onSuccess: ({ changed }) => { toast({ title: `${changed} lead${changed === 1 ? "" : "s"} shared out` }); setSelected(new Set()); setPicked([]); setTyped({}); setSplitOpen(false); },
+      onError: (e: Error) => toast({ title: "Could not assign", description: e.message, variant: "destructive" }),
+    });
+  };
+  const doTrash = () => {
+    if (!window.confirm(`Move ${selected.size} lead${selected.size === 1 ? "" : "s"} to the Bin? You can bring them back from the Bin.`)) return;
+    trash.mutate(Array.from(selected), { onSuccess: ({ moved }) => { toast({ title: `${moved} moved to the Bin` }); setSelected(new Set()); }, onError: (e: Error) => toast({ title: "Could not delete", description: e.message, variant: "destructive" }) });
+  };
+  const box = (id: string, name: string) => <input type="checkbox" className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))] cursor-pointer" checked={selected.has(id)} onChange={() => toggle(id)} onClick={(e) => e.stopPropagation()} aria-label={`Select ${name}`} data-testid={`pick-${id}`} />;
+
+  const download = () => {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const head = ["Name", "Phone", "Company", "Source", "Owner", "Assigned on", "Status", "Temperature", "Touches", "Connected", "Last touch", "Next follow-up"];
+    const body = rows.map((l) => [l.name, l.phone, l.company, l.source, l.ownerName, l.assignedAt ? istDate(new Date(l.assignedAt)) : "", l.status, l.temperature, l.frequency, l.connectedCount, l.lastTouchAt, l.nextFollowUpAt].map(esc).join(","));
+    const url = URL.createObjectURL(new Blob([[head.map(esc).join(","), ...body].join("\n")], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = "lead-desk.csv"; a.click(); URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-3" data-testid="desk-all">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[180px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone, company, email" className="pl-9 h-10" data-testid="all-search" /></div>
+        <select className={sel} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status" data-testid="f-status"><option value="">Any status</option>{DESK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+        <select className={sel} value={temp} onChange={(e) => setTemp(e.target.value)} aria-label="Temperature" data-testid="f-temp"><option value="">Any temperature</option>{DESK_TEMPS.map((s) => <option key={s}>{s}</option>)}</select>
+        <select className={sel} value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Owner" data-testid="f-owner"><option value="">Everyone</option>{owners.map((s) => <option key={s}>{s}</option>)}</select>
+        <select className={sel} value={source} onChange={(e) => setSource(e.target.value)} aria-label="Source" data-testid="f-source"><option value="">Any source</option>{sources.map((s) => <option key={s}>{s}</option>)}</select>
+        <select className={sel} value={when} onChange={(e) => setWhen(e.target.value)} aria-label="Follow-up" data-testid="f-when"><option value="">Any follow-up</option><option value="open">Open only</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="never">Never contacted</option><option value="notlifting">Not lifting</option><option value="nodemo">Demo time missing</option></select>
+        <Button variant="outline" className="h-10 gap-2" onClick={download} data-testid="download"><Download className="h-4 w-4" /><span className="hidden sm:inline">Download</span></Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5" data-testid="assigned-filter">
+        <span className="text-sm text-muted-foreground mr-1">Assigned on:</span>
+        {([["Today", today, today], ["Yesterday", addDays(today, -1), addDays(today, -1)], ["Last 7 days", addDays(today, -6), today], ["This month", `${today.slice(0, 7)}-01`, today]] as const).map(([l, a, b]) => (
+          <button key={l} type="button" onClick={() => setRange(a, b)} aria-pressed={from === a && to === b} data-testid={`as-${l.replace(/\s/g, "")}`} className={cn("h-8 rounded-md border px-2.5 text-xs font-medium", from === a && to === b ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted")}>{l}</button>
+        ))}
+        <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-8 rounded-md border bg-background px-2 text-sm" aria-label="Assigned from" data-testid="as-from" />
+        <span className="text-xs text-muted-foreground">to</span>
+        <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="h-8 rounded-md border bg-background px-2 text-sm" aria-label="Assigned to" data-testid="as-to" />
+        <button type="button" onClick={() => setPerDay((v) => !v)} aria-expanded={perDay} className="h-8 rounded-md px-2 text-xs text-primary underline" data-testid="per-day-toggle">{perDay ? "Hide leads per day" : "Leads per day"}</button>
+        {anyFilter && <button type="button" onClick={clearAll} className="h-8 rounded-md px-2 text-xs text-primary underline" data-testid="clear-filters">Clear all filters</button>}
+      </div>
+      {perDay && (
+        <div className="flex flex-wrap gap-1.5 rounded-xl border p-2" data-testid="per-day">
+          {days.map(({ day, n }) => (
+            <button key={day} type="button" onClick={() => (from === day && to === day ? setRange("", "") : setRange(day, day))} aria-pressed={from === day && to === day} className={cn("rounded-lg border px-2.5 py-1.5 text-xs text-left min-w-[5.5rem]", from === day && to === day ? "border-primary bg-primary/10" : "hover:bg-muted/50", n === 0 && "opacity-50")} data-testid={`day-${day}`}>
+              <span className="block text-muted-foreground">{fmtDay(`${day}T12:00:00+05:30`)}</span><b className="text-sm tabular-nums">{n}</b> <span className="text-muted-foreground">lead{n === 1 ? "" : "s"}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="text-sm text-muted-foreground" data-testid="all-count">{rows.length} of {leads.length} leads</p>
+      {(canAssign || canDelete) && selected.size > 0 && (
+        <div className="sticky top-0 z-10 space-y-2 rounded-xl border bg-background/95 backdrop-blur p-2.5 shadow" data-testid="assign-bar">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium">{selected.size} selected</span>
+            {canAssign && !splitOpen && <>
+              <select className={sel} value={assignTo} onChange={(e) => setAssignTo(e.target.value)} aria-label="Assign to" data-testid="assign-to"><option value="">Give all to…</option>{people.map((u) => <option key={u.id} value={u.id}>{nameOf(u)}</option>)}<option value="none">Nobody (unassign)</option></select>
+              <Button className="min-h-[40px] gap-1.5" disabled={!assignTo || assign.isPending} onClick={doAssign} data-testid="assign-go"><UserPlus className="h-4 w-4" />Assign</Button>
+            </>}
+            {canAssign && <Button variant={splitOpen ? "default" : "outline"} className="min-h-[40px] gap-1.5" onClick={() => setSplitOpen((v) => !v)} aria-expanded={splitOpen} data-testid="split-toggle"><Users className="h-4 w-4" />Share between people</Button>}
+            {canDelete && <Button variant="outline" className="min-h-[40px] gap-1.5 text-red-600" disabled={trash.isPending} onClick={doTrash} data-testid="trash-go"><Trash2 className="h-4 w-4" />Delete (to Bin)</Button>}
+            <Button variant="ghost" className="min-h-[40px]" onClick={() => { setSelected(new Set()); setSplitOpen(false); setPicked([]); setTyped({}); }}>Clear</Button>
+          </div>
+          {canAssign && splitOpen && (
+            <div className="space-y-2" data-testid="split-box">
+              <p className="text-xs text-muted-foreground">Tick the people. The {selected.size} leads are shared out evenly; change a number to give someone more or fewer.</p>
+              <div className="flex flex-wrap gap-1.5">
+                {people.map((u) => <button key={u.id} type="button" aria-pressed={picked.includes(u.id)} onClick={() => togglePerson(u.id)} className={cn("min-h-[40px] rounded-lg border px-3 text-sm font-medium", picked.includes(u.id) ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted")} data-testid={`split-person-${u.id}`}>{nameOf(u)}</button>)}
+              </div>
+              {picked.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {picked.map((id, i) => { const u = people.find((p) => p.id === id); return (
+                    <label key={id} className="flex items-center gap-1.5 rounded-lg border px-2 py-1 text-sm">{u ? nameOf(u) : id}
+                      <Input inputMode="numeric" className="h-9 w-16 text-center" value={shownCount(i, id)} onChange={(e) => setTyped({ ...Object.fromEntries(picked.map((p, j) => [p, shownCount(j, p)])), [id]: e.target.value.replace(/\D/g, "") })} aria-label={`Leads for ${u ? nameOf(u) : id}`} data-testid={`split-count-${id}`} /></label>); })}
+                  {"error" in plan ? <span className="text-xs font-medium text-red-600" data-testid="split-problem">{plan.error}</span> : <span className="text-xs text-emerald-700" data-testid="split-ok">Adds up to {selected.size}</span>}
+                  <Button className="min-h-[40px] gap-1.5" disabled={"error" in plan || assign.isPending} onClick={doSplit} data-testid="split-go"><UserPlus className="h-4 w-4" />Share out</Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Phones: cards. Larger screens: a table. */}
+      <div className="grid gap-2 md:hidden" data-testid="all-cards">
+        {rows.slice(0, 200).map((l) => { const fu = followUpState(l, now); return (
+          <div key={l.id} className="flex items-start gap-2">{(canAssign || canDelete) && <span className="pt-4 pl-1">{box(l.id, l.name)}</span>}
+          <button type="button" onClick={() => open(l.id)} className="flex-1 min-w-0 text-left rounded-xl border bg-white/70 dark:bg-white/[0.05] p-3 min-h-[64px]" data-testid={`all-row-${l.id}`}>
+            <div className="flex items-center gap-2">{l.temperature && <span className={cn("h-2.5 w-2.5 rounded-full", TEMP_TONE[l.temperature])} />}<span className="font-semibold truncate">{l.name}</span><span className="ml-auto text-xs text-muted-foreground">×{l.frequency}</span></div>
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5"><span className={cn("rounded-full px-2 py-0.5 text-[11px]", STATUS_TONE[l.status])}>{l.status}</span><span className={cn("rounded-full border px-2 py-0.5 text-[11px]", TONE[fu.tone])}>{fu.label}</span><span className="text-[11px] text-muted-foreground">{l.ownerName || "Unassigned"}</span>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <span className="rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 text-[11px]">Not lifting ×{l.attemptsSinceConnect}</span>}</div>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1">{l.nextStep}</p>}
+            {l.assignedAt && <p className="mt-1 text-[11px] text-muted-foreground">Assigned {fmtDay(l.assignedAt)} · {relative(l.assignedAt)}</p>}
+          </button></div>); })}
+      </div>
+      <div className="hidden md:block rounded-xl border overflow-hidden bg-white/60 dark:bg-white/[0.04]">
+        <table className="w-full text-sm" data-testid="all-table">
+          <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground"><tr>
+            {(canAssign || canDelete) && <th className="px-3 py-2 w-8"><input type="checkbox" className="h-5 w-5 accent-[hsl(var(--primary))] cursor-pointer" checked={allOn} onChange={() => setSelected(allOn ? new Set() : new Set(shown.map((l) => l.id)))} aria-label="Select all shown" data-testid="pick-all" /></th>}
+            <th className="text-left px-3 py-2">Lead</th><th className="text-left px-3 py-2">Status</th><th className="text-left px-3 py-2">Owner</th><th className="text-left px-3 py-2">Assigned</th><th className="text-right px-3 py-2">Touches</th><th className="text-left px-3 py-2">Last touch</th><th className="text-left px-3 py-2">Next follow-up</th></tr></thead>
+          <tbody>
+            {rows.slice(0, 500).map((l) => { const fu = followUpState(l, now); return (
+              <tr key={l.id} onClick={() => open(l.id)} className="border-t cursor-pointer hover:bg-muted/40" data-testid={`all-row-${l.id}`}>
+                {(canAssign || canDelete) && <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>{box(l.id, l.name)}</td>}
+                <td className="px-3 py-2"><div className="flex items-center gap-2">{l.temperature && <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", TEMP_TONE[l.temperature])} />}<div className="min-w-0"><p className="font-medium truncate max-w-[260px]">{l.name}</p><p className="text-xs text-muted-foreground">{l.phone}{l.company ? ` · ${l.company}` : ""}</p></div></div></td>
+                <td className="px-3 py-2"><Badge className={cn("text-[11px] hover:opacity-100", STATUS_TONE[l.status])}>{l.status}</Badge>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <p className="text-[11px] text-red-600 dark:text-red-300 mt-0.5">Not lifting ×{l.attemptsSinceConnect}</p>}</td>
+                <td className="px-3 py-2 text-muted-foreground">{l.ownerName || "Unassigned"}</td>
+                <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap" data-testid="assigned-cell">{l.assignedAt ? <>{fmtDay(l.assignedAt)}<br />{relative(l.assignedAt)}</> : "–"}</td>
+                <td className="px-3 py-2 text-right tabular-nums font-semibold">{l.frequency}</td>
+                <td className="px-3 py-2 text-xs text-muted-foreground">{l.lastTouchAt ? <>{relative(l.lastTouchAt)}<br />{fmtWhen(l.lastTouchAt)}</> : "never"}</td>
+                <td className="px-3 py-2"><span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", TONE[fu.tone])}>{fu.label}</span>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1 max-w-[220px]">{l.nextStep}</p>}</td>
+              </tr>); })}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > 200 && <p className="text-xs text-muted-foreground">Showing the first {Math.min(rows.length, 500)}. Use the filters to narrow down.</p>}
+    </div>
+  );
+}
