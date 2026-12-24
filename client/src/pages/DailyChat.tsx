@@ -3,6 +3,8 @@ import { Send, Undo2, Check, ArrowLeft } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth";
+import { istDate } from "@shared/istDate";
 
 type Msg = { role: "user" | "assistant"; content: string };
 type Applied = { storyId: string; title: string; before: { status: string; progressPercent: number }; after: { status: string; progressPercent: number } };
@@ -17,20 +19,42 @@ const QUICK = [
 ];
 const clock = () => new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 
+/** The part of the screen that is really visible: it shrinks when the phone keyboard opens (fixed boxes alone do not follow it on every phone). */
+function useVisibleArea() {
+  const [box, setBox] = useState<{ h: number; top: number }>(() => ({ h: window.visualViewport?.height ?? window.innerHeight, top: window.visualViewport?.offsetTop ?? 0 }));
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const on = () => { setBox({ h: vv.height, top: vv.offsetTop }); if (vv.offsetTop) window.scrollTo(0, 0); };
+    vv.addEventListener("resize", on); vv.addEventListener("scroll", on); on();
+    return () => { vv.removeEventListener("resize", on); vv.removeEventListener("scroll", on); };
+  }, []);
+  return box;
+}
+
 /** The daily work chat. Looks and works like WhatsApp: big writing, one question at a time, tap-to-answer buttons. */
 export default function DailyChat() {
   const [, setLocation] = useLocation();
-  const [items, setItems] = useState<Item[]>([]);
+  const { user } = useAuth();
+  const storeKey = `crm-chat:${user?.id}:${istDate()}`;
+  // The day's conversation survives a reload or closing the app
+  const [items, setItems] = useState<Item[]>(() => { try { return JSON.parse(localStorage.getItem(storeKey) || "[]"); } catch { return []; } });
+  const [undoing, setUndoing] = useState(false);
+  const retryWith = useRef<{ message: string; history: Msg[] } | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [home, setHome] = useState(() => localStorage.getItem("crm-home") || "");
   const { data: checkin } = useQuery<{ at: string; atOffice: boolean | null; distanceM: number | null; status: string } | null>({ queryKey: ["/api/checkin/today"] });
+  const area = useVisibleArea();
+  const [typing, setTyping] = useState(false); // keyboard open: make room for the messages
   const end = useRef<HTMLDivElement>(null);
+  const inputEl = useRef<HTMLTextAreaElement>(null);
   const started = useRef(false);
   const flip = () => { const next = home === "chat" ? "dashboard" : "chat"; localStorage.setItem("crm-home", next); setHome(next); };
 
   const ask = async (message: string, history: Msg[]) => {
+    retryWith.current = { message, history };
     setBusy(true); setError("");
     try {
       const res = await apiRequest("POST", "/api/buddy/chat", { message, history });
@@ -38,12 +62,13 @@ export default function DailyChat() {
       setItems((prev) => [...prev, { role: "assistant", content: d.reply, applied: d.applied?.length ? d.applied : undefined, at: clock() }]);
       if (d.applied?.length || d.salesSaved) queryClient.invalidateQueries();
     } catch (e: any) {
-      setError(String(e?.message || "").replace(/^\d+:\s*/, "").replace(/[{}"]|error:/g, "") || "Please try again.");
+      setError("Could not reach Anant. Check your internet and try again.");
     } finally { setBusy(false); }
   };
 
-  useEffect(() => { if (!started.current) { started.current = true; ask("", []); } }, []);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [items, busy]);
+  useEffect(() => { if (!started.current) { started.current = true; if (items.length === 0) ask("", []); } }, []);
+  useEffect(() => { try { localStorage.setItem(storeKey, JSON.stringify(items.slice(-60))); } catch { /* storage full: fine */ } }, [items, storeKey]);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "auto" }); }, [items, busy, area.h]);
 
   const send = (override?: string) => {
     const m = (override ?? text).trim();
@@ -51,36 +76,39 @@ export default function DailyChat() {
     const history = items.map(({ role, content }) => ({ role, content }));
     setItems((prev) => [...prev, { role: "user", content: m, at: clock() }]);
     setText("");
+    if (inputEl.current) inputEl.current.style.height = "auto";
     ask(m, history);
   };
 
   const undo = async (i: number) => {
     const it = items[i];
-    if (!it.applied) return;
+    if (!it.applied || undoing) return;
+    setUndoing(true);
     try {
       await apiRequest("POST", "/api/buddy/undo", { applied: it.applied });
       setItems((prev) => prev.map((x, k) => (k === i ? { ...x, undone: true } : x)));
+      setError("");
       queryClient.invalidateQueries();
-    } catch { setError("Could not undo. Please try again."); }
+    } catch { setError("Could not undo. Please try again."); } finally { setUndoing(false); }
   };
 
   const last = items[items.length - 1];
-  const showQuick = !busy && last?.role === "assistant" && !!last.applied === false;
+  const showQuick = !typing && !busy && !error && last?.role === "assistant";
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#ECE5DD] dark:bg-[#0B141A]" data-testid="daily-chat">
+    <div className="fixed inset-x-0 z-50 flex w-full flex-col overflow-hidden bg-[#ECE5DD] dark:bg-[#0B141A]" style={{ top: area.top, height: area.h }} data-testid="daily-chat">
       {/* WhatsApp-style top bar */}
-      <header className="flex items-center gap-2 bg-[#075E54] px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-white dark:bg-[#202C33]">
+      <header className={`flex shrink-0 items-center gap-2 bg-[#075E54] px-2 ${typing ? "py-1" : "py-2 pt-[max(0.5rem,env(safe-area-inset-top))]"} text-white dark:bg-[#202C33]`}>
         <button onClick={() => setLocation("/global-kanban")} className="rounded-full p-2 active:bg-white/20" aria-label="My tasks" data-testid="chat-back"><ArrowLeft className="h-6 w-6" /></button>
-        <img src="/anant.png" alt="Anant Sanadhya" className="h-11 w-11 rounded-full object-cover" />
+        <img src="/anant.png" alt="Anant Sanadhya" className={`${typing ? "h-8 w-8" : "h-11 w-11"} rounded-full object-cover`} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[17px] font-semibold leading-tight">Anant Sanadhya</div>
           <div className="text-[13px] leading-tight text-white/80">{busy ? "typing…" : "online"}</div>
         </div>
-        <button onClick={() => { sessionStorage.setItem("crm-landed", "1"); setLocation("/"); }} className="rounded-full bg-white/15 px-3 py-2 text-[14px] font-medium active:bg-white/30" data-testid="chat-full-app">Full app</button>
+        <button onClick={() => { sessionStorage.setItem("crm-landed", "1"); setLocation("/"); }} className="min-h-[44px] rounded-full bg-white/15 px-4 py-2 text-[14px] font-medium active:bg-white/30" data-testid="chat-full-app">Full app</button>
       </header>
 
-      {checkin && (
+      {checkin && !typing && (
         <div className="mx-auto mt-2 w-fit max-w-[92%] rounded-lg bg-[#FFF3C4] px-3 py-1.5 text-center text-[13px] text-black/70 shadow-sm" data-testid="chat-checkin">
           {checkin.status !== "ok"
             ? "Location not received. Allow location on your phone to mark attendance."
@@ -89,53 +117,59 @@ export default function DailyChat() {
       )}
 
       {/* Messages */}
-      <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overflow-x-hidden px-3 py-3">
         {items.map((m, i) => (
           <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
             <div className="max-w-[85%]">
-              <div className={`relative whitespace-pre-wrap rounded-2xl px-3.5 pb-5 pt-2 text-[17px] leading-snug shadow-sm ${m.role === "user" ? "rounded-tr-sm bg-[#D9FDD3] text-black dark:bg-[#005C4B] dark:text-white" : "rounded-tl-sm bg-white text-black dark:bg-[#202C33] dark:text-white"}`}>
+              <div className={`relative min-w-[5.5rem] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl px-3.5 pb-5 pt-2 text-[17px] leading-snug shadow-sm ${m.role === "user" ? "rounded-tr-sm bg-[#D9FDD3] text-black dark:bg-[#005C4B] dark:text-white" : "rounded-tl-sm bg-white text-black dark:bg-[#202C33] dark:text-white"}`}>
                 {m.content}
-                <span className="absolute bottom-1 right-2.5 flex items-center gap-0.5 text-[11px] text-black/45 dark:text-white/50">{m.at}{m.role === "user" && <Check className="h-3 w-3 text-sky-500" />}</span>
+                <span className="absolute bottom-1 right-2.5 flex items-center gap-0.5 text-[11px] text-black/60 dark:text-white/70">{m.at}{m.role === "user" && <Check className="h-3 w-3 text-sky-500" />}</span>
               </div>
               {m.applied && (
                 <div className="mt-1.5 space-y-1 rounded-xl bg-white/80 px-3 py-2 text-[15px] shadow-sm dark:bg-[#202C33]/90 dark:text-white">
                   {m.applied.map((a) => (
-                    <div key={a.storyId} className="flex items-start gap-1.5"><Check className="mt-1 h-4 w-4 shrink-0 text-green-600" /><span>{a.title} → <b>{a.after.status === "Done" ? "Done ✅" : `${a.after.progressPercent}%`}</b></span></div>
+                    <div key={a.storyId} className="flex items-start gap-1.5 break-words [overflow-wrap:anywhere]"><Check className="mt-1 h-4 w-4 shrink-0 text-green-600" /><span>{a.title} → <b>{a.after.status === "Done" ? "Done ✅" : `${a.after.progressPercent}%`}</b></span></div>
                   ))}
                   {m.undone
                     ? <div className="text-black/60 dark:text-white/60">Reverted.</div>
-                    : <button onClick={() => undo(i)} className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-[#075E54] px-3 py-1.5 text-[14px] font-medium text-[#075E54] active:bg-[#075E54]/10 dark:border-white/60 dark:text-white" data-testid="chat-undo"><Undo2 className="h-4 w-4" />Wrong? Undo</button>}
+                    : <button onClick={() => undo(i)} className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#075E54] px-3 py-1.5 text-[14px] font-medium text-[#075E54] active:bg-[#075E54]/10 dark:border-white/60 dark:text-white" data-testid="chat-undo"><Undo2 className="h-4 w-4" />Wrong? Undo</button>}
                 </div>
               )}
             </div>
           </div>
         ))}
         {busy && <div className="flex"><div className="rounded-2xl rounded-tl-sm bg-white px-4 py-3 text-[17px] text-black/50 shadow-sm dark:bg-[#202C33] dark:text-white/60">● ● ●</div></div>}
-        {error && <div className="mx-auto w-fit rounded-lg bg-white px-3 py-1.5 text-center text-[14px] text-red-600 shadow-sm">{error}</div>}
+        {error && (
+          <div className="mx-auto w-fit max-w-full rounded-lg bg-white px-3 py-2 text-center text-[14px] text-red-600 shadow-sm">
+            <div className="break-words">{error}</div>
+            {retryWith.current && <button onClick={() => retryWith.current && ask(retryWith.current.message, retryWith.current.history)} className="mt-1.5 min-h-[44px] rounded-full bg-[#075E54] px-5 text-[15px] font-medium text-white active:opacity-80" data-testid="chat-retry">Try again</button>}
+          </div>
+        )}
         <div ref={end} />
       </div>
 
       {/* Tap-to-answer buttons */}
       {showQuick && (
-        <div className="flex gap-2 overflow-x-auto px-3 pb-2" data-testid="chat-quick">
+        <div className="flex shrink-0 flex-wrap gap-2 px-3 pb-2" data-testid="chat-quick">
           {QUICK.map((q) => (
-            <button key={q.label} onClick={() => (q.text.endsWith(", ") ? setText(q.text) : send(q.text))} className="shrink-0 rounded-full bg-white px-4 py-2.5 text-[16px] font-medium text-[#075E54] shadow-sm active:bg-[#D9FDD3] dark:bg-[#202C33] dark:text-white">{q.label}</button>
+            <button key={q.label} onPointerDown={(e) => e.preventDefault()} onClick={() => (q.text.endsWith(", ") ? setText(q.text) : send(q.text))} className="shrink-0 rounded-full bg-white px-4 py-2.5 text-[16px] font-medium text-[#075E54] shadow-sm active:bg-[#D9FDD3] dark:bg-[#202C33] dark:text-white">{q.label}</button>
           ))}
         </div>
       )}
 
       {/* Input bar */}
-      <div className="flex items-end gap-2 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
+      <div className="flex shrink-0 items-end gap-2 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1">
         <textarea
-          value={text} onChange={(e) => setText(e.target.value)} rows={1} placeholder="Type a message or tap 🎤"
+          ref={inputEl} value={text} onChange={(e) => { setText(e.target.value); const el = e.target; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 128)}px`; }} rows={1} placeholder="Type a message"
+          onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-          className="max-h-32 min-h-[3rem] flex-1 resize-none rounded-3xl border-0 bg-white px-4 py-3 text-[17px] text-black shadow-sm outline-none dark:bg-[#2A3942] dark:text-white" data-testid="chat-input"
+          className="max-h-[min(8rem,30vh)] min-h-[3rem] min-w-0 flex-1 resize-none rounded-3xl border-0 bg-white px-4 py-3 text-[17px] text-black shadow-sm outline-none placeholder:text-black/60 dark:bg-[#2A3942] dark:text-white dark:placeholder:text-white/60" data-testid="chat-input"
         />
-        <button onClick={() => send()} disabled={busy || !text.trim()} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#00A884] text-white shadow-sm active:scale-95 disabled:opacity-50" aria-label="Send" data-testid="chat-send"><Send className="h-5 w-5" /></button>
+        <button onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => send()} disabled={busy || !text.trim()} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#00A884] text-white shadow-sm active:scale-95 disabled:bg-[#00A884]/60 disabled:opacity-100" aria-label="Send" data-testid="chat-send"><Send className="h-5 w-5" /></button>
       </div>
-      <button onClick={flip} className="pb-1 text-center text-[12px] text-black/45 underline dark:text-white/45" data-testid="chat-home-pref">
+      {!typing && <button onClick={flip} className="min-h-[44px] shrink-0 px-3 text-center text-[13px] text-black/65 underline dark:text-white/65" data-testid="chat-home-pref">
         {home === "chat" ? "Open the dashboard when I open the app" : "Open this chat when I open the app"}
-      </button>
+      </button>}
     </div>
   );
 }
