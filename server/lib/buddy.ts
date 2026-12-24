@@ -5,6 +5,9 @@ import { chatJson } from "../ai.js";
 import { istDate } from "../../shared/istDate.js";
 import { salesReportInputSchema, guessProduct } from "../../shared/sales.js";
 import { personName } from "./notify.js";
+import { randomUUID } from "node:crypto";
+import { canSeeStory, teamMatesOf, perms } from "../../shared/roles.js";
+import { describeActions, runActions, type Action, type Deps, type Refs } from "./buddyActions.js";
 
 type Msg = { role: "user" | "assistant"; content: string };
 const STATUSES = ["To Do", "In Progress", "Done"];
@@ -33,9 +36,16 @@ async function workOf(userId: string, today: string) {
 const dueWord = (d: Date, today: string) => { const day = new Date(d.getTime() + 19800000).toISOString().slice(0, 10); return day < today ? "late" : day === today ? "today" : day.slice(8) + "/" + day.slice(5, 7); };
 
 /** The opening message is written here, not by the AI: first the numbers, then the first task. */
-function opening(name: string, work: Awaited<ReturnType<typeof workOf>>, today: string): string {
+type Portfolio = { total: number; hot: number; warm: number; cold: number; withOpen: number; empty: string[]; lateStories: number };
+function opening(name: string, work: Awaited<ReturnType<typeof workOf>>, today: string, pf: Portfolio | null): string {
   const { asked, stats: t } = work;
-  if (!t.open) return `${name}, you have no pending tasks. ${t.doneToday} completed today, ${t.doneWeek} this week. If there is anything new, tell me now.`;
+  const clientsLine = pf && pf.total ? [
+    `Clients: ${pf.total} (Hot ${pf.hot}, Warm ${pf.warm}, Cold ${pf.cold}). ${pf.withOpen} have open work.`,
+    pf.empty.length ? `No open story on: ${pf.empty.slice(0, 6).join(", ")}${pf.empty.length > 6 ? ` and ${pf.empty.length - 6} more` : ""}.` : "",
+    pf.lateStories ? `Late stories across clients: ${pf.lateStories}.` : "",
+  ].filter(Boolean).join("\n") : "";
+  const ledger = `Did you do any work for a client that is not on the board yet? Tell me the client and what was done, and I will create the story once you confirm.${pf?.empty.length ? ` I can also create a story for ${pf.empty.slice(0, 3).join(", ")} if work is due there.` : ""}`;
+  if (!t.open) return [`${name}, your own board is clear. ${t.doneToday} completed today, ${t.doneWeek} this week.`, clientsLine, ledger].filter(Boolean).join("\n\n");
   const lines = [
     `${name}, here is where you stand:`,
     `Total pending: ${t.open}`,
@@ -47,7 +57,7 @@ function opening(name: string, work: Awaited<ReturnType<typeof workOf>>, today: 
   ].join("\n");
   const first = asked[0];
   const ask = first ? `We will go one by one. First: "${first.title}" (due ${dueWord(new Date(first.dueDate), today)}). What is the status?` : `Nothing is due within the week. Review your pending list and tell me what you will start with.`;
-  return `${lines}\n\n${ask}`;
+  return [lines, clientsLine, ask].filter(Boolean).join("\n\n");
 }
 
 const SYSTEM = (name: string, isSales: boolean, today: string) => `You are Anant Sanadhya, Founder & CEO, talking to ${name}, a member of your team, about their work. You are the boss and you sound like one: direct, composed, authoritative, in control. You expect ownership and results, and you set the standard. You are not a friendly assistant and not a motivational speaker.
@@ -60,10 +70,68 @@ Today is ${today}. You get the person's open tasks as a list with ids. From what
 - not started -> leave as is
 - blocked / stuck -> keep status, put the reason in "note"
 The server walks the person through the open tasks one by one and adds the next task's question after your reply, so NEVER ask about another task yourself and never repeat a task question. Your reply only reacts to what they said (acknowledge in a few words, or push for the specific number or a firm time if the answer was vague, late or an excuse). If you ask them a question about the task they just discussed, set "holdNext" to true so the server does not add the next task yet. Only change a task when the person clearly talks about it. If it is unclear which task they mean, ask a short question instead. Never invent facts.
-${isSales ? `This person is in Sales. When the server says no tasks are left (you are told), ask for today's numbers one small group at a time (calls, connected, follow-ups, demos booked/done, orders and order value) and, when numbers are low or zero, ask the reason firmly and ask what they will change tomorrow. Put numbers into "sales" (only the ones they gave) and the reason in sales.reason. Use the id of their daily sales/report task as sales.storyId.` : ""}
-Reply with JSON only: {"reply": string, "holdNext": boolean, "updates": [{"storyId": string, "status": "To Do"|"In Progress"|"Done", "progressPercent": number, "note": string}], "sales": null | {"storyId": string, "calls": number, "connected": number, "followUps": number, "demosBooked": number, "demosDone": number, "orders": number, "orderValue": number, "reason": string}}. Leave out fields that did not change. "reply" must state in one short line what you noted, and nothing about other tasks.`;
+${isSales ? `This person is in Sales. When the server says no tasks are left (you are told), ask for today's numbers one small group at a time (calls, connected, follow-ups, demos booked/done, orders and order value) and, when numbers are low or zero, ask the reason firmly and ask what they will change tomorrow. Whenever they give sales numbers, at any point and whatever the status of their tasks, record them in "sales" straight away (never ask them to update a task first). Put numbers into "sales" (only the ones they gave) and the reason in sales.reason. Use the id of their daily sales/report task as sales.storyId.` : ""}
+You can also DO things for the person, but only after they confirm: create a client, create a story (task) for a client, change a story (status, progress, due date, priority, assignee, title), or add a comment to a story. Put these proposals in "actions". The server shows the person the exact list and asks them to confirm, so your reply is one short line such as "Confirm?" and you never say anything is already done. Use ONLY the references given below (U1.. people, C1.. clients, S1.. stories). A story for a client that does not exist yet: first propose create_client, then create_story with "client" set to that new client's name. Resolve dates like "tomorrow" or "Friday" to YYYY-MM-DD from today's date. For a client only the name is essential (industry, stage and contact are optional: never ask for them, leave them out). For a story only the client and the title are essential (due date defaults to today, assignee to the person, priority to Medium: never ask for them unless the person raised them). If something essential is missing (which client, which story, the title), ask one short question and send no actions; otherwise ALWAYS propose the actions right away. The client list shows each client's stage and how many stories are open, in progress, late and done: use it to answer questions about clients and their stories, and to notice a client with no open work. When the person says they did work for a client, propose a create_story for it (and mark it Done if the work is finished). You cannot delete anything. When the person asks for several things (for example a new client AND a story for it), put ALL of them in the same "actions" list, in order. In "updates" and "sales" the storyId can be the story's id or its S# reference. Changes to the status or progress of the person's OWN assigned tasks stay in "updates" and need no confirmation.
+Reply with JSON only: {"reply": string, "holdNext": boolean, "actions": [{"type": "create_client", "name": string, "industry": string, "stage": "Cold"|"Warm"|"Hot", "contactName": string, "contactEmail": string, "contactPhone": string, "notes": string} | {"type": "create_story", "client": "C#" or new client name, "title": string, "description": string, "assignee": "U#", "dueDate": "YYYY-MM-DD", "priority": "Low"|"Medium"|"High", "status": "To Do"|"In Progress"|"Done"} | {"type": "update_story", "story": "S#", "status": string, "progressPercent": number, "dueDate": string, "priority": string, "assignee": "U#", "title": string} | {"type": "add_comment", "story": "S#", "body": string}], "updates": [{"storyId": string, "status": "To Do"|"In Progress"|"Done", "progressPercent": number, "note": string}], "sales": null | {"storyId": string, "calls": number, "connected": number, "followUps": number, "demosBooked": number, "demosDone": number, "orders": number, "orderValue": number, "reason": string}}. Leave out fields that did not change. "reply" must state in one short line what you noted, and nothing about other tasks.`;
 
-export function registerBuddyRoutes(app: Express, isAuthenticated: any) {
+type Pending = { id: string; actions: Action[]; lines: string[]; at: number };
+const pending = new Map<string, Pending>(); // one open proposal per person, kept 15 minutes
+const livePending = (userId: string) => { const p = pending.get(userId); if (p && Date.now() - p.at > 15 * 60_000) { pending.delete(userId); return undefined; } return p; };
+const YES = /^(yes|y|yeah|yep|ok|okay|confirm|confirmed|do it|go ahead|sure|haan|han|ha|kar do|kardo)[\s.!]*$/i;
+const NO = /^(no|n|nope|cancel|stop|nahi|nahin|don'?t)[\s.!]*$/i;
+
+/** The things the model may point at, with short references. */
+async function buildRefs(me: any) {
+  const [users, clients, all] = await Promise.all([storage.getAllUsersShared(), storage.getClientsShared(), storage.getStoriesShared()]);
+  const mates = teamMatesOf(me, users);
+  const refs: Refs = { users: new Map(), clients: new Map(), stories: new Map() };
+  const clientName = new Map(clients.map((c) => [c.id, c.name]));
+  const userName = new Map(users.map((u) => [u.id, personName(u)]));
+  const uLines = users.map((u, i) => { refs.users.set(`U${i + 1}`, u); return `U${i + 1}: ${personName(u)}${u.team ? ` (${u.team})` : ""}`; });
+  const seen = all.filter((st) => canSeeStory(me, st, mates));
+  const todayStr = istDate();
+  const per = new Map<string, { open: number; prog: number; todo: number; late: number; done: number }>();
+  for (const st of seen) {
+    if (!st.clientId) continue;
+    const e = per.get(st.clientId) ?? { open: 0, prog: 0, todo: 0, late: 0, done: 0 };
+    if (st.status === "Done") e.done++; else { e.open++; if (st.status === "In Progress") e.prog++; else e.todo++; if (new Date(new Date(st.dueDate).getTime() + 19800000).toISOString().slice(0, 10) < todayStr) e.late++; }
+    per.set(st.clientId, e);
+  }
+  const cLines = clients.slice(0, 250).map((c, i) => {
+    refs.clients.set(`C${i + 1}`, c);
+    const e = per.get(c.id) ?? { open: 0, prog: 0, todo: 0, late: 0, done: 0 };
+    return `C${i + 1}: ${c.name} | ${c.stage} | open ${e.open} (${e.prog} in progress, ${e.todo} to do), late ${e.late}, done ${e.done}`;
+  });
+  const portfolio: Portfolio = {
+    total: clients.length,
+    hot: clients.filter((c) => c.stage === "Hot").length, warm: clients.filter((c) => c.stage === "Warm").length, cold: clients.filter((c) => c.stage === "Cold").length,
+    withOpen: clients.filter((c) => (per.get(c.id)?.open ?? 0) > 0).length,
+    empty: clients.filter((c) => (per.get(c.id)?.open ?? 0) === 0).map((c) => c.name),
+    lateStories: Array.from(per.values()).reduce((n, e) => n + e.late, 0),
+  };
+  const vis = seen.filter((st) => st.status !== "Done").slice(0, 150);
+  const sLines = vis.map((st, i) => { refs.stories.set(`S${i + 1}`, st); return `S${i + 1}: "${st.title}" | ${st.clientId ? clientName.get(st.clientId) ?? "client" : "lead"} | ${st.assignedTo ? userName.get(st.assignedTo) ?? "?" : "unassigned"} | ${st.status} ${st.progressPercent}% | due ${new Date(st.dueDate).toISOString().slice(0, 10)}`; });
+  return { refs, mates, portfolio, text: `\n\nPeople:\n${uLines.join("\n")}\n\nClients:\n${cLines.join("\n") || "(none)"}\n\nOpen stories this person can see:\n${sLines.join("\n") || "(none)"}` };
+}
+
+export function registerBuddyRoutes(app: Express, isAuthenticated: any, deps: Deps) {
+  const execute = async (me: any, p: Pending) => {
+    pending.delete(me.id);
+    const users = await storage.getAllUsersShared();
+    const results = await runActions(p.actions, me, deps, teamMatesOf(me, users));
+    return results;
+  };
+
+  app.post("/api/buddy/confirm", isAuthenticated, async (req: any, res) => {
+    try {
+      const p = livePending(req.user.id);
+      if (!p || p.id !== req.body?.id) return res.json({ reply: "That request has expired. Tell me again what you want.", results: [] });
+      if (!req.body?.yes) { pending.delete(req.user.id); return res.json({ reply: "Cancelled. Nothing was changed.", results: [] }); }
+      const results = await execute(req.user, p);
+      res.json({ reply: results.join("\n") || "Done.", results });
+    } catch (e) { console.error("Buddy confirm error:", e); res.status(500).json({ error: "Could not do that. Please try again." }); }
+  });
+
   app.post("/api/buddy/chat", isAuthenticated, async (req: any, res) => {
     try {
       const me = req.user;
@@ -75,19 +143,25 @@ export function registerBuddyRoutes(app: Express, isAuthenticated: any) {
       const today = istDate();
       const list = stories.map((s) => `- id ${s.id}: "${s.title}" (${s.status}, ${s.progressPercent}%, due ${new Date(s.dueDate).toISOString().slice(0, 10)})`).join("\n") || "(no open tasks)";
       const first = !text;
+      const open = livePending(me.id);
+      if (open && YES.test(text)) { const results = await execute(me, open); return res.json({ reply: results.join("\n") || "Done.", applied: [], salesSaved: false, results }); }
+      if (open && NO.test(text)) { pending.delete(me.id); return res.json({ reply: "Cancelled. Nothing was changed.", applied: [], salesSaved: false }); }
+      const ctx = await buildRefs(me);
       const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
-        { role: "system", content: SYSTEM(me.firstName || personName(me), isSales, today) + `\n\nOpen tasks of ${me.firstName || "this person"}:\n${list}${isSales ? "\n\n(If every task above has already been discussed in this chat, the server adds nothing more: then you ask for the sales numbers.)" : ""}` },
+        { role: "system", content: SYSTEM(me.firstName || personName(me), isSales, today) + `\n\nOpen tasks of ${me.firstName || "this person"}:\n${list}${ctx.text}${isSales ? "\n\n(If every task above has already been discussed in this chat, the server adds nothing more: then you ask for the sales numbers.)" : ""}` },
         ...history,
         { role: "user", content: first ? "(The person just opened the chat.)" : text },
       ];
-      if (first) return res.json({ reply: opening(me.firstName || personName(me), work, today), applied: [], salesSaved: false });
+      if (first) return res.json({ reply: opening(me.firstName || personName(me), work, today, perms.viewAllStories(me) || perms.isTeamLead(me) ? ctx.portfolio : null), applied: [], salesSaved: false });
       let out: any;
       try { out = JSON.parse(await chatJson(messages)); } catch (e) { console.error("Buddy AI error:", e); return res.status(503).json({ error: "Anant is busy right now. Please try again in a minute." }); }
 
       const allowed = new Map(stories.map((s) => [s.id, s]));
+      // the model may name a story by its id or by its S# reference; only the person's own open tasks count here
+      const pick = (v: any) => { const k = String(v ?? ""); const st = /^S\d+$/i.test(k) ? ctx.refs.stories.get(k.toUpperCase()) : allowed.get(k); return st && allowed.has(st.id) ? allowed.get(st.id) : undefined; };
       const applied: { storyId: string; title: string; before: { status: string; progressPercent: number }; after: { status: string; progressPercent: number } }[] = [];
       for (const u of Array.isArray(out.updates) ? out.updates : []) {
-        const s = allowed.get(u?.storyId);
+        const s = pick(u?.storyId);
         if (!s) continue;
         const patch: any = {};
         let status = STATUSES.includes(u.status) ? u.status : undefined;
@@ -111,9 +185,9 @@ export function registerBuddyRoutes(app: Express, isAuthenticated: any) {
 
       let salesSaved = false;
       const sa = out.sales;
-      if (isSales && sa && typeof sa === "object" && allowed.has(sa.storyId)) {
+      if (isSales && sa && typeof sa === "object" && pick(sa.storyId)) {
         try {
-          const story = allowed.get(sa.storyId)!;
+          const story = pick(sa.storyId)!;
           const date = story.occurrenceDate || today;
           const product = guessProduct(story.title);
           const prev = await storage.findSalesReport(me.id, product, date);
@@ -136,16 +210,25 @@ export function registerBuddyRoutes(app: Express, isAuthenticated: any) {
           }
         } catch (e) { console.error("Buddy sales numbers skipped:", (e as Error).message); }
       }
+      let confirm: { id: string; lines: string[] } | undefined;
+      const problems: string[] = [];
+      if (ctx && Array.isArray(out.actions) && out.actions.length) {
+        const d = describeActions(out.actions, ctx.refs, me);
+        problems.push(...d.problems);
+        if (d.actions.length) { const p = { id: randomUUID(), actions: d.actions, lines: d.lines, at: Date.now() }; pending.set(me.id, p); confirm = { id: p.id, lines: p.lines }; }
+      }
       let reply = typeof out.reply === "string" && out.reply.trim() ? clip(out.reply.trim(), 800) : "Noted.";
-      if (!out.holdNext) {
+      if (confirm) reply = "Here is exactly what I will do. Confirm?"; // never let the wording claim it is already done
+      if (problems.length) reply += `\n\nNote: ${problems.join("; ")}.`;
+      if (!out.holdNext && !confirm && !reply.trim().endsWith("?")) {
         // The next task the person has not been asked about yet (tasks named in earlier messages, or just updated, are done with)
         const said = history.filter((m) => m.role === "assistant").map((m) => m.content).join("\n").toLowerCase();
         const touched = new Set(applied.map((a) => a.storyId));
         const next = stories.find((st) => !touched.has(st.id) && !said.includes(st.title.toLowerCase()) && !reply.toLowerCase().includes(st.title.toLowerCase()));
         if (next) reply += `\n\nNext: "${next.title}" (due ${dueWord(new Date(next.dueDate), today)}). What is the status?`;
-        else if (!isSales) reply += "\n\nThat covers your tasks. Deliver what you committed to.";
+        else if (!isSales) reply += "\n\nThat covers your tasks. Is there anything else you did today that is not on the board? Tell me the client and what was done, and I will log it after you confirm.";
       }
-      res.json({ reply, applied, salesSaved });
+      res.json({ reply, applied, salesSaved, confirm });
     } catch (e) {
       console.error("Buddy chat error:", e);
       res.status(500).json({ error: "Something went wrong. Please try again." });

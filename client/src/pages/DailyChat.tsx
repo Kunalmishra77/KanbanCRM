@@ -8,7 +8,7 @@ import { istDate } from "@shared/istDate";
 
 type Msg = { role: "user" | "assistant"; content: string };
 type Applied = { storyId: string; title: string; before: { status: string; progressPercent: number }; after: { status: string; progressPercent: number } };
-type Item = Msg & { applied?: Applied[]; undone?: boolean; at: string };
+type Item = Msg & { applied?: Applied[]; undone?: boolean; at: string; confirm?: { id: string; lines: string[] }; settled?: boolean };
 
 // One tap instead of typing
 const QUICK = [
@@ -21,13 +21,23 @@ const clock = () => new Date().toLocaleTimeString("en-IN", { hour: "numeric", mi
 
 /** The part of the screen that is really visible: it shrinks when the phone keyboard opens (fixed boxes alone do not follow it on every phone). */
 function useVisibleArea() {
-  const [box, setBox] = useState<{ h: number; top: number }>(() => ({ h: window.visualViewport?.height ?? window.innerHeight, top: window.visualViewport?.offsetTop ?? 0 }));
+  const read = () => { const v = window.visualViewport; return { w: v?.width ?? window.innerWidth, h: v?.height ?? window.innerHeight, top: v?.offsetTop ?? 0, left: v?.offsetLeft ?? 0 }; };
+  const [box, setBox] = useState(read);
   useEffect(() => {
     const vv = window.visualViewport;
-    if (!vv) return;
-    const on = () => { setBox({ h: vv.height, top: vv.offsetTop }); if (vv.offsetTop) window.scrollTo(0, 0); };
-    vv.addEventListener("resize", on); vv.addEventListener("scroll", on); on();
-    return () => { vv.removeEventListener("resize", on); vv.removeEventListener("scroll", on); };
+    const on = () => { setBox(read()); window.scrollTo(0, 0); };
+    // The chat fills exactly the visible screen: no page scrolling, and no accidental pinch zoom while it is open
+    const meta = document.querySelector('meta[name="viewport"]');
+    const oldMeta = meta?.getAttribute("content") ?? null;
+    meta?.setAttribute("content", `${oldMeta ?? "width=device-width, initial-scale=1"}, maximum-scale=1`);
+    const prevHtml = document.documentElement.style.overflow, prevBody = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden"; document.body.style.overflow = "hidden";
+    vv?.addEventListener("resize", on); vv?.addEventListener("scroll", on); window.addEventListener("resize", on); on();
+    return () => {
+      vv?.removeEventListener("resize", on); vv?.removeEventListener("scroll", on); window.removeEventListener("resize", on);
+      if (oldMeta !== null) meta?.setAttribute("content", oldMeta);
+      document.documentElement.style.overflow = prevHtml; document.body.style.overflow = prevBody;
+    };
   }, []);
   return box;
 }
@@ -59,7 +69,7 @@ export default function DailyChat() {
     try {
       const res = await apiRequest("POST", "/api/buddy/chat", { message, history });
       const d = await res.json();
-      setItems((prev) => [...prev, { role: "assistant", content: d.reply, applied: d.applied?.length ? d.applied : undefined, at: clock() }]);
+      setItems((prev) => [...prev, { role: "assistant", content: d.reply, applied: d.applied?.length ? d.applied : undefined, confirm: d.confirm, at: clock() }]);
       if (d.applied?.length || d.salesSaved) queryClient.invalidateQueries();
     } catch (e: any) {
       setError("Could not reach Anant. Check your internet and try again.");
@@ -74,10 +84,24 @@ export default function DailyChat() {
     const m = (override ?? text).trim();
     if (!m || busy) return;
     const history = items.map(({ role, content }) => ({ role, content }));
-    setItems((prev) => [...prev, { role: "user", content: m, at: clock() }]);
+    setItems((prev) => [...prev.map((x) => (x.confirm ? { ...x, settled: true } : x)), { role: "user", content: m, at: clock() }]);
     setText("");
     if (inputEl.current) inputEl.current.style.height = "auto";
     ask(m, history);
+  };
+
+  const decide = async (i: number, yes: boolean) => {
+    const it = items[i];
+    if (!it.confirm || it.settled || busy) return;
+    setItems((prev) => prev.map((x, k) => (k === i ? { ...x, settled: true } : x)));
+    setBusy(true); setError("");
+    try {
+      const res = await apiRequest("POST", "/api/buddy/confirm", { id: it.confirm.id, yes });
+      const d = await res.json();
+      setItems((prev) => [...prev, { role: "assistant", content: d.reply, at: clock() }]);
+      if (yes) queryClient.invalidateQueries();
+    } catch { setError("Could not do that. Please try again."); setItems((prev) => prev.map((x, k) => (k === i ? { ...x, settled: false } : x))); }
+    finally { setBusy(false); }
   };
 
   const undo = async (i: number) => {
@@ -93,10 +117,10 @@ export default function DailyChat() {
   };
 
   const last = items[items.length - 1];
-  const showQuick = !typing && !busy && !error && last?.role === "assistant";
+  const showQuick = !typing && !busy && !error && last?.role === "assistant" && !(last.confirm && !last.settled);
 
   return (
-    <div className="fixed inset-x-0 z-50 flex w-full flex-col overflow-hidden bg-[#ECE5DD] dark:bg-[#0B141A]" style={{ top: area.top, height: area.h }} data-testid="daily-chat">
+    <div className="fixed z-50 flex flex-col overflow-hidden bg-[#ECE5DD] dark:bg-[#0B141A]" style={{ top: area.top, left: area.left, width: area.w, height: area.h }} data-testid="daily-chat">
       {/* WhatsApp-style top bar */}
       <header className={`flex shrink-0 items-center gap-2 bg-[#075E54] px-2 ${typing ? "py-1" : "py-2 pt-[max(0.5rem,env(safe-area-inset-top))]"} text-white dark:bg-[#202C33]`}>
         <button onClick={() => setLocation("/global-kanban")} className="rounded-full p-2 active:bg-white/20" aria-label="My tasks" data-testid="chat-back"><ArrowLeft className="h-6 w-6" /></button>
@@ -125,6 +149,18 @@ export default function DailyChat() {
                 {m.content}
                 <span className="absolute bottom-1 right-2.5 flex items-center gap-0.5 text-[11px] text-black/60 dark:text-white/70">{m.at}{m.role === "user" && <Check className="h-3 w-3 text-sky-500" />}</span>
               </div>
+              {m.confirm && (
+                <div className="mt-1.5 rounded-xl bg-white px-3 py-2.5 text-[15px] shadow-sm dark:bg-[#202C33] dark:text-white" data-testid="chat-confirm">
+                  <div className="mb-1 text-[13px] font-semibold uppercase tracking-wide text-[#075E54] dark:text-emerald-300">Please confirm</div>
+                  <ul className="space-y-1">{m.confirm.lines.map((l, k) => <li key={k} className="flex gap-1.5 break-words [overflow-wrap:anywhere]"><span>•</span><span>{l}</span></li>)}</ul>
+                  {m.settled ? <div className="mt-1.5 text-[13px] text-black/60 dark:text-white/60">Answered.</div> : (
+                    <div className="mt-2 flex gap-2">
+                      <button onPointerDown={(e) => e.preventDefault()} onClick={() => decide(i, true)} disabled={busy} className="min-h-[44px] flex-1 rounded-full bg-[#00A884] px-4 text-[16px] font-semibold text-white active:opacity-80 disabled:opacity-60" data-testid="chat-confirm-yes">Yes, do it</button>
+                      <button onPointerDown={(e) => e.preventDefault()} onClick={() => decide(i, false)} disabled={busy} className="min-h-[44px] flex-1 rounded-full border border-[#075E54] px-4 text-[16px] font-medium text-[#075E54] active:bg-[#075E54]/10 disabled:opacity-60 dark:border-white/60 dark:text-white" data-testid="chat-confirm-no">Cancel</button>
+                    </div>
+                  )}
+                </div>
+              )}
               {m.applied && (
                 <div className="mt-1.5 space-y-1 rounded-xl bg-white/80 px-3 py-2 text-[15px] shadow-sm dark:bg-[#202C33]/90 dark:text-white">
                   {m.applied.map((a) => (

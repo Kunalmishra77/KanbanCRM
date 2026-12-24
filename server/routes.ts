@@ -71,7 +71,6 @@ export async function registerRoutes(
   // Live updates: any successful write tells every open tab to refresh what it shows
   app.use("/api", broadcastOnWrite);
   app.get("/api/events", isAuthenticated, eventsHandler);
-  registerBuddyRoutes(app, isAuthenticated);
 
   // Malformed ids in the URL are "not found", not a database error
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -440,6 +439,8 @@ export async function registerRoutes(
       }]);
     } catch (e: any) { console.warn('notifyAssigned failed:', e?.message || e); }
   };
+
+  registerBuddyRoutes(app, isAuthenticated, { notifyAssigned });
 
   // A plain calendar date ("2026-11-19") means that day in India
   const asIndiaDate = (v: any) => new Date(typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00+05:30` : v);
