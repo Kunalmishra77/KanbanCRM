@@ -12,10 +12,13 @@ import { isTeam } from "../shared/teams.js";
 import { salesReportInputSchema, guessProduct, mergeTeam, productLabel, deskDayNumbers } from "../shared/sales.js";
 import { splitCounts, phoneKey, deskActivityInputSchema, deskLeadInputSchema, followUpProblem, stageProblem, isDemoHost, isClosed, type ParsedLead } from "../shared/leadDesk.js";
 import { isWorkPattern } from "../shared/schedule.js";
+import { atOffice as checkAtOffice, OFFICE } from "../shared/office.js";
 import { attendanceStatus, type AttRow, type AttMark, type AttStatus } from "../shared/attendance.js";
 import { recurringTaskInputSchema, employeeRequestInputSchema } from "../shared/schema.js";
 import { generateRecurringStories, generateNextOccurrences } from "./lib/recurring.js";
 import { eventsHandler, broadcastOnWrite } from "./lib/live.js";
+import { readCache, clearReadCache } from "./lib/readCache.js";
+import { registerBuddyRoutes } from "./lib/buddy.js";
 import { calendarConfigured, upsertDemoEvent, deleteDemoEvent } from "./lib/googleCalendar.js";
 import { notifyRequestRaised, notifyRequestDecided, clearWithdrawn, personName as fullNameOf } from "./lib/notify.js";
 import { analyzeProposal, generateStatusEmail } from "./ai.js";
@@ -63,9 +66,12 @@ export async function registerRoutes(
   // Setup Google OAuth FIRST - this sets up session middleware
   await setupGoogleAuth(app);
 
+  // A short memory for big lists (cleared by every write, and before the live-update message goes out)
+  app.use("/api", readCache);
   // Live updates: any successful write tells every open tab to refresh what it shows
   app.use("/api", broadcastOnWrite);
   app.get("/api/events", isAuthenticated, eventsHandler);
+  registerBuddyRoutes(app, isAuthenticated);
 
   // Malformed ids in the URL are "not found", not a database error
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -188,7 +194,7 @@ export async function registerRoutes(
   // Clients (all protected with authentication)
   app.get("/api/clients", isAuthenticated, async (req: any, res) => {
     try {
-      const clientsList = await storage.getClients();
+      const clientsList = await storage.getClientsShared();
       const userIsCoFounder = perms.viewFinance(req.user);
       if (!userIsCoFounder) {
         const sanitized = clientsList.map(c => ({
@@ -442,6 +448,7 @@ export async function registerRoutes(
     try {
       const story = await storage.getStory(req.params.id || req.params.storyId);
       if (!story || !canSeeStory(req.user, story, await teamMatesFor(req.user))) return res.status(404).json({ error: "Story not found" });
+      req.accessStory = story; // handlers reuse it instead of asking the database again
       next();
     } catch (error) {
       next(error);
@@ -453,7 +460,7 @@ export async function registerRoutes(
   const storyReadAccess = async (req: any, res: any, next: any) => {
     try {
       const story = await storage.getStory(req.params.id || req.params.storyId);
-      if (story && (canSeeStory(req.user, story, await teamMatesFor(req.user)) || await storage.isMentionedOn(story.id, fullNameOf(req.user)))) return next();
+      if (story && (canSeeStory(req.user, story, await teamMatesFor(req.user)) || await storage.isMentionedOn(story.id, fullNameOf(req.user)))) { req.accessStory = story; return next(); }
       return res.status(404).json({ error: "Story not found" });
     } catch (error) {
       next(error);
@@ -493,7 +500,7 @@ export async function registerRoutes(
     try {
       const clientId = req.query.clientId as string | undefined;
       const [storiesList, mates] = await Promise.all([
-        clientId ? storage.getStoriesByClient(clientId) : storage.getStories(),
+        clientId ? storage.getStoriesByClient(clientId) : storage.getBoardStoriesShared(),
         teamMatesFor(req.user),
       ]);
       // Finished repeating tasks older than a week would bury the boards; they stay in the history and the overview
@@ -566,7 +573,7 @@ export async function registerRoutes(
       delete body.acceptedAt;
       delete body.clientId; // a story stays with its client or lead; only converting moves it
       delete body.leadId;
-      const before = await storage.getStory(req.params.id);
+      const before = req.accessStory ?? await storage.getStory(req.params.id);
       // Giving the story to someone else records who did it; the new person has to accept it
       let reassigned = false;
       if (body.assignedTo !== undefined && before && (before.assignedTo ?? null) !== (body.assignedTo ?? null)) {
@@ -582,7 +589,7 @@ export async function registerRoutes(
       // The progress bar moves the story along: 100% = Done; any progress on a "To Do" story = In Progress;
       // dropping a Done story below 100% reopens it. An explicit status in the same save always wins.
       if (typeof body.progressPercent === 'number' && body.status === undefined) {
-        const current = await storage.getStory(req.params.id);
+        const current = before;
         if (current) {
           const p = body.progressPercent;
           if (p >= 100 && current.status !== 'Done') body.status = 'Done';
@@ -601,17 +608,12 @@ export async function registerRoutes(
       if (reassigned) await notifyAssigned(story, req.user);
 
 
-      if (req.user?.id) {
-        await storage.createActivityLog({
-          entityType: 'story',
-          entityId: story.id,
-          action: 'updated',
-          userId: req.user.id,
-          details: `Updated story: ${story.title}`,
-        });
-      }
-
       res.json(story);
+      // The history line is written after the answer has gone out (the person need not wait for it)
+      if (req.user?.id) {
+        storage.createActivityLog({ entityType: 'story', entityId: story.id, action: 'updated', userId: req.user.id, details: `Updated story: ${story.title}` })
+          .catch((e) => console.error('Activity log (story update) failed:', e));
+      }
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors });
@@ -637,9 +639,9 @@ export async function registerRoutes(
 
   app.get("/api/desk/leads/:deskId", isAuthenticated, requireDesk, async (req: any, res) => {
     try {
-      const lead = await storage.getDeskLead(req.params.deskId);
+      const [lead, activities] = await Promise.all([storage.getDeskLead(req.params.deskId), storage.getDeskActivities(req.params.deskId)]);
       if (!lead) return res.status(404).json({ error: "Lead not found" });
-      res.json({ lead, activities: await storage.getDeskActivities(lead.id) });
+      res.json({ lead, activities });
     } catch (e) { console.error('Desk lead error:', e); res.status(500).json({ error: "Failed to fetch the lead" }); }
   });
 
@@ -819,17 +821,21 @@ export async function registerRoutes(
           }
         } catch (e: any) { console.error('Demo calendar error:', e?.message || e); calendar = { status: "failed", message: e?.message || "Could not reach Google Calendar" }; }
       }
-      // Demo handover: the person who gave the demo logs the result, and the lead goes back to the seller who booked it
-      try {
-        if (lead.status === 'Demo Booked' && status !== 'Demo Booked' && lead.demoById === req.user.id && lead.ownerId && lead.ownerId !== req.user.id) {
-          const host = fullNameOf(req.user);
-          await storage.addDeskHistoryLine(lead.id, { id: req.user.id, name: host }, `Demo done by ${host}. Back with ${lead.ownerName || 'the owner'} for the next step.`);
-          await storage.createNotifications([{ userId: lead.ownerId, type: 'demo_result', entityType: 'desk_lead', entityId: lead.id, link: `/desk?lead=${lead.id}`,
-            title: `Demo result: ${lead.name}`, message: `${host} gave the demo. Now: ${status}.${input.note ? ` Remarks: ${input.note}` : ''} Next: ${out.lead.nextStep || 'see the lead'}.` }]);
-        }
-      } catch (e: any) { console.warn('Demo handback failed:', e?.message || e); }
-      await syncDeskReport(req.user.id, istDate(new Date(out.activity.at)));
+      // Answer now; the demo handover and the daily-report update are not needed to show the saved entry (each database trip is slow from here)
       res.status(201).json({ ...out, calendar });
+      void (async () => {
+        // Demo handover: the person who gave the demo logs the result, and the lead goes back to the seller who booked it
+        try {
+          if (lead.status === 'Demo Booked' && status !== 'Demo Booked' && lead.demoById === req.user.id && lead.ownerId && lead.ownerId !== req.user.id) {
+            const host = fullNameOf(req.user);
+            await storage.addDeskHistoryLine(lead.id, { id: req.user.id, name: host }, `Demo done by ${host}. Back with ${lead.ownerName || 'the owner'} for the next step.`);
+            await storage.createNotifications([{ userId: lead.ownerId, type: 'demo_result', entityType: 'desk_lead', entityId: lead.id, link: `/desk?lead=${lead.id}`,
+              title: `Demo result: ${lead.name}`, message: `${host} gave the demo. Now: ${status}.${input.note ? ` Remarks: ${input.note}` : ''} Next: ${out.lead.nextStep || 'see the lead'}.` }]);
+          }
+        } catch (e: any) { console.warn('Demo handback failed:', e?.message || e); }
+        await syncDeskReport(req.user.id, istDate(new Date(out.activity.at)));
+        clearReadCache();
+      })().catch((e: any) => console.warn('After-save work failed:', e?.message || e));
     } catch (e) {
       if (e instanceof ZodError) return res.status(400).json({ error: e.errors.map((x) => x.message).join('. ') });
       console.error('Log desk activity error:', e); res.status(500).json({ error: "Failed to save the update" });
@@ -1313,21 +1319,17 @@ export async function registerRoutes(
         authorName: req.user.firstName ? `${req.user.firstName} ${req.user.lastName || ''}`.trim() : req.user.email,
       });
       const comment = await storage.createComment(data);
-      const commented = await storage.getStory(req.params.storyId);
-      if (commented) await notifyComment(commented, comment, req.user);
-      await storage.markMyStoryNotificationsRead(req.user.id, req.params.storyId, ['mention', 'story_comment']).catch(() => {});
-
-      if (req.user?.id) {
-        await storage.createActivityLog({
-          entityType: 'comment',
-          entityId: comment.id,
-          action: 'created',
-          userId: req.user.id,
-          details: `Added comment to story`,
-        });
-      }
-
       res.status(201).json(comment);
+      // Notifications and the history line follow after the answer has gone out
+      void (async () => {
+        const commented = req.accessStory ?? await storage.getStory(req.params.storyId);
+        await Promise.all([
+          commented ? notifyComment(commented, comment, req.user) : Promise.resolve(),
+          storage.markMyStoryNotificationsRead(req.user.id, req.params.storyId, ['mention', 'story_comment']).catch(() => {}),
+          req.user?.id ? storage.createActivityLog({ entityType: 'comment', entityId: comment.id, action: 'created', userId: req.user.id, details: `Added comment to story` }) : Promise.resolve(),
+        ]);
+      })().catch((e) => console.error('After-comment work failed:', e));
+      return;
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({ error: error.errors });
@@ -1583,9 +1585,10 @@ export async function registerRoutes(
       const mine = (l: any) => l.userId === req.user.id;
       // Story work follows the same rule as the boards: founders and the chief of staff see everyone's,
       // a team lead their team's, everyone else only their own.
+      const logsPromise = storage.getActivityLog(seeInvoices && seeRequests && seeAllWork && seeTeamAdmin ? limit : Math.min(limit * 10, 500));
       let visibleStory = (_id: string) => true;
       if (!seeAllWork) {
-        const [allStories, mates] = await Promise.all([storage.getStories(), teamMatesFor(req.user)]);
+        const [allStories, mates] = await Promise.all([storage.getStoriesShared(), perms.isTeamLead(req.user) ? storage.getAllUsersShared().then((us) => teamMatesOf(req.user, us)) : Promise.resolve([])]);
         const ok = new Set(allStories.filter((s) => canSeeStory(req.user, s, mates)).map((s) => s.id));
         visibleStory = (id) => ok.has(id);
       }
@@ -1597,7 +1600,7 @@ export async function registerRoutes(
         (l.entityType === 'recurring' && !seeAllWork && !mine(l)) ||
         (l.entityType === 'user' && !seeTeamAdmin && !mine(l));
       const unfiltered = seeInvoices && seeRequests && seeAllWork && seeTeamAdmin;
-      const logs = (await storage.getActivityLog(unfiltered ? limit : Math.min(limit * 10, 500))).filter((l) => !hidden(l)).slice(0, limit);
+      const logs = (await logsPromise).filter((l) => !hidden(l)).slice(0, limit);
       res.json(logs);
     } catch (error) {
       console.error('Get activity error:', error);
@@ -2037,7 +2040,7 @@ export async function registerRoutes(
 
   app.get("/api/users", isAuthenticated, async (req: any, res) => {
     try {
-      const usersList = await storage.getAllUsers();
+      const usersList = await storage.getAllUsersShared();
       // Everyone needs names to assign tasks; contact details and shareholding are for managers only
       if (!perms.viewContactDetails(req.user)) {
         return res.json(usersList.map((u) => ({
@@ -2325,7 +2328,7 @@ export async function registerRoutes(
   // Leads (read: all authenticated; write: founders only)
   app.get("/api/leads", isAuthenticated, async (req: any, res) => {
     try {
-      const leadsList = await storage.getLeads();
+      const leadsList = await storage.getLeadsShared();
       res.json(leadsList);
     } catch (error) {
       console.error('Get leads error:', error);
@@ -2502,7 +2505,7 @@ export async function registerRoutes(
   // Announcements (read: all authenticated; write: founders only)
   app.get("/api/announcements", isAuthenticated, async (req: any, res) => {
     try {
-      const announcementsList = await storage.getAnnouncements();
+      const announcementsList = await storage.getAnnouncementsShared();
       res.json(announcementsList);
     } catch (error) {
       console.error('Get announcements error:', error);
@@ -2708,24 +2711,55 @@ export async function registerRoutes(
       if (!ymdOk(req.query.from) || !ymdOk(req.query.to) || req.query.from > req.query.to || Date.parse(req.query.to) - Date.parse(req.query.from) > 100 * 86400000) return res.status(400).json({ error: "Pick a valid date range (up to 100 days)." });
       const { seen, canMark } = await attendancePeople(req.user);
       const byId = new Map(seen.map((u) => [u.id, u]));
-      const { days, marks } = await storage.getAttendanceDays(req.query.from, req.query.to, seen.map((u) => u.id));
+      const [{ days, marks }, checks] = await Promise.all([storage.getAttendanceDays(req.query.from, req.query.to, seen.map((u) => u.id)), storage.getCheckins(req.query.from, req.query.to)]);
+      const checkOf = new Map(checks.map((c) => [`${c.userId}|${c.checkinDate}`, c]));
+      const ci = (id: string, d: string) => { const c = checkOf.get(`${id}|${d}`); return c ? { at: new Date(c.at).toISOString(), atOffice: c.atOffice, distanceM: c.distanceM, status: c.locationStatus } : undefined; };
       const markOf = new Map(marks.map((m) => [`${m.userId}|${m.markDate}`, m]));
       const today = istDate();
       const rows = new Map<string, AttRow>();
       for (const d of days) {
         const u = byId.get(d.userId); if (!u) continue;
         const m = markOf.get(`${d.userId}|${d.date}`);
-        rows.set(`${d.userId}|${d.date}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: d.date, stories: d.stories, updated: d.updated, mark: (m?.mark as AttMark) ?? null, markedByName: m?.markedByName ?? null,
+        rows.set(`${d.userId}|${d.date}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: d.date, stories: d.stories, updated: d.updated, mark: (m?.mark as AttMark) ?? null, markedByName: m?.markedByName ?? null, checkIn: ci(u.id, d.date),
           status: attendanceStatus({ date: d.date, today, updated: d.updated, mark: (m?.mark as AttMark) ?? null }) });
       }
       // a hand mark on a day without daily stories still counts
       for (const m of marks) {
         const u = byId.get(m.userId); if (!u || rows.has(`${m.userId}|${m.markDate}`)) continue;
-        rows.set(`${m.userId}|${m.markDate}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: m.markDate, stories: 0, updated: 0, mark: m.mark as AttMark, markedByName: m.markedByName, status: m.mark as AttMark as AttStatus });
+        rows.set(`${m.userId}|${m.markDate}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: m.markDate, stories: 0, updated: 0, mark: m.mark as AttMark, markedByName: m.markedByName, checkIn: ci(u.id, m.markDate), status: m.mark as AttMark as AttStatus });
+      }
+      // someone who opened the app that day but has no daily story and no mark still shows (with where they were)
+      for (const c of checks) {
+        const u = byId.get(c.userId); if (!u || rows.has(`${c.userId}|${c.checkinDate}`)) continue;
+        rows.set(`${c.userId}|${c.checkinDate}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: c.checkinDate, stories: 0, updated: 0, mark: null, markedByName: null, checkIn: ci(u.id, c.checkinDate),
+          status: attendanceStatus({ date: c.checkinDate, today, updated: 0, mark: null }) });
       }
       res.json({ today, rows: Array.from(rows.values()), canMarkIds: seen.filter((u) => canMark(u)).map((u) => u.id) });
     } catch (e) { console.error('Attendance error:', e); res.status(500).json({ error: "Failed to load attendance" }); }
   });
+  // First open of the app each day: the phone sends its GPS position (or says it was refused). At the office -> the day is marked present.
+  app.post("/api/checkin", isAuthenticated, async (req: any, res) => {
+    try {
+      const date = istDate();
+      const lat = Number(req.body?.lat), lng = Number(req.body?.lng), acc = Math.round(Number(req.body?.accuracy) || 0);
+      const hasFix = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && req.body?.lat != null;
+      const status = hasFix ? 'ok' : req.body?.denied ? 'denied' : 'unavailable';
+      const where = hasFix ? checkAtOffice(lat, lng, acc) : null;
+      const row = await storage.saveCheckin({ userId: req.user.id, checkinDate: date, at: new Date(), lat: hasFix ? lat : null, lng: hasFix ? lng : null, accuracyM: hasFix ? acc : null, distanceM: where ? where.distance : null, atOffice: where ? where.inside : null, locationStatus: status });
+      if (row.atOffice) {
+        const t = new Date(row.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
+        await storage.markPresentIfNone(req.user.id, date, `Office check-in ${t}`);
+      }
+      res.json({ at: row.at, atOffice: row.atOffice, distanceM: row.distanceM, status: row.locationStatus });
+    } catch (e) { console.error('Check-in error:', e); res.status(500).json({ error: "Could not save the check-in" }); }
+  });
+  app.get("/api/checkin/today", isAuthenticated, async (req: any, res) => {
+    try {
+      const c = await storage.getCheckin(req.user.id, istDate());
+      res.json(c ? { at: c.at, atOffice: c.atOffice, distanceM: c.distanceM, status: c.locationStatus } : null);
+    } catch (e) { console.error('Check-in read error:', e); res.status(500).json({ error: "Could not read the check-in" }); }
+  });
+
   app.put("/api/attendance/mark", isAuthenticated, async (req: any, res) => {
     try {
       const { userId, date, mark } = req.body ?? {};

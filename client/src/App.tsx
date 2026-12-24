@@ -7,12 +7,16 @@ import NotFound from "@/pages/not-found";
 import Layout from "@/components/Layout";
 import Login from "@/pages/Login";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { startPersistedCache } from "@/lib/persistCache";
 import { useLiveSync } from "@/lib/liveSync";
 import { syncServerTime } from "@/lib/serverTime";
-import { useEffect, lazy, Suspense } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
+import { roleOf } from "@shared/roles";
+import CheckInOnOpen from "@/components/CheckInOnOpen";
 
 // Each page is its own chunk so the first screen only downloads what it shows
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const DailyChat = lazy(() => import("@/pages/DailyChat"));
 const GlobalKanban = lazy(() => import("@/pages/GlobalKanban"));
 const Clients = lazy(() => import("@/pages/Clients"));
 const ClientDetail = lazy(() => import("@/pages/ClientDetail"));
@@ -34,7 +38,7 @@ const StoriesInsight = lazy(() => import("@/pages/Insights").then((m) => ({ defa
 const CompletionInsight = lazy(() => import("@/pages/Insights").then((m) => ({ default: m.CompletionInsight })));
 
 // Wrapper to protect routes
-function ProtectedRoute({ component: Component, ...rest }: any) {
+function ProtectedRoute({ component: Component, bare, ...rest }: any) {
   const { user, isLoading } = useAuth();
   const [, setLocation] = useLocation();
 
@@ -47,9 +51,13 @@ function ProtectedRoute({ component: Component, ...rest }: any) {
   if (isLoading) return null; // Or a loading spinner
 
   if (!user) return null;
+  startPersistedCache(user.id); // once per person: shows the last lists at once while fresh ones load
 
+  const checkIn = <CheckInOnOpen userId={user.id} role={roleOf(user)} />;
+  if (bare) return <>{checkIn}<Suspense fallback={null}><Component {...rest} /></Suspense></>; // full-screen pages (the chat)
   return (
     <Layout>
+      {checkIn}
       <Suspense fallback={<div className="h-[50vh] flex items-center justify-center text-sm text-muted-foreground">Loading…</div>}>
         <Component {...rest} />
       </Suspense>
@@ -57,13 +65,30 @@ function ProtectedRoute({ component: Component, ...rest }: any) {
   );
 }
 
+// Employees land on the simple daily chat; the full app is still one tap away
+function Home() {
+  const { user } = useAuth();
+  const [, setLocation] = useLocation();
+  // Only when the app is opened: later taps on "Dashboard" go to the dashboard
+  const [toChat] = useState(() => {
+    if (sessionStorage.getItem("crm-landed")) return false;
+    const pref = localStorage.getItem("crm-home"); // "chat" | "dashboard", chosen by the person
+    return pref ? pref === "chat" : ["employee", "hr", "accountant"].includes(roleOf(user));
+  });
+  useEffect(() => { sessionStorage.setItem("crm-landed", "1"); if (toChat) setLocation("/update"); }, [toChat, setLocation]);
+  return toChat ? null : <Dashboard />;
+}
+
 function Router() {
   return (
     <Switch>
       <Route path="/auth" component={Login} />
       
+      <Route path="/update">
+        <ProtectedRoute component={DailyChat} bare />
+      </Route>
       <Route path="/">
-        <ProtectedRoute component={Dashboard} />
+        <ProtectedRoute component={Home} />
       </Route>
       <Route path="/global-kanban">
         <ProtectedRoute component={GlobalKanban} />

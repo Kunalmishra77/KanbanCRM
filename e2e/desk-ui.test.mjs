@@ -17,6 +17,7 @@ const errors = [];
 const fv = async (page) => `${await page.getByTestId('desk-follow-date').inputValue()}T${await page.getByTestId('desk-follow-time').inputValue()}`;
 async function open(role, route, { width = 1366, height = 850, writes = [], skewHours = 0 } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 800, isMobile: width < 800 });
+  await ctx.addInitScript(() => sessionStorage.setItem('crm-landed', '1'));
   const page = await ctx.newPage();
   // a device whose clock is wrong by some hours
   if (skewHours) await page.addInitScript((h) => { const R = Date, off = h * 3600e3; class D extends R { constructor(...a) { if (a.length === 0) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } } globalThis.Date = D; }, skewHours);

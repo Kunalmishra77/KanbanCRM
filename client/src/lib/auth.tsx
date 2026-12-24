@@ -1,6 +1,7 @@
 import { perms, roleOf } from "@shared/roles";
 import { createContext, useContext, ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { clearPersistedCache } from "@/lib/persistCache";
 
 type User = {
   id: string;
@@ -36,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
+      clearPersistedCache();
       await fetch("/api/logout", { method: "POST", credentials: "include" });
     } finally {
       window.location.href = "/auth";

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, Loader2, Mail, MessageCircle, Pencil, Phone, Trash2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WhenPicker } from "@/components/WhenPicker";
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { useDeskLead, useLogActivity, useUndoActivity, useCalendarStatus, useUpdateDeskLead, useDeleteDeskLead, type DeskLead, type DeskActivity } from "@/lib/deskQueries";
 import { fmtWhen, fmtDay, fmtTime, relative, toInput, fromInput, followUpPresets, suggestFollowUp, followUpState, TONE, STATUS_TONE, TEMP_TONE, waLink, telLink } from "@/lib/deskFormat";
-import { DESK_STATUSES, DESK_TEMPS, DESK_OUTCOMES, DESK_KINDS, DESK_SOURCES, KIND_LABELS, STAGE_HELP, countsAsTouch, isClosed, isDemoHost, defaultNextStep, nextStepsFor, type DeskStatus } from "@shared/leadDesk";
+import { deskActivityInputSchema, stageProblem, followUpProblem, DESK_STATUSES, DESK_TEMPS, DESK_OUTCOMES, DESK_KINDS, DESK_SOURCES, KIND_LABELS, STAGE_HELP, countsAsTouch, isClosed, isDemoHost, defaultNextStep, nextStepsFor, type DeskStatus } from "@shared/leadDesk";
 import { perms } from "@shared/roles";
 import { serverNow } from "@/lib/serverTime";
 
@@ -70,6 +71,7 @@ const hostLabel = (u: any) => ((u.firstName || "").toLowerCase().startsWith("vit
 function LogPanel({ lead, users, onSaved, hasNext }: { lead: DeskLead; users: any[]; onSaved: (saved: DeskLead, goNext: boolean) => void; hasNext: boolean }) {
   const { toast } = useToast();
   const log = useLogActivity(lead.id);
+  const qc = useQueryClient();
   const now = useClock();
   const hosts = useMemo(() => users.filter(isDemoHost), [users]);
   const { data: cal } = useCalendarStatus(true);
@@ -118,20 +120,40 @@ function LogPanel({ lead, users, onSaved, hasNext }: { lead: DeskLead; users: an
   };
   const changeDemo = (v: string) => { setDemoAt(v); if (!touchedFollow) { const c = confirmCallFor(v); if (c) setFollow(toInput(c)); } };
 
+  const [saving, setSaving] = useState(false); // a save we are waiting for (not the quick "Save & next")
   const submit = (goNext: boolean) => {
     setError("");
-    log.mutate({
+    const body = {
       kind, outcome, note, status, temperature: temp, nextStep: closed ? null : nextStep,
       nextFollowUpAt: closed ? null : fromInput(follow)?.toISOString() ?? null,
       ...(booking ? { demoAt: fromInput(demoAt)?.toISOString() ?? null, demoById: demoBy || null } : {}),
-    }, {
-      onSuccess: ({ lead: saved, calendar }) => {
-        const cal = calendar?.status === "added" ? " · added to the Google Calendar" : calendar?.status === "updated" ? " · calendar updated" : calendar?.status === "removed" ? " · taken off the calendar" : "";
-        toast({ title: `Saved · touch #${saved.frequency}`, description: `${saved.name} · ${fmtWhen(serverNow())}${cal}` });
-        if (calendar?.status === "failed") toast({ title: "Saved, but the demo is not on the calendar", description: calendar.message || "Add it by hand for now.", variant: "destructive" });
-        onSaved(saved, goNext);
-      },
-      onError: (e: Error) => setError(e.message),
+    };
+    const done = ({ lead: saved, calendar }: { lead: DeskLead; calendar?: { status: string; message?: string } }) => {
+      const cal = calendar?.status === "added" ? " · added to the Google Calendar" : calendar?.status === "updated" ? " · calendar updated" : calendar?.status === "removed" ? " · taken off the calendar" : "";
+      toast({ title: `Saved · touch #${saved.frequency}`, description: `${saved.name} · ${fmtWhen(serverNow())}${cal}` });
+      if (calendar?.status === "failed") toast({ title: "Saved, but the demo is not on the calendar", description: calendar.message || "Add it by hand for now.", variant: "destructive" });
+    };
+    if (goNext && hasNext) {
+      // "Save & next": check the same rules the server checks, then move on at once; the save finishes in the background
+      const parsed = deskActivityInputSchema.safeParse(body);
+      const problem = !parsed.success ? parsed.error.errors.map((x) => x.message).join(". ") : stageProblem(status as DeskStatus, { demoAt: body.demoAt as any, demoById: (body as any).demoById, nextStep: body.nextStep }) || followUpProblem(status as DeskStatus, body.nextFollowUpAt);
+      if (problem) return setError(problem);
+      if (booking && !hosts.some((h) => h.id === demoBy)) return setError("A demo is given by Vital, Kunal Mishra or Sonia. Choose one of them.");
+      const at = new Date().toISOString();
+      const guess = { ...lead, status, temperature: temp ?? lead.temperature, nextFollowUpAt: body.nextFollowUpAt, nextStep: body.nextStep, frequency: lead.frequency + 1, lastTouchAt: at, lastOutcome: outcome ?? lead.lastOutcome,
+        ...(booking ? { demoAt: (body as any).demoAt, demoById: demoBy, demoConfirmedAt: null } : {}) } as DeskLead;
+      qc.setQueryData<DeskLead[]>(["desk", "leads"], (old) => (Array.isArray(old) ? old.map((l) => (l.id === lead.id ? guess : l)) : old));
+      onSaved(guess, true);
+      log.mutateAsync(body).then(done).catch((e: Error) => {
+        toast({ title: `Could not save ${lead.name}`, description: `${e.message} Open the lead and save it again.`, variant: "destructive" });
+        qc.invalidateQueries({ queryKey: ["desk"] });
+      });
+      return;
+    }
+    setSaving(true);
+    log.mutate(body, {
+      onSuccess: (r) => { setSaving(false); done(r); onSaved(r.lead, goNext); },
+      onError: (e: Error) => { setSaving(false); setError(e.message); },
     });
   };
   const chip = (on: boolean) => cn("min-h-[32px] rounded-lg border px-2.5 text-xs font-medium transition-colors", on ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border");
@@ -235,10 +257,10 @@ function LogPanel({ lead, users, onSaved, hasNext }: { lead: DeskLead; users: an
 
       {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300" data-testid="log-error">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => submit(true)} disabled={log.isPending} className="flex-1 sm:flex-none min-h-[48px] gap-2 text-base" data-testid="save-next">
-          {log.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{hasNext ? "Save & next lead" : "Save"}
+        <Button onClick={() => submit(true)} disabled={saving} className="flex-1 sm:flex-none min-h-[48px] gap-2 text-base" data-testid="save-next">
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{hasNext ? "Save & next lead" : "Save"}
         </Button>
-        {hasNext && <Button variant="outline" onClick={() => submit(false)} disabled={log.isPending} className="min-h-[48px]" data-testid="save-stay">Save, stay here</Button>}
+        {hasNext && <Button variant="outline" onClick={() => submit(false)} disabled={saving} className="min-h-[48px]" data-testid="save-stay">Save, stay here</Button>}
       </div>
     </div>
   );

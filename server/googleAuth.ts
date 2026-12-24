@@ -1,4 +1,5 @@
 import passport from "passport";
+import { setUserWriteHook } from "./lib/readCache.js";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import session from "express-session";
 import type { Express, RequestHandler } from "express";
@@ -230,13 +231,18 @@ export async function setupGoogleAuth(app: Express) {
 
   // Every API call deserialises the session user; cache briefly instead of hitting the DB each time.
   const userCache = new Map<string, { at: number; user: any }>();
-  const USER_CACHE_MS = 15_000;
+  const USER_CACHE_MS = 2 * 60_000; // changes to people clear it at once (see setUserWriteHook)
+  const userLoads = new Map<string, Promise<any>>();
+  setUserWriteHook(() => userCache.clear());
 
   passport.deserializeUser(async (id: string, done) => {
     try {
       const hit = userCache.get(id);
       if (hit && Date.now() - hit.at < USER_CACHE_MS) return done(null, hit.user);
-      const user = await storage.getUser(id);
+      // Several requests of one page load ask at once: one database trip answers them all
+      let load = userLoads.get(id);
+      if (!load) { load = storage.getUser(id).finally(() => userLoads.delete(id)); userLoads.set(id, load); }
+      const user = await load;
       if (user) userCache.set(id, { at: Date.now(), user });
       if (!user) {
         console.warn(`Auth: Deserialization failed - user not found for ID: ${id}`);

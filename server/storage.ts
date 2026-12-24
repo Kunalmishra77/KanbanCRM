@@ -19,9 +19,10 @@ import {
   type Notification, type InsertNotification,
   users, clients, stories, comments, activityLog, invoices, founderInvestments, sentEmails, internalDocuments,
   leads, leadComments, revenueTargets, clientCommunications, announcements, salaryRecords, incentives,
-  recurringTasks, recurringSkips, mentionDone, attendanceMarks, employeeRequests, notifications, salesReports, type SalesReport,
+  recurringTasks, recurringSkips, mentionDone, attendanceMarks, checkins, type Checkin, employeeRequests, notifications, salesReports, type SalesReport,
   salesLeads, salesLeadActivities, salesLeadImports, type SalesLead, type SalesLeadActivity
 } from "../shared/schema.js";
+import { memo } from "./lib/readCache.js";
 import { db } from "../db/index.js";
 import { eq, desc, and, sql, inArray, gte, lt, lte, ne, isNotNull, isNull } from "drizzle-orm";
 
@@ -396,6 +397,19 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(stories).orderBy(desc(stories.updatedAt));
   }
 
+  /** For read-only list requests only: shared for a few seconds between everyone (a handler that writes and then reads must use the plain methods). */
+  getStoriesShared(): Promise<Story[]> { return memo("stories", () => this.getStories()); }
+  /** The boards' list: leaves out finished repeating-task copies older than a week (the boards hide them anyway), which is nearly half of all rows. */
+  getBoardStoriesShared(): Promise<Story[]> {
+    return memo("stories-board", () => db.select().from(stories)
+      .where(sql`not (${stories.recurringTaskId} is not null and ${stories.status} = 'Done' and ${stories.updatedAt} < now() - interval '7 days')`)
+      .orderBy(desc(stories.updatedAt)));
+  }
+  getAllUsersShared(): Promise<User[]> { return memo("users", () => this.getAllUsers()); }
+  getClientsShared(): Promise<Client[]> { return memo("clients", () => this.getClients()); }
+  getLeadsShared(): Promise<Lead[]> { return memo("leads", () => this.getLeads()); }
+  getAnnouncementsShared(): Promise<Announcement[]> { return memo("announcements", () => this.getAnnouncements()); }
+
   async getStoriesByClient(clientId: string): Promise<Story[]> {
     return db.select().from(stories).where(eq(stories.clientId, clientId)).orderBy(desc(stories.updatedAt));
   }
@@ -716,6 +730,27 @@ export class DatabaseStorage implements IStorage {
       group by s.assigned_to, s.occurrence_date`);
     const marks = await db.select().from(attendanceMarks).where(and(gte(attendanceMarks.markDate, from), lte(attendanceMarks.markDate, to)));
     return { days: (rows as any as { user_id: string; date: string; stories: number; updated: number }[]).map((r) => ({ userId: r.user_id, date: r.date, stories: Number(r.stories), updated: Number(r.updated) })), marks };
+  }
+
+  async getCheckin(userId: string, date: string): Promise<Checkin | undefined> {
+    const [r] = await db.select().from(checkins).where(and(eq(checkins.userId, userId), eq(checkins.checkinDate, date)));
+    return r;
+  }
+  async getCheckins(from: string, to: string): Promise<Checkin[]> {
+    return db.select().from(checkins).where(and(gte(checkins.checkinDate, from), lte(checkins.checkinDate, to)));
+  }
+  /** The first good position of the day wins; a day that only has "denied" is upgraded when a real position arrives. */
+  async saveCheckin(row: typeof checkins.$inferInsert): Promise<Checkin> {
+    const [r] = await db.insert(checkins).values(row).onConflictDoUpdate({
+      target: [checkins.userId, checkins.checkinDate],
+      set: { at: row.at, lat: row.lat, lng: row.lng, accuracyM: row.accuracyM, distanceM: row.distanceM, atOffice: row.atOffice, locationStatus: row.locationStatus },
+      setWhere: sql`${checkins.locationStatus} <> 'ok' and ${row.locationStatus} = 'ok'`,
+    }).returning();
+    return r ?? (await this.getCheckin(row.userId, row.checkinDate))!;
+  }
+  /** Office check-in marks the day present, unless someone already marked it by hand. */
+  async markPresentIfNone(userId: string, date: string, label: string) {
+    await db.insert(attendanceMarks).values({ userId, markDate: date, mark: 'present', markedBy: null, markedByName: label }).onConflictDoNothing();
   }
 
   async setAttendanceMark(userId: string, date: string, mark: 'absent' | 'present' | null, by: { id: string; name: string }) {

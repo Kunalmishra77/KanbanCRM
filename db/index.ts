@@ -104,6 +104,10 @@ async function watchdog() {
   setTimeout(() => process.exit(1), 200);
 }
 const warm = setInterval(() => { watchdog().catch(() => {}); }, 30_000);
+// Keep several connections open and ready: opening one costs 1-2s, which a quiet moment would otherwise hand to the next person
+const keepWarm = () => { for (let i = 0; i < Math.min(5, poolMax); i++) settlesWithin(client`select 1`, 15_000).catch(() => {}); };
+setTimeout(keepWarm, 3_000).unref();
+setInterval(keepWarm, 60_000).unref();
 warm.unref();
 
 export const db = drizzle(client, { schema });

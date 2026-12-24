@@ -74,7 +74,7 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
                 return (
                   <button key={d} type="button" onClick={() => setPicked(picked === d ? null : d)} data-testid={`att-day-${d}`} aria-pressed={picked === d}
                     className={cn("min-h-[4.5rem] rounded-lg border p-1.5 text-left transition-colors hover:brightness-95", tone, picked === d && "ring-2 ring-primary", d === today && "outline outline-2 -outline-offset-2 outline-primary/60", future && "opacity-50")}>
-                    <div className={cn("text-sm font-semibold", d === today && "text-primary")}>{+d.slice(8)}{d === today && <span className="ml-1 text-[10px] font-medium">today</span>}</div>
+                    <div className={cn("text-sm font-semibold", d === today && "text-primary")}>{+d.slice(8)}{d === today && <span className="ml-1 hidden text-[10px] font-medium sm:inline">today</span>}</div>
                     {c && !future ? (
                       <div className="mt-1 space-y-0.5 text-xs leading-tight">
                         {c.absent > 0 && <div className="font-semibold text-red-600 dark:text-red-300" data-testid={`att-absent-${d}`}>✗ {c.absent} absent</div>}
@@ -107,7 +107,10 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
                             <span className="font-medium">{r.userName}</span>
                             {r.team && <span className="text-xs text-muted-foreground">{r.team}</span>}
                             <span className="text-xs text-muted-foreground">{r.stories ? `${r.updated} of ${r.stories} daily ${r.stories === 1 ? "story" : "stories"} updated` : "no daily story"}</span>
-                            {r.mark && <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]" data-testid={`att-manual-${r.userId}`}>marked {r.mark} by hand{r.markedByName ? ` · ${r.markedByName}` : ""}</span>}
+                            {r.mark && (r.markedByName?.startsWith("Office check-in")
+                              ? <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] text-emerald-700" data-testid={`att-auto-${r.userId}`}>{r.markedByName}</span>
+                              : <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]" data-testid={`att-manual-${r.userId}`}>marked {r.mark} by hand{r.markedByName ? ` · ${r.markedByName}` : ""}</span>)}
+                            {r.checkIn && !r.checkIn.atOffice && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-700" data-testid={`att-away-${r.userId}`}>{r.checkIn.status === "ok" ? `opened the app ${r.checkIn.distanceM != null ? (r.checkIn.distanceM >= 1000 ? `${(r.checkIn.distanceM / 1000).toFixed(1)} km` : `${r.checkIn.distanceM} m`) : ""} away from the office` : "location not shared"}</span>}
                             {canMark.has(r.userId) && (
                               <span className="ml-auto flex gap-1">
                                 {r.mark ? (

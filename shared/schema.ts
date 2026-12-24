@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, boolean, uuid, numeric, jsonb, index, uniqueIndex, date, unique, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, boolean, uuid, numeric, jsonb, index, uniqueIndex, date, unique, primaryKey, doublePrecision } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -582,3 +582,17 @@ export const attendanceMarks = pgTable("attendance_marks", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.markDate] })]);
 export type AttendanceMark = typeof attendanceMarks.$inferSelect;
+
+// First open of the app each day: GPS position and whether it is the office
+export const checkins = pgTable("checkins", {
+  userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  checkinDate: varchar("checkin_date", { length: 10 }).notNull(),
+  at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
+  accuracyM: integer("accuracy_m"),
+  distanceM: integer("distance_m"),
+  atOffice: boolean("at_office"),
+  locationStatus: text("location_status").notNull().default('ok'), // ok | denied | unavailable
+}, (t) => [primaryKey({ columns: [t.userId, t.checkinDate] })]);
+export type Checkin = typeof checkins.$inferSelect;

@@ -180,3 +180,17 @@ Return ONLY valid JSON in this format:
     };
   }
 }
+
+/** A multi-turn JSON chat (used by the daily work chat). */
+export async function chatJson(messages: { role: "system" | "user" | "assistant"; content: string }[], maxTokens = 700): Promise<string> {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("OPENAI_API_KEY is not configured");
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({ model: MODEL, messages, response_format: { type: "json_object" }, max_completion_tokens: maxTokens, temperature: 0.3 }),
+  });
+  if (!res.ok) throw new Error(`OpenAI ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content ?? "";
+}

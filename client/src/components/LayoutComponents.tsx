@@ -1,6 +1,7 @@
+import { roleOf } from "@shared/roles";
 import { Link, useLocation, useSearch } from "wouter";
 import { InstallAppButton } from "@/components/InstallAppButton";
-import { LayoutDashboard, Users, KanbanSquare, Settings, LogOut, ChevronLeft, ChevronRight, Search, Building2, Target, Megaphone, Menu, X, Wallet, Activity, TrendingUp, CalendarClock, Repeat, BadgeIndianRupee, Plus, Home, MoreHorizontal, Headset } from "lucide-react";
+import { LayoutDashboard, Users, KanbanSquare, Settings, LogOut, ChevronLeft, ChevronRight, Search, Building2, Target, Megaphone, Menu, X, Wallet, Activity, TrendingUp, CalendarClock, Repeat, BadgeIndianRupee, Plus, Home, MoreHorizontal, Headset, MessageCircle } from "lucide-react";
 import { useIsFounder, useCanManageTeam, useCanViewPayroll, useCanViewTeamStats, usePerm } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { useStories } from "@/lib/queries";
@@ -46,6 +47,7 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
   const canUseDesk = usePerm("leadDeskAccess");
 
   const allNavItems = [
+    { icon: MessageCircle, label: "Daily update", href: "/update", access: "all" },
     { icon: LayoutDashboard, label: "Dashboard", href: "/", access: "all" },
     { icon: Users, label: "Clients", href: "/clients", access: "all" },
     // One menu item: inside, a switch picks Mine / Assigned to me / Assigned by me / Team. The red count = new work to accept.
@@ -297,8 +299,9 @@ export function MobileNav({ onMore, onAdd }: { onMore: () => void; onAdd: () => 
   const waiting = allStories.filter((s) => isWaiting(s, me as any)).length;
   const canSales = usePerm("viewSales");
   const canDesk = usePerm("leadDeskAccess");
+  const simpleRole = ["employee", "hr", "accountant"].includes(roleOf(me as any));
   const items = [
-    { icon: Home, label: "Home", href: "/", badge: 0 },
+    simpleRole ? { icon: MessageCircle, label: "Update", href: "/update", badge: 0 } : { icon: Home, label: "Home", href: "/", badge: 0 },
     { icon: KanbanSquare, label: "My Work", href: "/global-kanban", badge: waiting },
   ];
   const right = canDesk ? { icon: Headset, label: "Desk", href: "/desk", badge: 0 } : canSales ? { icon: BadgeIndianRupee, label: "Sales", href: "/sales", badge: 0 } : { icon: Target, label: "Leads", href: "/leads", badge: 0 };

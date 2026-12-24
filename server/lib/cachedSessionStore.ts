@@ -13,10 +13,11 @@ type Entry = { at: number; data: session.SessionData };
 export class CachedSessionStore extends session.Store {
   private cache = new Map<string, Entry>();
   private lastTouch = new Map<string, number>();
+  private pending = new Map<string, ((err?: any, session?: session.SessionData | null) => void)[]>();
 
   constructor(
     private inner: session.Store,
-    private readTtlMs = 30_000,
+    private readTtlMs = 10 * 60_000,
     private touchEveryMs = 10 * 60_000,
     private maxEntries = 2000,
   ) {
@@ -40,11 +41,20 @@ export class CachedSessionStore extends session.Store {
     if (hit && Date.now() - hit.at < this.readTtlMs) {
       return cb(null, JSON.parse(JSON.stringify(hit.data)));
     }
-    this.inner.get(sid, (err, data) => {
-      if (!err && data) this.remember(sid, data);
-      else this.cache.delete(sid);
-      cb(err, data);
-    });
+    // Many requests arrive together when a page opens: one database trip answers them all
+    let waiting = this.pending.get(sid);
+    if (!waiting) {
+      waiting = [];
+      this.pending.set(sid, waiting);
+      this.inner.get(sid, (err, data) => {
+        if (!err && data) this.remember(sid, data);
+        else this.cache.delete(sid);
+        const list = this.pending.get(sid) ?? [];
+        this.pending.delete(sid);
+        for (const f of list) f(err, data ? JSON.parse(JSON.stringify(data)) : data);
+      });
+    }
+    waiting.push(cb);
   }
 
   set(sid: string, data: session.SessionData, cb?: (err?: any) => void) {

@@ -49,6 +49,7 @@ const overview = {
 const b = await chromium.launch({ channel: 'chrome' });
 async function as(me, visible) {
   const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } });
+  await ctx.addInitScript(() => sessionStorage.setItem('crm-landed', '1'));
   await ctx.route('**/api/**', (route) => {
     const p = new URL(route.request().url()).pathname;
     if (p === '/api/events') return route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: 'retry: 600000\n\n' });

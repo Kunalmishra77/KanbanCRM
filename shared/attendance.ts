@@ -13,7 +13,7 @@ export function attendanceStatus(a: { date: string; today: string; updated: numb
   return a.date < a.today ? "absent" : "pending";
 }
 
-export type AttRow = { userId: string; userName: string; team: string | null; date: string; stories: number; updated: number; mark: AttMark; markedByName?: string | null; status: AttStatus };
+export type AttRow = { userId: string; userName: string; team: string | null; date: string; stories: number; updated: number; mark: AttMark; markedByName?: string | null; checkIn?: { at: string; atOffice: boolean | null; distanceM: number | null; status: string }; status: AttStatus };
 
 /** Counts per day for the calendar. */
 export function dayCounts(rows: AttRow[]): Map<string, { present: number; absent: number; pending: number }> {

@@ -184,6 +184,11 @@
   button, a, [role="button"], summary {
     touch-action: manipulation;
   }
+  /* Phones: bigger writing everywhere (everything sized in rem grows with it), and no tiny 10-11px labels */
+  @media (max-width: 639px) {
+    html { font-size: 112.5%; }
+    .text-\[10px\], .text-\[11px\] { font-size: 0.8125rem !important; }
+  }
   /* iOS Safari zooms the page when focusing inputs below 16px */
   @media (max-width: 639px) {
     input, select, textarea {

@@ -32,8 +32,16 @@ export function useDeskImports(enabled = true) {
 const useInvalidate = () => { const qc = useQueryClient(); return () => qc.invalidateQueries({ queryKey: ["desk"] }); };
 
 export function useLogActivity(leadId: string) {
-  const done = useInvalidate();
-  return useMutation({ mutationFn: (body: Record<string, unknown>) => call<{ lead: DeskLead; activity: DeskActivity; calendar?: { status: string; message?: string } }>("POST", `/api/desk/leads/${leadId}/activity`, body), onSuccess: done });
+  const qc = useQueryClient();
+  // The saved entry comes back in the answer: put it straight into the screens instead of downloading every lead again (each trip to the database is slow from here)
+  return useMutation({
+    mutationFn: (body: Record<string, unknown>) => call<{ lead: DeskLead; activity: DeskActivity; calendar?: { status: string; message?: string } }>("POST", `/api/desk/leads/${leadId}/activity`, body),
+    onSuccess: ({ lead, activity }) => {
+      qc.setQueryData<DeskLead[]>(["desk", "leads"], (old) => (Array.isArray(old) ? old.map((l) => (l.id === lead.id ? { ...l, ...lead } : l)) : old));
+      qc.setQueryData<{ lead: DeskLead; activities: DeskActivity[] }>(["desk", "lead", leadId], (old) => (old ? { lead: { ...old.lead, ...lead }, activities: [activity, ...(old.activities ?? [])] } : old));
+      qc.invalidateQueries({ queryKey: ["desk"], refetchType: "none" });
+    },
+  });
 }
 export function useUndoActivity(leadId: string) {
   const done = useInvalidate();
