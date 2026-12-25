@@ -146,6 +146,7 @@ export function useUpdateStory() {
     mutationFn: ({ id, data }: { id: string; data: any }) => storiesAPI.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stories'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
       queryClient.invalidateQueries({ queryKey: ['activity'] });
     },
   });
@@ -205,6 +206,33 @@ export function useDeleteStory() {
     },
     onError: (error: Error) => {
       toast({ title: "Failed to delete story", description: error.message, variant: "destructive" });
+    },
+  });
+}
+
+export function useBulkDeleteStories() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => storiesAPI.bulkDelete(ids) as Promise<{ deleted: string[]; skipped: { id: string; title: string; reason: string }[] }>,
+    onSuccess: ({ deleted, skipped }) => {
+      deleted.forEach((id) => queryClient.removeQueries({ queryKey: ['stories', id] }));
+      queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'stories' });
+      queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'comments' });
+      queryClient.invalidateQueries({ queryKey: ['activity'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      if (skipped.length > 0) {
+        toast({
+          title: `Deleted ${deleted.length} stor${deleted.length === 1 ? 'y' : 'ies'}`,
+          description: `${skipped.length} could not be deleted (assigned by someone else or not found).`,
+        });
+      } else {
+        toast({ title: `Deleted ${deleted.length} stor${deleted.length === 1 ? 'y' : 'ies'}` });
+      }
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to delete stories", description: error.message, variant: "destructive" });
     },
   });
 }

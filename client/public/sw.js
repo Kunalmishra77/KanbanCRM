@@ -70,3 +70,40 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+// ---- Anant's alarm (push) ----
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { /* plain text push */ }
+  event.waitUntil(
+    self.registration.showNotification(d.title || "Anant Sanadhya", {
+      body: d.body || "Open the app and give me your update now.",
+      icon: "/anant.png",
+      badge: "/icon-192.png",
+      tag: d.tag || "anant-alarm",
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [600, 200, 600, 200, 600, 200, 600, 200, 600, 200, 600],
+      actions: [{ action: "snooze5", title: "Snooze 5 min" }, { action: "snooze10", title: "Snooze 10 min" }],
+      data: { url: d.url || "/alarm" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  const action = event.action;
+  event.notification.close();
+  if (action === "snooze5" || action === "snooze10") {
+    event.waitUntil(
+      fetch("/api/alarm/snooze", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ minutes: action === "snooze5" ? 5 : 10 }) }).catch(() => {}),
+    );
+    return;
+  }
+  const url = (event.notification.data && event.notification.data.url) || "/alarm";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) { if ("navigate" in c) { c.focus(); return c.navigate(url); } }
+      return self.clients.openWindow(url);
+    }),
+  );
+});

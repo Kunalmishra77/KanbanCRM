@@ -12,11 +12,13 @@ import { useLiveSync } from "@/lib/liveSync";
 import { syncServerTime } from "@/lib/serverTime";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { roleOf } from "@shared/roles";
-import CheckInOnOpen from "@/components/CheckInOnOpen";
+import AlarmGate from "@/components/AlarmGate";
+import AlarmEnable from "@/components/AlarmEnable";
 
 // Each page is its own chunk so the first screen only downloads what it shows
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const DailyChat = lazy(() => import("@/pages/DailyChat"));
+const Alarm = lazy(() => import("@/pages/Alarm"));
 const GlobalKanban = lazy(() => import("@/pages/GlobalKanban"));
 const Clients = lazy(() => import("@/pages/Clients"));
 const ClientDetail = lazy(() => import("@/pages/ClientDetail"));
@@ -53,11 +55,12 @@ function ProtectedRoute({ component: Component, bare, ...rest }: any) {
   if (!user) return null;
   startPersistedCache(user.id); // once per person: shows the last lists at once while fresh ones load
 
-  const checkIn = <CheckInOnOpen userId={user.id} role={roleOf(user)} />;
+  const checkIn = <AlarmGate />;
   if (bare) return <>{checkIn}<Suspense fallback={null}><Component {...rest} /></Suspense></>; // full-screen pages (the chat)
   return (
     <Layout>
       {checkIn}
+      <div className="px-4 pt-3 md:px-8"><AlarmEnable /></div>
       <Suspense fallback={<div className="h-[50vh] flex items-center justify-center text-sm text-muted-foreground">Loading…</div>}>
         <Component {...rest} />
       </Suspense>
@@ -84,6 +87,9 @@ function Router() {
     <Switch>
       <Route path="/auth" component={Login} />
       
+      <Route path="/alarm">
+        <ProtectedRoute component={Alarm} bare />
+      </Route>
       <Route path="/update">
         <ProtectedRoute component={DailyChat} bare />
       </Route>

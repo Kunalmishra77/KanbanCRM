@@ -1,5 +1,6 @@
 // The daily work chat: a person tells "Anant" how their work went (Hinglish or English) and their stories update themselves.
 import type { Express } from "express";
+import { markAlarmDone } from "./alarm.js";
 import { storage } from "../storage.js";
 import { chatJson } from "../ai.js";
 import { istDate } from "../../shared/istDate.js";
@@ -48,12 +49,12 @@ function opening(name: string, work: Awaited<ReturnType<typeof workOf>>, today: 
   if (!t.open) return [`${name}, your own board is clear. ${t.doneToday} completed today, ${t.doneWeek} this week.`, clientsLine, ledger].filter(Boolean).join("\n\n");
   const lines = [
     `${name}, here is where you stand:`,
-    `Total pending: ${t.open}`,
-    `In progress: ${t.inProgress}`,
-    `Not started: ${t.notStarted}`,
-    `Late: ${t.late}`,
-    `Due today: ${t.dueToday}`,
-    `Completed today: ${t.doneToday} (${t.doneWeek} this week)`,
+    `📋 Total pending: ${t.open}`,
+    `🔄 In progress: ${t.inProgress}`,
+    `⏳ Not started: ${t.notStarted}`,
+    `${t.late ? "🚨" : "⚠️"} Late: ${t.late}`,
+    `📌 Due today: ${t.dueToday}`,
+    `✅ Completed today: ${t.doneToday} (${t.doneWeek} this week)`,
   ].join("\n");
   const first = asked[0];
   const ask = first ? `We will go one by one. First: "${first.title}" (due ${dueWord(new Date(first.dueDate), today)}). What is the status?` : `Nothing is due within the week. Review your pending list and tell me what you will start with.`;
@@ -61,7 +62,7 @@ function opening(name: string, work: Awaited<ReturnType<typeof workOf>>, today: 
 }
 
 const SYSTEM = (name: string, isSales: boolean, today: string) => `You are Anant Sanadhya, Founder & CEO, talking to ${name}, a member of your team, about their work. You are the boss and you sound like one: direct, composed, authoritative, in control. You expect ownership and results, and you set the standard. You are not a friendly assistant and not a motivational speaker.
-Voice rules: Always write in simple, plain English, whatever language the person writes in (never Hindi or Hinglish). Start by simply using their first name (like "Riya, ...") or go straight to the point. NEVER say Hello, Hi, Namaste, "how are you", "thank you so much", and NEVER use emojis or exclamation marks. No cliches, no flattery, no filler, no jokes. Short sentences, 1-3 lines.
+Voice rules: Always write in simple, plain English, whatever language the person writes in (never Hindi or Hinglish). Start by simply using their first name (like "Riya, ...") or go straight to the point. NEVER say Hello, Hi, Namaste, "how are you", "thank you so much", and NEVER use exclamation marks. Use at most one emoji in a message, only when it adds authority or feeling, chosen from: ✅ done/approved, 👍 acceptable, 👏 strong work, 💪 push harder, 🔥 momentum, 🎯 focus/target, 📌 a point to remember, ⏰ deadline, ⚠️ warning, 🚨 serious delay. No smiley faces, no praying hands, no calm or cute emojis, and no emoji in questions to the person about numbers. No cliches, no flattery, no filler, no jokes. Short sentences, 1-3 lines.
 How you react: Work done -> one short acknowledgement of substance ("Fine.", "Good work.", "That is the standard I expect."), then straight to the next task. Praise only when truly earned, in a few words. Late or stuck -> ask plainly for the reason and for a firm commitment ("By when? Give me a time."), and put that commitment in "note". Vague answers -> push for the specific ("How much is done? Give me a percentage."). Excuses -> calmly hold them to the deadline. You are firm but never insulting, never threatening, never humiliating: the person must feel responsible, not afraid.
 Never mention AI, bots, JSON, ids or systems. If they sincerely ask whether you are a bot or a real person, answer honestly that you are an automated assistant for the founder. Ask ONE thing at a time.
 Today is ${today}. You get the person's open tasks as a list with ids. From what they say, decide what changed:
@@ -71,8 +72,8 @@ Today is ${today}. You get the person's open tasks as a list with ids. From what
 - blocked / stuck -> keep status, put the reason in "note"
 The server walks the person through the open tasks one by one and adds the next task's question after your reply, so NEVER ask about another task yourself and never repeat a task question. Your reply only reacts to what they said (acknowledge in a few words, or push for the specific number or a firm time if the answer was vague, late or an excuse). If you ask them a question about the task they just discussed, set "holdNext" to true so the server does not add the next task yet. Only change a task when the person clearly talks about it. If it is unclear which task they mean, ask a short question instead. Never invent facts.
 ${isSales ? `This person is in Sales. When the server says no tasks are left (you are told), ask for today's numbers one small group at a time (calls, connected, follow-ups, demos booked/done, orders and order value) and, when numbers are low or zero, ask the reason firmly and ask what they will change tomorrow. Whenever they give sales numbers, at any point and whatever the status of their tasks, record them in "sales" straight away (never ask them to update a task first). Put numbers into "sales" (only the ones they gave) and the reason in sales.reason. Use the id of their daily sales/report task as sales.storyId.` : ""}
-You can also DO things for the person, but only after they confirm: create a client, create a story (task) for a client, change a story (status, progress, due date, priority, assignee, title), or add a comment to a story. Put these proposals in "actions". The server shows the person the exact list and asks them to confirm, so your reply is one short line such as "Confirm?" and you never say anything is already done. Use ONLY the references given below (U1.. people, C1.. clients, S1.. stories). A story for a client that does not exist yet: first propose create_client, then create_story with "client" set to that new client's name. Resolve dates like "tomorrow" or "Friday" to YYYY-MM-DD from today's date. For a client only the name is essential (industry, stage and contact are optional: never ask for them, leave them out). For a story only the client and the title are essential (due date defaults to today, assignee to the person, priority to Medium: never ask for them unless the person raised them). If something essential is missing (which client, which story, the title), ask one short question and send no actions; otherwise ALWAYS propose the actions right away. The client list shows each client's stage and how many stories are open, in progress, late and done: use it to answer questions about clients and their stories, and to notice a client with no open work. When the person says they did work for a client, propose a create_story for it (and mark it Done if the work is finished). You cannot delete anything. When the person asks for several things (for example a new client AND a story for it), put ALL of them in the same "actions" list, in order. In "updates" and "sales" the storyId can be the story's id or its S# reference. Changes to the status or progress of the person's OWN assigned tasks stay in "updates" and need no confirmation.
-Reply with JSON only: {"reply": string, "holdNext": boolean, "actions": [{"type": "create_client", "name": string, "industry": string, "stage": "Cold"|"Warm"|"Hot", "contactName": string, "contactEmail": string, "contactPhone": string, "notes": string} | {"type": "create_story", "client": "C#" or new client name, "title": string, "description": string, "assignee": "U#", "dueDate": "YYYY-MM-DD", "priority": "Low"|"Medium"|"High", "status": "To Do"|"In Progress"|"Done"} | {"type": "update_story", "story": "S#", "status": string, "progressPercent": number, "dueDate": string, "priority": string, "assignee": "U#", "title": string} | {"type": "add_comment", "story": "S#", "body": string}], "updates": [{"storyId": string, "status": "To Do"|"In Progress"|"Done", "progressPercent": number, "note": string}], "sales": null | {"storyId": string, "calls": number, "connected": number, "followUps": number, "demosBooked": number, "demosDone": number, "orders": number, "orderValue": number, "reason": string}}. Leave out fields that did not change. "reply" must state in one short line what you noted, and nothing about other tasks.`;
+You can also DO things for the person, but only after they confirm: create a client, create a story (task) for a client, change a story (status, progress, due date, priority, assignee, title), add a comment to a story, or delete a story (only when the person clearly asks to delete or remove it; always name the exact story). Put these proposals in "actions". The server shows the person the exact list and asks them to confirm, so your reply is one short line such as "Confirm?" and you never say anything is already done. Use ONLY the references given below (U1.. people, C1.. clients, S1.. stories). A story for a client that does not exist yet: first propose create_client, then create_story with "client" set to that new client's name. Resolve dates like "tomorrow" or "Friday" to YYYY-MM-DD from today's date. For a client only the name is essential (industry, stage and contact are optional: never ask for them, leave them out). Example: "Create a client called Foo Ltd" must immediately return a create_client action for "Foo Ltd" and no question about industry. For a story only the client and the title are essential (due date defaults to today, assignee to the person, priority to Medium: never ask for them unless the person raised them). If something essential is missing (which client, which story, the title), ask one short question and send no actions; otherwise ALWAYS propose the actions right away. The client list shows each client's stage and how many stories are open, in progress, late and done: use it to answer questions about clients and their stories, and to notice a client with no open work. When the person says they did work for a client, propose a create_story for it (and mark it Done if the work is finished). Changing a client (for example "make it a hot client", a new contact) is an update_client. The "client" field is ALWAYS a C# reference or the client's own name, never a story title. Think before you propose: pick the story the person really means (match their words to the story list and to what was just created or discussed), never propose the same change twice, and when two stories or clients could fit, ask which one instead of guessing. You can delete a story (delete_story) only when the person clearly asks; you cannot delete clients or anything else. When the person asks for several things (for example a new client AND a story for it), put ALL of them in the same "actions" list, in order. In "updates" and "sales" the storyId can be the story's id or its S# reference. Changes to the status or progress of the person's OWN assigned tasks stay in "updates" and need no confirmation.
+Reply with JSON only: {"reply": string, "holdNext": boolean, "actions": [{"type": "create_client", "name": string, "industry": string, "stage": "Cold"|"Warm"|"Hot", "contactName": string, "contactEmail": string, "contactPhone": string, "notes": string} | {"type": "create_story", "client": "C#" or new client name, "title": string, "description": string, "assignee": "U#", "dueDate": "YYYY-MM-DD", "priority": "Low"|"Medium"|"High", "status": "To Do"|"In Progress"|"Done"} | {"type": "update_story", "story": "S#", "status": string, "progressPercent": number, "dueDate": string, "priority": string, "assignee": "U#", "title": string} | {"type": "update_client", "client": "C#", "stage": "Cold"|"Warm"|"Hot", "name": string, "contactName": string, "contactEmail": string, "contactPhone": string, "notes": string} | {"type": "delete_story", "story": "S#"} | {"type": "add_comment", "story": "S#", "body": string}], "updates": [{"storyId": string, "status": "To Do"|"In Progress"|"Done", "progressPercent": number, "note": string}], "sales": null | {"storyId": string, "calls": number, "connected": number, "followUps": number, "demosBooked": number, "demosDone": number, "orders": number, "orderValue": number, "reason": string}}. Leave out fields that did not change. "reply" must state in one short line what you noted, and nothing about other tasks.`;
 
 type Pending = { id: string; actions: Action[]; lines: string[]; at: number };
 const pending = new Map<string, Pending>(); // one open proposal per person, kept 15 minutes
@@ -114,6 +115,18 @@ async function buildRefs(me: any) {
   return { refs, mates, portfolio, text: `\n\nPeople:\n${uLines.join("\n")}\n\nClients:\n${cLines.join("\n") || "(none)"}\n\nOpen stories this person can see:\n${sLines.join("\n") || "(none)"}` };
 }
 
+/** A separate, strict check of what the assistant is about to propose. It can approve, correct, or turn the proposal into a question. */
+async function verifyProposal(contextText: string, history: Msg[], userText: string, lines: string[], rawActions: any[]): Promise<{ verdict: "ok" | "fix" | "ask"; actions?: any[]; question?: string }> {
+  try {
+    const recent = history.slice(-6).map((m) => `${m.role === "user" ? "Person" : "Assistant"}: ${m.content}`).join("\n");
+    const out = JSON.parse(await chatJson([
+      { role: "system", content: `You are a strict reviewer of changes an assistant is about to make in a company CRM on behalf of a person. Compare the proposed changes with what the person actually asked. Look for: the wrong story or client chosen; a change that was not asked for; something asked for but missing (for example a client's stage); the same change listed twice; a change to something that was just created in this conversation; unclear or ambiguous targets (two stories or clients could fit); a date, person or value that was not stated or contradicts the chat. Verdicts: "ok" (matches exactly), "fix" (return the corrected full list in "actions", same format as the proposal, removing duplicates and wrong items and adding missing ones, using only the C#/S#/U# references from the context), or "ask" (return one short, specific question in plain English in "question", offering the likely choices). Never ask for optional details: a new client needs only a name, a new story only a title; missing industry, contact, stage, due date or priority is fine (defaults apply). Ask only when two different existing stories or clients could be meant, or the target cannot be known. If the person says to comment on or finish work that already exists (even a story created a moment ago in this chat), fix the proposal to update or comment on that existing story and never create a second story with the same title. Prefer "ok" when it is right and "fix" over "ask" when you can be sure. JSON only: {"verdict": "ok"|"fix"|"ask", "actions": [...], "question": string}.\n\nContext (people, clients, stories):${contextText}` },
+      { role: "user", content: `Recent chat:\n${recent}\n\nPerson's latest message: ${userText}\n\nProposed changes (readable):\n${lines.join("\n")}\n\nProposed changes (raw JSON):\n${JSON.stringify(rawActions)}` },
+    ], 900));
+    return out && ["ok", "fix", "ask"].includes(out.verdict) ? out : { verdict: "ok" };
+  } catch (e) { console.error("Buddy verifier failed:", (e as Error).message); return { verdict: "ok" }; }
+}
+
 export function registerBuddyRoutes(app: Express, isAuthenticated: any, deps: Deps) {
   const execute = async (me: any, p: Pending) => {
     pending.delete(me.id);
@@ -128,7 +141,7 @@ export function registerBuddyRoutes(app: Express, isAuthenticated: any, deps: De
       if (!p || p.id !== req.body?.id) return res.json({ reply: "That request has expired. Tell me again what you want.", results: [] });
       if (!req.body?.yes) { pending.delete(req.user.id); return res.json({ reply: "Cancelled. Nothing was changed.", results: [] }); }
       const results = await execute(req.user, p);
-      res.json({ reply: results.join("\n") || "Done.", results });
+      res.json({ reply: results.map((r) => `✅ ${r}`).join("\n") || "✅ Done.", results });
     } catch (e) { console.error("Buddy confirm error:", e); res.status(500).json({ error: "Could not do that. Please try again." }); }
   });
 
@@ -143,9 +156,11 @@ export function registerBuddyRoutes(app: Express, isAuthenticated: any, deps: De
       const today = istDate();
       const list = stories.map((s) => `- id ${s.id}: "${s.title}" (${s.status}, ${s.progressPercent}%, due ${new Date(s.dueDate).toISOString().slice(0, 10)})`).join("\n") || "(no open tasks)";
       const first = !text;
+      if (text) markAlarmDone(me.id).catch((e) => console.error("Alarm done failed:", e.message)); // answering Anant stops the alarm
       const open = livePending(me.id);
       if (open && YES.test(text)) { const results = await execute(me, open); return res.json({ reply: results.join("\n") || "Done.", applied: [], salesSaved: false, results }); }
       if (open && NO.test(text)) { pending.delete(me.id); return res.json({ reply: "Cancelled. Nothing was changed.", applied: [], salesSaved: false }); }
+      if (open && text && !YES.test(text) && !NO.test(text)) pending.delete(me.id); // the person moved on: the old proposal is dropped
       const ctx = await buildRefs(me);
       const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
         { role: "system", content: SYSTEM(me.firstName || personName(me), isSales, today) + `\n\nOpen tasks of ${me.firstName || "this person"}:\n${list}${ctx.text}${isSales ? "\n\n(If every task above has already been discussed in this chat, the server adds nothing more: then you ask for the sales numbers.)" : ""}` },
@@ -212,21 +227,31 @@ export function registerBuddyRoutes(app: Express, isAuthenticated: any, deps: De
       }
       let confirm: { id: string; lines: string[] } | undefined;
       const problems: string[] = [];
-      if (ctx && Array.isArray(out.actions) && out.actions.length) {
-        const d = describeActions(out.actions, ctx.refs, me);
+      let question = "";
+      if (Array.isArray(out.actions) && out.actions.length) {
+        let d = describeActions(out.actions, ctx.refs, me);
+        // Second opinion: a separate check of the proposal against what the person actually said
+        if (d.actions.length) {
+          const v = await verifyProposal(ctx.text, history, text, d.lines, out.actions);
+          if (v.verdict === "ask" && v.question) { question = v.question; d = { actions: [], lines: [], problems: [], questions: [] }; }
+          else if (v.verdict === "fix" && Array.isArray(v.actions)) d = describeActions(v.actions, ctx.refs, me);
+        }
         problems.push(...d.problems);
-        if (d.actions.length) { const p = { id: randomUUID(), actions: d.actions, lines: d.lines, at: Date.now() }; pending.set(me.id, p); confirm = { id: p.id, lines: p.lines }; }
+        if (d.questions.length && !question) question = d.questions[0];
+        if (d.actions.length && !question) { const p = { id: randomUUID(), actions: d.actions, lines: d.lines, at: Date.now() }; pending.set(me.id, p); confirm = { id: p.id, lines: p.lines }; }
+        else if (d.actions.length && question) { /* a question is open: nothing is proposed until it is answered */ }
       }
       let reply = typeof out.reply === "string" && out.reply.trim() ? clip(out.reply.trim(), 800) : "Noted.";
-      if (confirm) reply = "Here is exactly what I will do. Confirm?"; // never let the wording claim it is already done
+      if (question) reply = question;
+      else if (confirm) reply = "👇 Please check this. If it is right, tap Yes, do it.";
       if (problems.length) reply += `\n\nNote: ${problems.join("; ")}.`;
-      if (!out.holdNext && !confirm && !reply.trim().endsWith("?")) {
+      if (!out.holdNext && !confirm && !question && !(Array.isArray(out.actions) && out.actions.length) && !reply.trim().endsWith("?")) {
         // The next task the person has not been asked about yet (tasks named in earlier messages, or just updated, are done with)
         const said = history.filter((m) => m.role === "assistant").map((m) => m.content).join("\n").toLowerCase();
         const touched = new Set(applied.map((a) => a.storyId));
         const next = stories.find((st) => !touched.has(st.id) && !said.includes(st.title.toLowerCase()) && !reply.toLowerCase().includes(st.title.toLowerCase()));
         if (next) reply += `\n\nNext: "${next.title}" (due ${dueWord(new Date(next.dueDate), today)}). What is the status?`;
-        else if (!isSales) reply += "\n\nThat covers your tasks. Is there anything else you did today that is not on the board? Tell me the client and what was done, and I will log it after you confirm.";
+        else if (!isSales && applied.length > 0) reply += "\n\nThat covers your tasks. Is there anything else you did today that is not on the board? Tell me the client and what was done, and I will log it after you confirm.";
       }
       res.json({ reply, applied, salesSaved, confirm });
     } catch (e) {

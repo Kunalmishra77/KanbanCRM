@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Clock, Loader2, Mail, MessageCircle, Pencil, Phone, Trash2, User } from "lucide-react";
+import { Check, Clock, Loader2, Lock, Mail, MessageCircle, Pencil, Phone, Trash2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WhenPicker } from "@/components/WhenPicker";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { useDeskLead, useLogActivity, useUndoActivity, useCalendarStatus, useUpdateDeskLead, useDeleteDeskLead, type DeskLead, type DeskActivity } from "@/lib/deskQueries";
 import { fmtWhen, fmtDay, fmtTime, relative, toInput, fromInput, followUpPresets, suggestFollowUp, followUpState, TONE, STATUS_TONE, TEMP_TONE, waLink, telLink } from "@/lib/deskFormat";
-import { deskActivityInputSchema, stageProblem, followUpProblem, DESK_STATUSES, DESK_TEMPS, DESK_OUTCOMES, DESK_KINDS, DESK_SOURCES, KIND_LABELS, STAGE_HELP, countsAsTouch, isClosed, isDemoHost, defaultNextStep, nextStepsFor, type DeskStatus } from "@shared/leadDesk";
+import { deskActivityInputSchema, stageProblem, followUpProblem, DESK_STATUSES, DESK_TEMPS, DESK_OUTCOMES, DESK_KINDS, DESK_SOURCES, KIND_LABELS, STAGE_HELP, countsAsTouch, isClosed, isDemoHost, defaultNextStep, nextStepsFor, hasPriorContact, lastContactedStage, type DeskStatus } from "@shared/leadDesk";
 import { perms } from "@shared/roles";
 import { serverNow } from "@/lib/serverTime";
 
@@ -47,7 +47,7 @@ function Timeline({ items, undoId, onUndo, busy }: { items: DeskActivity[]; undo
 
 /** Where the lead is, in one slim line. */
 function Journey({ status }: { status: string }) {
-  const steps = [["New", "New"], ["Trying to Connect", "Trying"], ["Interested", "Interested"], ["Demo Booked", "Demo booked"], ["Demo Done", "Demo done"], ["Won", "Won"]] as const;
+  const steps = [["New", "New"], ["Trying to Connect", "Trying"], ["Callback", "Callback"], ["Interested", "Interested"], ["Demo Booked", "Demo booked"], ["Demo Done", "Demo done"], ["Won", "Won"]] as const;
   if (status === "Not Interested") return <p className="text-xs font-medium text-muted-foreground" data-testid="journey">Closed: not interested</p>;
   const at = steps.findIndex(([s]) => s === status);
   return (
@@ -68,15 +68,21 @@ const hostLabel = (u: any) => ((u.firstName || "").toLowerCase().startsWith("vit
  * Log what happened, in the order the team thinks: what happened, what they said, where the lead is now,
  * (a demo: when and who gives it), what the next contact is for, and when. The time is stamped by the server when it is saved.
  */
-function LogPanel({ lead, users, onSaved, hasNext }: { lead: DeskLead; users: any[]; onSaved: (saved: DeskLead, goNext: boolean) => void; hasNext: boolean }) {
+function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLead; activities: DeskActivity[]; users: any[]; onSaved: (saved: DeskLead, goNext: boolean) => void; hasNext: boolean }) {
   const { toast } = useToast();
   const log = useLogActivity(lead.id);
   const qc = useQueryClient();
   const now = useClock();
   const hosts = useMemo(() => users.filter(isDemoHost), [users]);
   const { data: cal } = useCalendarStatus(true);
+  const priorContact = useMemo(() => hasPriorContact(lead, activities), [lead, activities]);
+  const priorStage = useMemo(() => lastContactedStage(lead, activities), [lead, activities]);
   const demoPassed = lead.status === "Demo Booked" && !!lead.demoAt && new Date(lead.demoAt).getTime() <= serverNow();
-  const initialStatus = () => (demoPassed ? "Demo Done" : lead.status === "New" ? "Trying to Connect" : lead.status);
+  const initialStatus = () => {
+    if (demoPassed) return "Demo Done";
+    if ((lead.status === "New" || lead.status === "Trying to Connect") && priorStage) return priorStage;
+    return lead.status === "New" ? "Trying to Connect" : lead.status;
+  };
   const [kind, setKind] = useState<string>("call");
   const [outcome, setOutcome] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -99,12 +105,22 @@ function LogPanel({ lead, users, onSaved, hasNext }: { lead: DeskLead; users: an
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lead.id, lead.frequency]);
 
+  // Once history loads, if the lead was mistakenly left in New/Trying despite earlier contact, lock it to its earlier stage
+  useEffect(() => {
+    if (!touchedStatus && priorStage && (status === "New" || status === "Trying to Connect")) {
+      setStatus(priorStage);
+      setNextStep(defaultNextStep(priorStage, outcome));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [priorStage]);
+
   const closed = isClosed(status);
   const booking = status === "Demo Booked";
   // Before a demo the call that matters is the confirmation, an hour before it
   const confirmCallFor = (demoInput: string) => { const d = fromInput(demoInput); if (!d) return null; const t = Math.max(d.getTime() - 3_600_000, serverNow() + 5 * 60_000); return new Date(Math.min(t, d.getTime())); };
 
   const chooseStatus = (s: string, byUser = true) => {
+    if (s === "Trying to Connect" && priorContact) return;
     setStatus(s); if (byUser) setTouchedStatus(true);
     setNextStep(defaultNextStep(s, outcome));
     if (s === "Demo Booked" && !touchedFollow) { const c = confirmCallFor(demoAt); if (c) setFollow(toInput(c)); }
@@ -114,9 +130,11 @@ function LogPanel({ lead, users, onSaved, hasNext }: { lead: DeskLead; users: an
     setOutcome(next);
     if (next && ["No answer", "Busy", "Switched off", "Not reachable", "Call cut"].includes(next)) { const s0 = initialStatus(); setStatus(s0); setTouchedStatus(false); setNextStep(defaultNextStep(s0, next)); }
     if (!touchedFollow && !(booking && demoAt)) setFollow(toInput(suggestFollowUp(next)));
+    // asked to call back while still "Trying to connect": move to Callback (but preserve higher stages like Demo Done / Interested)
+    if (!touchedStatus && next === "Call back" && (lead.status === "Trying to Connect" || lead.status === "New") && !priorStage) { setStatus("Callback"); setNextStep(defaultNextStep("Callback", next)); }
     // spoke to them while still "Trying to connect": they are now Interested, unless they choose otherwise
-    if (!touchedStatus && next === "Connected" && lead.status === "Trying to Connect") { setStatus("Interested"); setNextStep(defaultNextStep("Interested", next)); }
-    if (!touchedStatus || status === "Interested") setNextStep((cur) => (nextStepsFor(status).includes(cur) && cur !== defaultNextStep(status, outcome) ? cur : defaultNextStep(!touchedStatus && next === "Connected" && lead.status === "Trying to Connect" ? "Interested" : status, next)));
+    if (!touchedStatus && next === "Connected" && (lead.status === "Trying to Connect" || lead.status === "New") && !priorStage) { setStatus("Interested"); setNextStep(defaultNextStep("Interested", next)); }
+    if (!touchedStatus || status === "Interested" || status === "Callback") setNextStep((cur) => (nextStepsFor(status).includes(cur) && cur !== defaultNextStep(status, outcome) ? cur : defaultNextStep(!touchedStatus && next === "Connected" && (lead.status === "Trying to Connect" || lead.status === "New") && !priorStage ? "Interested" : !touchedStatus && next === "Call back" && (lead.status === "Trying to Connect" || lead.status === "New") && !priorStage ? "Callback" : status, next)));
   };
   const changeDemo = (v: string) => { setDemoAt(v); if (!touchedFollow) { const c = confirmCallFor(v); if (c) setFollow(toInput(c)); } };
 
@@ -160,7 +178,7 @@ function LogPanel({ lead, users, onSaved, hasNext }: { lead: DeskLead; users: an
   const [more, setMore] = useState(false);
   const REACHED_NOT = ["No answer", "Busy", "Switched off", "Not reachable", "Call cut"];
   const notReached = !!outcome && REACHED_NOT.includes(outcome);
-  const STAGE_LABEL: Record<string, string> = { "Trying to Connect": "Still trying", Interested: "Interested", "Demo Booked": "Book a demo", "Demo Done": "Demo done", Won: "Won", "Not Interested": "Not interested" };
+  const STAGE_LABEL: Record<string, string> = { "Trying to Connect": "Still trying", Callback: "Callback", Interested: "Interested", "Demo Booked": "Book a demo", "Demo Done": "Demo done", Won: "Won", "Not Interested": "Not interested" };
   const when = fromInput(follow);
 
   return (
@@ -179,7 +197,11 @@ function LogPanel({ lead, users, onSaved, hasNext }: { lead: DeskLead; users: an
         </div>
       </section>
 
-      {!notReached && (
+      {notReached ? (
+        <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground" data-testid="keeping-stage-note">
+          Keeping stage as <b className="text-foreground">{status}</b> — this attempt ({outcome}) and any note will be added on top of it.
+        </div>
+      ) : (
         <section className="space-y-2" aria-label="Step 2">
           <Label className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">2</span>Where is this lead now?</Label>
           {demoPassed && (
@@ -190,13 +212,41 @@ function LogPanel({ lead, users, onSaved, hasNext }: { lead: DeskLead; users: an
           )}
           {lead.status === "Demo Booked" && !demoPassed && (
             <div className="text-xs rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 px-2 py-1.5 flex flex-wrap items-center gap-2" data-testid="demo-already">
-              <span>A demo is already booked for <b>{fmtWhen(lead.demoAt)}</b>. Booked by mistake? Pick <b>Interested</b> or <b>Still trying</b> to cancel it, or change the time below.</span>
+              <span>A demo is already booked for <b>{fmtWhen(lead.demoAt)}</b>. Booked by mistake? Pick <b>Interested</b> or <b>Callback</b> to cancel it, or change the time below.</span>
               <button type="button" onClick={() => { setOutcome((o) => o ?? "Connected"); chooseStatus("Interested"); if (!note) setNote("Demo cancelled (booked by mistake)."); }} className="rounded-md border border-amber-600 px-2 py-1 font-semibold" data-testid="cancel-demo">Cancel this demo</button>
             </div>
           )}
           <div className="flex flex-wrap gap-2" data-testid="statuses">
-            {DESK_STATUSES.filter((s) => s !== "New").map((s) => <button key={s} type="button" aria-pressed={status === s} onClick={() => chooseStatus(s)} className={cn(chip(status === s), "min-h-[44px] px-3.5 text-sm")} title={STAGE_HELP[s]} data-testid={`status-${s}`}>{STAGE_LABEL[s] ?? s}</button>)}
+            {DESK_STATUSES.filter((s) => s !== "New").map((s) => {
+              const locked = s === "Trying to Connect" && priorContact;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={locked}
+                  aria-disabled={locked}
+                  aria-pressed={status === s}
+                  onClick={() => chooseStatus(s)}
+                  className={cn(
+                    chip(status === s),
+                    "min-h-[44px] px-3.5 text-sm inline-flex items-center gap-1.5",
+                    locked && "opacity-45 cursor-not-allowed hover:bg-background line-through decoration-muted-foreground/70",
+                  )}
+                  title={locked ? "Already spoken to earlier — cannot move back to Still trying." : STAGE_HELP[s]}
+                  data-testid={`status-${s}`}
+                >
+                  {locked && <Lock className="h-3.5 w-3.5 shrink-0" />}
+                  {STAGE_LABEL[s] ?? s}
+                </button>
+              );
+            })}
           </div>
+          {priorContact && (
+            <p className="text-xs text-amber-700 dark:text-amber-300 flex items-center gap-1.5" data-testid="still-trying-locked-note">
+              <Lock className="h-3.5 w-3.5 shrink-0" />
+              <span><b>Still trying</b> is disabled because this lead was already contacted earlier{priorStage ? ` (earlier stage: ${priorStage})` : ""}. Keep the current stage or pick <b>Callback</b> if they asked for a call back.</span>
+            </p>
+          )}
           <p className="text-xs text-muted-foreground" data-testid="stage-help">{STAGE_HELP[status as DeskStatus]}</p>
         </section>
       )}
@@ -387,7 +437,7 @@ export function DeskLeadPanel({ lead, users, onSaved, onDeleted, hasNext }: { le
         {lead.formAnswers && <p className="text-xs rounded-lg bg-muted/40 p-2 break-words" data-testid="lead-form"><b>Form:</b> {lead.formAnswers}</p>}
       </div>
 
-      <LogPanel lead={lead} users={users} onSaved={onSaved} hasNext={hasNext} />
+      <LogPanel lead={lead} activities={activities} users={users} onSaved={onSaved} hasNext={hasNext} />
 
       <div className="rounded-2xl border bg-white/70 dark:bg-white/[0.06] p-3 sm:p-4">
         <h3 className="font-semibold mb-2 text-sm">History <span className="font-normal text-muted-foreground">· {activities.length} {activities.length === 1 ? "entry" : "entries"}</span></h3>

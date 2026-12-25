@@ -748,6 +748,16 @@ export class DatabaseStorage implements IStorage {
     }).returning();
     return r ?? (await this.getCheckin(row.userId, row.checkinDate))!;
   }
+  /** The evening reading. The latest good position of the evening wins; a refusal never replaces a good one. */
+  async saveCheckout(row: { userId: string; checkinDate: string; at: Date; lat: number | null; lng: number | null; accuracyM: number | null; distanceM: number | null; atOffice: boolean | null; status: string }): Promise<Checkin> {
+    const base = { userId: row.userId, checkinDate: row.checkinDate, at: row.at, locationStatus: "none" as const };
+    const vals = { outAt: row.at, outLat: row.lat, outLng: row.lng, outAccuracyM: row.accuracyM, outDistanceM: row.distanceM, outAtOffice: row.atOffice, outStatus: row.status };
+    const [r] = await db.insert(checkins).values({ ...base, ...vals }).onConflictDoUpdate({
+      target: [checkins.userId, checkins.checkinDate], set: vals,
+      setWhere: row.status === "ok" ? sql`true` : sql`${checkins.outStatus} is null or ${checkins.outStatus} <> 'ok'`,
+    }).returning();
+    return r ?? (await this.getCheckin(row.userId, row.checkinDate))!;
+  }
   /** Office check-in marks the day present, unless someone already marked it by hand. */
   async markPresentIfNone(userId: string, date: string, label: string) {
     await db.insert(attendanceMarks).values({ userId, markDate: date, mark: 'present', markedBy: null, markedByName: label }).onConflictDoNothing();

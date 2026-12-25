@@ -343,9 +343,16 @@ export default function ClientDetail() {
               </div>
             </>
           )}
-          <div className="flex items-center gap-2 text-muted-foreground">
+          <div className="flex items-center gap-2 text-muted-foreground" data-testid="client-detail-progress">
             <TrendingUp className="h-4 w-4 text-primary" />
             <span className="font-medium text-foreground">{Number(client.averageProgress).toFixed(0)}%</span> Avg Progress
+            {(client as any).progressBreakdown?.total > 0 && (
+              <span className="text-xs text-muted-foreground">
+                ({(client as any).progressBreakdown.counts.done}/{(client as any).progressBreakdown.total} done
+                {(client as any).progressBreakdown.counts.inProgress > 0 ? ` · ${(client as any).progressBreakdown.counts.inProgress} in progress` : ""}
+                {(client as any).progressBreakdown.counts.blocked > 0 ? ` · ${(client as any).progressBreakdown.counts.blocked} blocked` : ""})
+              </span>
+            )}
           </div>
         </div>
       </div>

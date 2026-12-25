@@ -7,11 +7,14 @@ import { addDays, istDate } from "./istDate";
  * The journey of a lead, in order. A stage says WHERE the lead is; the "next step" says what the next contact is FOR.
  * ("Follow Up" is not a stage: it is a reason to call. It used to be one, which made the pipeline hard to read.)
  */
-export const DESK_STATUSES = ["New", "Trying to Connect", "Interested", "Demo Booked", "Demo Done", "Won", "Not Interested"] as const;
+export const DESK_STATUSES = ["New", "Trying to Connect", "Callback", "Interested", "Demo Booked", "Demo Done", "Won", "Not Interested"] as const;
 export type DeskStatus = (typeof DESK_STATUSES)[number];
+/** Stages where a real conversation with the lead has already happened. */
+export const CONTACTED_STATUSES: DeskStatus[] = ["Callback", "Interested", "Demo Booked", "Demo Done", "Won"];
 export const STAGE_HELP: Record<DeskStatus, string> = {
   New: "Fresh lead. Nobody has called yet.",
   "Trying to Connect": "We called or messaged, but have not had a real conversation yet.",
+  Callback: "We spoke and they asked us to call back later. Next: call back at the time they asked.",
   Interested: "We spoke and they showed interest. Next: get them to a demo.",
   "Demo Booked": "A demo has a fixed date and time. Next: make sure it happens.",
   "Demo Done": "The demo happened. Next: get a decision and close.",
@@ -22,14 +25,46 @@ export const STAGE_HELP: Record<DeskStatus, string> = {
 export const NEXT_STEPS: Record<string, string[]> = {
   New: ["Make the first call"],
   "Trying to Connect": ["Call again", "Send WhatsApp and wait for a reply"],
+  Callback: ["Call back at the time they asked", "Share details or price on WhatsApp", "Get them to book a demo"],
   Interested: ["Share details or price on WhatsApp", "Get them to book a demo", "Call back at the time they asked"],
   "Demo Booked": ["Confirm the demo before it starts", "Reschedule the demo"],
   "Demo Done": ["Ask for their decision", "Send the proposal or price", "Answer their doubts", "Close: sign-up and payment"],
 };
 export const nextStepsFor = (status: string): string[] => NEXT_STEPS[status] ?? [];
 export function defaultNextStep(status: string, outcome: string | null): string {
-  if (status === "Interested" && outcome === "Call back") return "Call back at the time they asked";
+  if (status === "Callback" || (status === "Interested" && outcome === "Call back")) return "Call back at the time they asked";
   return nextStepsFor(status)[status === "Interested" ? 1 : 0] ?? "";
+}
+/**
+ * Whether this lead has already had a real conversation (spoken to, callback requested, or reached a contacted stage).
+ * Once true, "Trying to Connect" ("Still trying") must be locked so follow-up attempts stay on top of the real stage.
+ */
+export function hasPriorContact(
+  lead: { status: string; connectedCount?: number | null },
+  activities: { outcome?: string | null; statusAfter?: string | null }[] = [],
+): boolean {
+  if ((lead.connectedCount ?? 0) > 0) return true;
+  if (CONTACTED_STATUSES.includes(lead.status as DeskStatus)) return true;
+  return activities.some(
+    (a) =>
+      a.outcome === "Connected" ||
+      a.outcome === "Call back" ||
+      (a.statusAfter != null && CONTACTED_STATUSES.includes(a.statusAfter as DeskStatus)),
+  );
+}
+/** The most recent contacted stage for a lead (from its current status or history), if any. */
+export function lastContactedStage(
+  lead: { status: string; connectedCount?: number | null },
+  activities: { outcome?: string | null; statusAfter?: string | null }[] = [],
+): DeskStatus | null {
+  if (CONTACTED_STATUSES.includes(lead.status as DeskStatus)) return lead.status as DeskStatus;
+  for (const a of activities) {
+    if (a.statusAfter && CONTACTED_STATUSES.includes(a.statusAfter as DeskStatus)) return a.statusAfter as DeskStatus;
+  }
+  if ((lead.connectedCount ?? 0) > 0 || activities.some((a) => a.outcome === "Connected" || a.outcome === "Call back")) {
+    return activities.some((a) => a.outcome === "Call back") ? "Callback" : "Interested";
+  }
+  return null;
 }
 /** A demo is given by one of these two people only. */
 export const isDemoHost = (u: { firstName?: string | null; lastName?: string | null } | null | undefined) => {
@@ -77,7 +112,7 @@ export const normOutcome = MAP<DeskOutcome>({
 });
 const STATUS_MAP = MAP<DeskStatus>({
   new: "New", tryingtoconnect: "Trying to Connect", followup: "Interested", interested: "Interested", demobooked: "Demo Booked", demobook: "Demo Booked", demodone: "Demo Done",
-  won: "Won", converted: "Won", notinterested: "Not Interested", notintrested: "Not Interested", explained: "Interested", callback: "Interested",
+  won: "Won", converted: "Won", notinterested: "Not Interested", notintrested: "Not Interested", explained: "Interested", callback: "Callback",
 });
 /** A status as typed in a sheet; a blank one is "Trying to Connect" if the lead was already called, else "New". */
 export const normStatus = (v: unknown, calls = 0): DeskStatus => STATUS_MAP(v) ?? (calls > 0 ? "Trying to Connect" : "New");
@@ -313,6 +348,7 @@ export function deskOverview(leads: DeskLeadRow[], activities: DeskActivityRow[]
   const stageNotes: Record<string, string> = {
     New: `${count("New")} waiting for a first call`,
     "Trying to Connect": `${open.filter((l) => l.status === "Trying to Connect" && isNotLifting(l)).length} not lifting after ${NOT_LIFTING_AFTER}+ tries`,
+    Callback: `${count("Callback")} waiting for a callback`,
     Interested: `${count("Interested")} to be moved to a demo`,
     "Demo Booked": `${demos.today.length} today · ${demos.tomorrow.length} tomorrow${demos.noTime.length ? ` · ${demos.noTime.length} without a time` : ""}${demos.resultPending.length ? ` · ${demos.resultPending.length} result missing` : ""}`,
     "Demo Done": `${count("Demo Done")} waiting for a decision`,

@@ -7,6 +7,7 @@ import { Plus, Briefcase, MoreHorizontal, Loader2, Trash2, Receipt, X, Pencil, A
 import { Link, useLocation, useSearch } from "wouter";
 import { cn } from "@/lib/utils";
 import { useState, useMemo } from "react";
+import { computeProgress, type ProgressBreakdown } from "@shared/progress";
 import { CreateClientModal } from "@/components/CreateClientModal";
 import { EditClientModal } from "@/components/EditClientModal";
 import {
@@ -29,6 +30,7 @@ type ClientData = {
   industry: string;
   stage: string;
   averageProgress: string | number;
+  progressBreakdown?: ProgressBreakdown;
   expectedRevenue: string | number;
   revenueTotal: string | number;
   createdAt: string;
@@ -41,11 +43,17 @@ type ClientData = {
   proposalFileData?: string | null;
 };
 
+function getClientProgress(client: ClientData, stories: any[]): ProgressBreakdown {
+  if (client.progressBreakdown && typeof client.progressBreakdown.percent === "number") {
+    return client.progressBreakdown;
+  }
+  const clientStories = stories.filter((s) => s.clientId === client.id);
+  return computeProgress(clientStories);
+}
+
 function getHealthScore(client: ClientData, stories: any[]): { score: number; label: string; color: string } {
-  const clientStories = stories.filter(s => s.clientId === client.id);
-  const done = clientStories.filter(s => s.status === 'Done').length;
-  const total = clientStories.length;
-  const progressScore = total > 0 ? (done / total) * 40 : 20;
+  const prog = getClientProgress(client, stories);
+  const progressScore = prog.total > 0 ? (prog.percent / 100) * 40 : 20;
 
   const expected = Number(client.expectedRevenue || 0);
   const received = Number(client.revenueTotal || 0);
@@ -148,7 +156,16 @@ export default function Clients() {
             ) : (
               <div className="flex flex-col gap-4 w-full">
                 {filteredClients.map((client: ClientData) => {
+                  const progress = getClientProgress(client, stories);
                   const health = getHealthScore(client, stories);
+                  const seg = (n: number) => (progress.total > 0 ? `${(n / progress.total) * 100}%` : "0%");
+                  const breakdownParts = [
+                    progress.counts.done ? `${progress.counts.done} Done` : "",
+                    progress.counts.review ? `${progress.counts.review} Review` : "",
+                    progress.counts.inProgress ? `${progress.counts.inProgress} In Prog` : "",
+                    progress.counts.blocked ? `${progress.counts.blocked} Blocked` : "",
+                    progress.counts.todo ? `${progress.counts.todo} To Do` : "",
+                  ].filter(Boolean);
                   return (
                     <div key={client.id} className="relative group/card w-full">
                       <Card className="glass-card border-none hover:scale-[1.008] transition-all duration-200 w-full overflow-hidden">
@@ -217,19 +234,22 @@ export default function Clients() {
                           )}
 
                           {/* Project Progress */}
-                          <div className="flex-1 min-w-0 lg:min-w-[200px] max-w-[320px] space-y-2 lg:shrink-0">
+                          <div className="flex-1 min-w-0 lg:min-w-[200px] max-w-[320px] space-y-1.5 lg:shrink-0" data-testid={`client-progress-${client.id}`}>
                             <div className="flex justify-between text-xs text-muted-foreground">
                               <span>Project Progress</span>
-                              <span className="font-semibold">{Number(client.averageProgress).toFixed(0)}%</span>
+                              <span className={cn("font-semibold tabular-nums", progress.percent >= 80 ? "text-emerald-600 dark:text-emerald-400" : progress.percent >= 40 ? "text-primary" : "text-foreground")}>
+                                {progress.percent}%
+                              </span>
                             </div>
-                            <div className="space-y-1">
-                              <div className="h-1.5 w-full bg-secondary rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-primary transition-all duration-500"
-                                  style={{ width: `${Number(client.averageProgress)}%` }}
-                                />
-                              </div>
+                            <div className="h-2 w-full bg-secondary rounded-full overflow-hidden flex" title={breakdownParts.length ? breakdownParts.join(" · ") : "No stories yet"}>
+                              {progress.counts.done > 0 && <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: seg(progress.counts.done) }} />}
+                              {progress.counts.review > 0 && <div className="h-full bg-violet-500 transition-all duration-500" style={{ width: seg(progress.counts.review) }} />}
+                              {progress.counts.inProgress > 0 && <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: seg(progress.counts.inProgress) }} />}
+                              {progress.counts.blocked > 0 && <div className="h-full bg-red-500 transition-all duration-500" style={{ width: seg(progress.counts.blocked) }} />}
                             </div>
+                            <p className="text-[10px] text-muted-foreground truncate">
+                              {progress.total > 0 ? breakdownParts.join(" · ") : "No stories yet"}
+                            </p>
                           </div>
 
                           {/* Quick details action & dropdown */}

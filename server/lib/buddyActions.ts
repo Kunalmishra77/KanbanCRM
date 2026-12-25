@@ -1,15 +1,18 @@
 // What the chat assistant may DO on the person's behalf (after they confirm): create clients and stories, change stories, comment.
 // The model only proposes actions with short references (U1, C1, S1); this file checks them, describes them in plain words, and runs them.
 import { storage } from "../storage.js";
-import { canSeeStory, teamMatesOf, perms } from "../../shared/roles.js";
+import { canSeeStory, canDeleteStory, teamMatesOf, perms } from "../../shared/roles.js";
 import { endOfDayIfDateOnly, istDate } from "../../shared/istDate.js";
 import { personName } from "./notify.js";
+import { removeStoredFiles } from "./fileStorage.js";
 
 export type Deps = { notifyAssigned: (story: any, by: any) => Promise<void> };
 export type Action =
   | { type: "create_client"; name: string; industry?: string; stage?: string; contactName?: string; contactEmail?: string; contactPhone?: string; notes?: string }
   | { type: "create_story"; client: string; title: string; description?: string; assignee?: string; dueDate?: string; priority?: string; status?: string }
   | { type: "update_story"; story: string; status?: string; progressPercent?: number; dueDate?: string; priority?: string; assignee?: string; title?: string }
+  | { type: "update_client"; client: string; stage?: string; name?: string; contactName?: string; contactEmail?: string; contactPhone?: string; notes?: string }
+  | { type: "delete_story"; story: string }
   | { type: "add_comment"; story: string; body: string };
 
 /** What the model is allowed to point at: short references -> real rows. */
@@ -21,47 +24,103 @@ const ymd = (v: any) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.t
 const nameOf = (u: any) => personName(u);
 const dueDateOf = (d: string) => endOfDayIfDateOnly(new Date(`${d}T00:00:00+05:30`));
 
-/** Check the proposals and turn them into plain sentences. Anything that does not check out is dropped with a reason. */
-export function describeActions(raw: any[], refs: Refs, me: any): { actions: Action[]; lines: string[]; problems: string[] } {
-  const actions: Action[] = [], lines: string[] = [], problems: string[] = [];
-  const newClients = new Set<string>();
+const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, "");
+function similarity(a: string, b: string): number {
+  if (!a || !b) return 0;
+  const m = a.length, n = b.length; let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return 1 - prev[n] / Math.max(m, n);
+}
+/** A client by reference (C3) or by name, even when the name is spelled a little differently ("agentex" -> "AGENTiX"). */
+export function findClient(refs: Refs, ref: any): { client?: any; suggestions: string[] } {
+  const t = str(ref, 160); if (!t) return { suggestions: [] };
+  const byRef = refs.clients.get(t.toUpperCase()); if (byRef) return { client: byRef, suggestions: [] };
+  const key = norm(t); if (!key) return { suggestions: [] };
+  const all = Array.from(refs.clients.values());
+  const exact = all.filter((c) => norm(c.name) === key); if (exact.length === 1) return { client: exact[0], suggestions: [] };
+  const part = all.filter((c) => { const k = norm(c.name); return k.length >= 3 && (key.includes(k) || k.includes(key)); }); if (part.length === 1) return { client: part[0], suggestions: [] };
+  const scored = all.map((c) => ({ c, sc: similarity(key, norm(c.name)) })).sort((x, y) => y.sc - x.sc);
+  if (scored[0] && scored[0].sc >= 0.72 && (!scored[1] || scored[0].sc - scored[1].sc > 0.1)) return { client: scored[0].c, suggestions: [] };
+  return { suggestions: (part.length ? part : scored.filter((x) => x.sc >= 0.45).map((x) => x.c)).slice(0, 3).map((c) => c.name) };
+}
+/** A story by reference (S3) or, failing that, by its title. */
+function findStory(refs: Refs, ref: any): { story?: any; matches: string[] } {
+  const t = str(ref, 200); if (!t) return { matches: [] };
+  const byRef = refs.stories.get(t.toUpperCase()); if (byRef) return { story: byRef, matches: [] };
+  const key = norm(t); const all = Array.from(refs.stories.values());
+  const hit = all.filter((s) => norm(s.title) === key); if (hit.length === 1) return { story: hit[0], matches: [] };
+  const part = all.filter((s) => key.length >= 4 && (norm(s.title).includes(key) || key.includes(norm(s.title)))); if (part.length === 1) return { story: part[0], matches: [] };
+  return { matches: (part.length ? part : []).slice(0, 3).map((s) => s.title) };
+}
+const shortDate = (d: any) => new Date(new Date(d).getTime() + 19800000).toISOString().slice(0, 10);
+
+/** Check the proposals, drop duplicates, resolve names, and describe each one in plain words (with before -> after).
+ *  Anything unclear becomes a question for the person instead of a guess. */
+export function describeActions(raw: any[], refs: Refs, me: any): { actions: Action[]; lines: string[]; problems: string[]; questions: string[] } {
+  const actions: Action[] = [], lines: string[] = [], problems: string[] = [], questions: string[] = [];
+  const newClients = new Set<string>(), seen = new Set<string>();
+  const clientName = new Map(Array.from(refs.clients.values()).map((c) => [c.id, c.name]));
   for (const a of raw.slice(0, 8)) {
     try {
+      const sig = JSON.stringify(a, Object.keys(a ?? {}).sort());
+      if (seen.has(sig)) continue; seen.add(sig);
       if (a?.type === "create_client") {
-        const name = str(a.name, 120); if (!name) { problems.push("a client needs a name"); continue; }
+        const name = str(a.name, 120); if (!name) { questions.push("What is the client's name?"); continue; }
+        const dup = findClient(refs, name);
+        if (dup.client && norm(dup.client.name) === norm(name)) { questions.push(`"${dup.client.name}" already exists as a client. Do you want a story under it, or a change to it?`); continue; }
         const stage = STAGES.includes(a.stage) ? a.stage : "Warm";
         const act: Action = { type: "create_client", name, industry: str(a.industry, 80) || "General", stage, contactName: str(a.contactName, 120) || undefined, contactEmail: str(a.contactEmail, 160) || undefined, contactPhone: str(a.contactPhone, 40) || undefined, notes: str(a.notes, 1000) || undefined };
         actions.push(act); newClients.add(name.toLowerCase());
-        lines.push(`Create client "${name}" (${act.industry}, ${stage})${act.contactName ? `, contact ${act.contactName}` : ""}`);
+        lines.push(`NEW CLIENT — "${name}" · stage ${stage}${act.industry !== "General" ? ` · ${act.industry}` : ""}${act.contactName ? ` · contact ${act.contactName}` : ""}`);
+      } else if (a?.type === "update_client") {
+        const f = findClient(refs, a.client);
+        if (!f.client) { questions.push(`Which client do you mean${str(a.client, 80) ? ` by "${str(a.client, 80)}"` : ""}?${f.suggestions.length ? ` Closest: ${f.suggestions.join(", ")}.` : ""}`); continue; }
+        const act: any = { type: "update_client", client: f.client.id }, bits: string[] = [];
+        if (STAGES.includes(a.stage) && a.stage !== f.client.stage) { act.stage = a.stage; bits.push(`stage ${f.client.stage} → ${a.stage}`); }
+        if (str(a.name, 120) && str(a.name, 120) !== f.client.name) { act.name = str(a.name, 120); bits.push(`renamed to "${act.name}"`); }
+        for (const k of ["contactName", "contactEmail", "contactPhone", "notes"] as const) if (str(a[k], 1000)) { act[k] = str(a[k], 1000); bits.push(`${k === "contactName" ? "contact" : k === "contactEmail" ? "email" : k === "contactPhone" ? "phone" : "notes"} ${str(a[k], 60)}`); }
+        if (!bits.length) continue;
+        actions.push(act); lines.push(`CHANGE CLIENT — "${f.client.name}" · ${bits.join(" · ")}`);
       } else if (a?.type === "create_story") {
-        const title = str(a.title, 200); if (!title) { problems.push("a story needs a title"); continue; }
-        const c = refs.clients.get(str(a.client, 20).toUpperCase());
-        const newName = !c ? str(a.client, 120) : "";
-        if (!c && !(newName && newClients.has(newName.toLowerCase()))) { problems.push(`I could not find the client for "${title}"`); continue; }
+        const title = str(a.title, 200); if (!title) { questions.push("What should the story be called?"); continue; }
+        const f = findClient(refs, a.client);
+        const newName = !f.client ? str(a.client, 120) : "";
+        if (!f.client && !(newName && newClients.has(newName.toLowerCase()))) { questions.push(`Which client is "${title}" for?${f.suggestions.length ? ` Closest matches: ${f.suggestions.join(", ")}.` : " I could not find it in your clients."}`); continue; }
         const who = a.assignee ? refs.users.get(str(a.assignee, 20).toUpperCase()) : null;
         const due = ymd(a.dueDate) || istDate();
         const priority = PRIORITIES.includes(a.priority) ? a.priority : "Medium";
-        actions.push({ type: "create_story", client: c ? `id:${c.id}` : `new:${newName}`, title, description: str(a.description, 2000) || undefined, assignee: who?.id, dueDate: due, priority, status: STATUSES.includes(a.status) ? a.status : undefined });
-        lines.push(`Create story "${title}" for ${c ? c.name : newName}, assigned to ${who ? nameOf(who) : "you"}, due ${due}, ${priority} priority${a.status === "Done" ? ", already done" : ""}`);
+        const done = a.status === "Done";
+        actions.push({ type: "create_story", client: f.client ? `id:${f.client.id}` : `new:${newName}`, title, description: str(a.description, 2000) || undefined, assignee: who?.id, dueDate: due, priority, status: STATUSES.includes(a.status) ? a.status : undefined });
+        lines.push(`NEW STORY — "${title}" · client ${f.client ? f.client.name : newName} · for ${who ? nameOf(who) : "you"} · due ${due} · ${priority}${done ? " · already Done" : ""}`);
       } else if (a?.type === "update_story") {
-        const s = refs.stories.get(str(a.story, 20).toUpperCase()); if (!s) { problems.push("I could not find that story"); continue; }
-        const bits: string[] = [], act: any = { type: "update_story", story: s.id };
-        if (STATUSES.includes(a.status)) { act.status = a.status; bits.push(`status ${a.status}`); }
-        const pct = Number(a.progressPercent); if (a.progressPercent != null && Number.isFinite(pct)) { act.progressPercent = Math.max(0, Math.min(100, Math.round(pct))); bits.push(`progress ${act.progressPercent}%`); }
-        if (ymd(a.dueDate)) { act.dueDate = ymd(a.dueDate); bits.push(`due ${act.dueDate}`); }
-        if (PRIORITIES.includes(a.priority)) { act.priority = a.priority; bits.push(`${a.priority} priority`); }
-        if (a.assignee) { const w = refs.users.get(str(a.assignee, 20).toUpperCase()); if (w) { act.assignee = w.id; bits.push(`assigned to ${nameOf(w)}`); } }
-        if (str(a.title, 200)) { act.title = str(a.title, 200); bits.push(`renamed to "${act.title}"`); }
-        if (!bits.length) { problems.push(`nothing to change on "${s.title}"`); continue; }
-        actions.push(act); lines.push(`Story "${s.title}": ${bits.join(", ")}`);
+        const f = findStory(refs, a.story);
+        if (!f.story) { questions.push(`Which story do you mean${str(a.story, 80) ? ` by "${str(a.story, 80)}"` : ""}?${f.matches.length ? ` Possible: ${f.matches.join(" / ")}.` : ""}`); continue; }
+        const s = f.story, bits: string[] = [], act: any = { type: "update_story", story: s.id };
+        if (STATUSES.includes(a.status) && a.status !== s.status) { act.status = a.status; bits.push(`status ${s.status} → ${a.status}`); }
+        const pct = Number(a.progressPercent);
+        const wantPct = a.progressPercent != null && Number.isFinite(pct) ? Math.max(0, Math.min(100, Math.round(pct))) : a.status === "Done" ? 100 : undefined;
+        if (wantPct !== undefined && wantPct !== s.progressPercent) { act.progressPercent = wantPct; bits.push(`progress ${s.progressPercent}% → ${wantPct}%`); }
+        if (ymd(a.dueDate) && ymd(a.dueDate) !== shortDate(s.dueDate)) { act.dueDate = ymd(a.dueDate); bits.push(`due ${shortDate(s.dueDate)} → ${act.dueDate}`); }
+        if (PRIORITIES.includes(a.priority) && a.priority !== s.priority) { act.priority = a.priority; bits.push(`priority ${s.priority} → ${a.priority}`); }
+        if (a.assignee) { const w = refs.users.get(str(a.assignee, 20).toUpperCase()); if (w && w.id !== s.assignedTo) { act.assignee = w.id; bits.push(`assigned to ${nameOf(w)}`); } }
+        if (str(a.title, 200) && str(a.title, 200) !== s.title) { act.title = str(a.title, 200); bits.push(`renamed to "${act.title}"`); }
+        if (!bits.length) { problems.push(`"${s.title}" already has those values`); continue; }
+        actions.push(act); lines.push(`CHANGE STORY — "${s.title}"${s.clientId && clientName.get(s.clientId) ? ` (${clientName.get(s.clientId)})` : ""} · ${bits.join(" · ")}`);
+      } else if (a?.type === "delete_story") {
+        const f = findStory(refs, a.story);
+        if (!f.story) { questions.push(`Which story should I delete?${f.matches.length ? ` Possible: ${f.matches.join(" / ")}.` : ""}`); continue; }
+        if (!canDeleteStory(me, f.story)) { problems.push(`You cannot delete "${f.story.title}" (only the person who assigned it, or a founder, can)`); continue; }
+        actions.push({ type: "delete_story", story: f.story.id });
+        lines.push(`DELETE STORY — "${f.story.title}"${f.story.clientId && clientName.get(f.story.clientId) ? ` (${clientName.get(f.story.clientId)})` : ""} · this cannot be undone`);
       } else if (a?.type === "add_comment") {
-        const s = refs.stories.get(str(a.story, 20).toUpperCase()); const body = str(a.body, 2000);
-        if (!s || !body) { problems.push("a comment needs a story and text"); continue; }
-        actions.push({ type: "add_comment", story: s.id, body }); lines.push(`Comment on "${s.title}": "${body.slice(0, 120)}"`);
+        const f = findStory(refs, a.story); const body = str(a.body, 2000);
+        if (!f.story) { questions.push(`Which story should the comment go on?${f.matches.length ? ` Possible: ${f.matches.join(" / ")}.` : ""}`); continue; }
+        if (!body) continue;
+        actions.push({ type: "add_comment", story: f.story.id, body }); lines.push(`COMMENT — on "${f.story.title}": "${body.slice(0, 140)}"`);
       }
     } catch { /* skip a malformed proposal */ }
   }
-  return { actions, lines, problems };
+  return { actions, lines, problems, questions };
 }
 
 /** Run confirmed actions in order. Returns one line per action. Re-checks what the person may touch. */
@@ -107,6 +166,23 @@ export async function runActions(actions: Action[], me: any, deps: Deps, mates: 
           if (reassigned) await deps.notifyAssigned(row, me);
           await storage.createActivityLog({ entityType: "story", entityId: s.id, action: "updated", userId: me.id, details: `Updated story: ${row.title} (by chat)` });
           out.push(`Story "${row.title}" updated.`);
+        }
+      } else if (a.type === "update_client") {
+        const c = await storage.getClient(a.client);
+        if (!c) { out.push("Could not change a client: not found."); continue; }
+        const patch: any = {};
+        for (const k of ["stage", "name", "contactName", "contactEmail", "contactPhone", "notes"] as const) if ((a as any)[k] !== undefined) patch[k] = (a as any)[k];
+        const row = await storage.updateClient(c.id, patch);
+        if (row) { await storage.createActivityLog({ entityType: "client", entityId: c.id, action: "updated", userId: me.id, details: `Updated client: ${row.name} (by chat)` }); out.push(`Client "${row.name}" updated.`); }
+      } else if (a.type === "delete_story") {
+        const s = await storage.getStory(a.story);
+        if (!s || !canSeeStory(me, s, mates) || !canDeleteStory(me, s)) { out.push("Could not delete a story: not allowed."); continue; }
+        const cs = await storage.getCommentsByStory(s.id);
+        if (s.recurringTaskId && s.assignedTo && s.occurrenceDate && (await storage.listRecurringTasks()).some((r) => r.id === s.recurringTaskId)) await storage.addRecurringSkip(s.recurringTaskId, s.assignedTo, s.occurrenceDate, me.id);
+        if (await storage.deleteStory(s.id)) {
+          await removeStoredFiles(cs.map((c) => c.attachmentData));
+          await storage.createActivityLog({ entityType: "story", entityId: s.id, action: "deleted", userId: me.id, details: `Deleted story: ${s.title} (by chat)` });
+          out.push(`Story "${s.title}" deleted.`);
         }
       } else if (a.type === "add_comment") {
         const s = await storage.getStory(a.story);

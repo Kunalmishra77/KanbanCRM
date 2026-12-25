@@ -1,5 +1,6 @@
+import AlarmEnable from "@/components/AlarmEnable";
 import { useEffect, useRef, useState } from "react";
-import { Send, Undo2, Check, ArrowLeft } from "lucide-react";
+import { Send, Undo2, Check, CheckCheck, ArrowLeft } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ import { istDate } from "@shared/istDate";
 
 type Msg = { role: "user" | "assistant"; content: string };
 type Applied = { storyId: string; title: string; before: { status: string; progressPercent: number }; after: { status: string; progressPercent: number } };
-type Item = Msg & { applied?: Applied[]; undone?: boolean; at: string; confirm?: { id: string; lines: string[] }; settled?: boolean };
+type Item = Msg & { applied?: Applied[]; undone?: boolean; at: string; confirm?: { id: string; lines: string[] }; settled?: boolean; read?: boolean };
 
 // One tap instead of typing
 const QUICK = [
@@ -55,7 +56,6 @@ export default function DailyChat() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [home, setHome] = useState(() => localStorage.getItem("crm-home") || "");
-  const { data: checkin } = useQuery<{ at: string; atOffice: boolean | null; distanceM: number | null; status: string } | null>({ queryKey: ["/api/checkin/today"] });
   const area = useVisibleArea();
   const [typing, setTyping] = useState(false); // keyboard open: make room for the messages
   const end = useRef<HTMLDivElement>(null);
@@ -69,7 +69,7 @@ export default function DailyChat() {
     try {
       const res = await apiRequest("POST", "/api/buddy/chat", { message, history });
       const d = await res.json();
-      setItems((prev) => [...prev, { role: "assistant", content: d.reply, applied: d.applied?.length ? d.applied : undefined, confirm: d.confirm, at: clock() }]);
+      setItems((prev) => [...prev.map((x) => (x.role === "user" && x.read === false ? { ...x, read: true } : x)), { role: "assistant", content: d.reply, applied: d.applied?.length ? d.applied : undefined, confirm: d.confirm, at: clock() }]);
       if (d.applied?.length || d.salesSaved) queryClient.invalidateQueries();
     } catch (e: any) {
       setError("Could not reach Anant. Check your internet and try again.");
@@ -84,7 +84,7 @@ export default function DailyChat() {
     const m = (override ?? text).trim();
     if (!m || busy) return;
     const history = items.map(({ role, content }) => ({ role, content }));
-    setItems((prev) => [...prev.map((x) => (x.confirm ? { ...x, settled: true } : x)), { role: "user", content: m, at: clock() }]);
+    setItems((prev) => [...prev.map((x) => (x.confirm ? { ...x, settled: true } : x)), { role: "user", content: m, at: clock(), read: false }]);
     setText("");
     if (inputEl.current) inputEl.current.style.height = "auto";
     ask(m, history);
@@ -132,13 +132,8 @@ export default function DailyChat() {
         <button onClick={() => { sessionStorage.setItem("crm-landed", "1"); setLocation("/"); }} className="min-h-[44px] rounded-full bg-white/15 px-4 py-2 text-[14px] font-medium active:bg-white/30" data-testid="chat-full-app">Full app</button>
       </header>
 
-      {checkin && !typing && (
-        <div className="mx-auto mt-2 w-fit max-w-[92%] rounded-lg bg-[#FFF3C4] px-3 py-1.5 text-center text-[13px] text-black/70 shadow-sm" data-testid="chat-checkin">
-          {checkin.status !== "ok"
-            ? "Location not received. Allow location on your phone to mark attendance."
-            : `Checked in ${new Date(checkin.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" })} · ${checkin.atOffice ? "In the office, attendance marked" : `${checkin.distanceM != null && checkin.distanceM >= 1000 ? `${(checkin.distanceM / 1000).toFixed(1)} km` : `${checkin.distanceM ?? "?"} m`} from the office`}`}
-        </div>
-      )}
+      {!typing && <AlarmEnable compact />}
+
 
       {/* Messages */}
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overflow-x-hidden px-3 py-3">
@@ -147,12 +142,12 @@ export default function DailyChat() {
             <div className="max-w-[85%]">
               <div className={`relative min-w-[5.5rem] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl px-3.5 pb-5 pt-2 text-[17px] leading-snug shadow-sm ${m.role === "user" ? "rounded-tr-sm bg-[#D9FDD3] text-black dark:bg-[#005C4B] dark:text-white" : "rounded-tl-sm bg-white text-black dark:bg-[#202C33] dark:text-white"}`}>
                 {m.content}
-                <span className="absolute bottom-1 right-2.5 flex items-center gap-0.5 text-[11px] text-black/60 dark:text-white/70">{m.at}{m.role === "user" && <Check className="h-3 w-3 text-sky-500" />}</span>
+                <span className="absolute bottom-1 right-2.5 flex items-center gap-0.5 text-[11px] text-black/60 dark:text-white/70">{m.at}{m.role === "user" && (m.read !== false ? <CheckCheck className="h-4 w-4 text-sky-500" data-testid="tick-read" /> : <Check className="h-4 w-4 text-black/45" data-testid="tick-sent" />)}</span>
               </div>
               {m.confirm && (
                 <div className="mt-1.5 rounded-xl bg-white px-3 py-2.5 text-[15px] shadow-sm dark:bg-[#202C33] dark:text-white" data-testid="chat-confirm">
                   <div className="mb-1 text-[13px] font-semibold uppercase tracking-wide text-[#075E54] dark:text-emerald-300">Please confirm</div>
-                  <ul className="space-y-1">{m.confirm.lines.map((l, k) => <li key={k} className="flex gap-1.5 break-words [overflow-wrap:anywhere]"><span>•</span><span>{l}</span></li>)}</ul>
+                  <ul className="space-y-2">{m.confirm.lines.map((l, k) => <li key={k} className="break-words [overflow-wrap:anywhere]">{(() => { const [label, ...rest] = l.split(" — "); return rest.length ? <><span className="mr-1.5 inline-block rounded bg-[#D9FDD3] px-1.5 py-0.5 text-[12px] font-bold tracking-wide text-[#075E54] dark:bg-[#005C4B] dark:text-white">{label}</span><span>{rest.join(" — ")}</span></> : l; })()}</li>)}</ul>
                   {m.settled ? <div className="mt-1.5 text-[13px] text-black/60 dark:text-white/60">Answered.</div> : (
                     <div className="mt-2 flex gap-2">
                       <button onPointerDown={(e) => e.preventDefault()} onClick={() => decide(i, true)} disabled={busy} className="min-h-[44px] flex-1 rounded-full bg-[#00A884] px-4 text-[16px] font-semibold text-white active:opacity-80 disabled:opacity-60" data-testid="chat-confirm-yes">Yes, do it</button>

@@ -2,16 +2,16 @@ import { KanbanBoard } from "@/components/KanbanBoard";
 import { isAssignedTo, assigneeName, assignedByLabel } from "@/lib/assignee";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Filter, Loader2, X, Search, List, LayoutGrid, Clock, AlertTriangle, CheckCircle2, User, Receipt, Repeat } from "lucide-react";
+import { Plus, Filter, Loader2, X, Search, List, LayoutGrid, Clock, AlertTriangle, CheckCircle2, User, Receipt, Repeat, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { StoryModal } from "@/components/StoryModal";
 import { RepeatingTaskList } from "@/pages/RecurringTasks";
 import { CreateStoryModal } from "@/components/CreateStoryModal";
-import { useStories, useUpdateStory, useClients, useUsers } from "@/lib/queries";
+import { useStories, useUpdateStory, useBulkDeleteStories, useClients, useUsers } from "@/lib/queries";
 import { storiesAPI } from "@/lib/api";
 import { useSearch, useLocation } from "wouter";
 import { inBoard, isWaiting, boardOf, BOARDS, type Board } from "@/lib/boards";
-import { isAssignedByOther } from "@shared/roles";
+import { isAssignedByOther, canDeleteStory } from "@shared/roles";
 import { WaitingForYou } from "@/components/WaitingForYou";
 import { useIsFounder, useAuth } from "@/lib/auth";
 import { perms } from "@shared/roles";
@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { format, differenceInHours, startOfDay, addDays, endOfWeek } from "date-fns";
 import { getStoryBottleneck } from "@/lib/bottleneck";
 import type { Client, Story } from "@shared/schema";
@@ -132,6 +133,9 @@ export default function GlobalKanban() {
   const { data: clients = [] } = useClients() as { data: Client[] };
   const { data: users = [] } = useUsers();
   const { mutate: updateStory } = useUpdateStory();
+  const { mutate: bulkDeleteStories, isPending: isBulkDeleting } = useBulkDeleteStories();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const { toast } = useToast();
   const isFounder = useIsFounder();
   const { user: me } = useAuth();
@@ -169,6 +173,15 @@ export default function GlobalKanban() {
   const [viewMode, setViewMode] = useState<'list' | 'board' | 'repeating'>(() =>
     new URLSearchParams(window.location.search).get('view') === 'repeating' ? 'repeating' : 'list');
   const [activeStatusTab, setActiveStatusTab] = useState<KanbanStatus>('In Progress');
+  useEffect(() => { setSelectedIds(new Set()); }, [board, activeStatusTab]);
+  const toggleSelectStory = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
   const pickedInitialTab = useRef(false);
   const statusFromUrl = useRef(false);
 
@@ -748,12 +761,66 @@ export default function GlobalKanban() {
 
           {BOARD_COLUMNS.map(col => {
             const statusStories = filteredStories.filter(s => s.status === col);
+            const deletableStories = statusStories.filter((s) => canDeleteStory(me as any, s));
+            const allSelected = deletableStories.length > 0 && deletableStories.every((s) => selectedIds.has(s.id));
+            const selectedInTab = deletableStories.filter((s) => selectedIds.has(s.id));
+            const toggleSelectAll = () => {
+              setSelectedIds((prev) => {
+                const next = new Set(prev);
+                if (allSelected) {
+                  deletableStories.forEach((s) => next.delete(s.id));
+                } else {
+                  deletableStories.forEach((s) => next.add(s.id));
+                }
+                return next;
+              });
+            };
             return (
               <TabsContent key={col} value={col} className="space-y-3 focus-visible:outline-none">
                 {col === 'Done' && (hiddenOldRoutines > 0 || showOldRoutines) && (
                   <button type="button" onClick={() => setShowOldRoutines(!showOldRoutines)} className="text-xs text-primary underline min-h-[32px]" data-testid="toggle-old-routines">
                     {showOldRoutines ? "Hide earlier days' routine copies" : `Show ${hiddenOldRoutines} earlier routine cop${hiddenOldRoutines === 1 ? 'y' : 'ies'} (previous days)`}
                   </button>
+                )}
+                {deletableStories.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2" data-testid={`select-bar-${col}`}>
+                    <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+                      <Checkbox
+                        checked={allSelected}
+                        onCheckedChange={toggleSelectAll}
+                        aria-label={`Select all deletable stories in ${col}`}
+                        data-testid={`select-all-${col}`}
+                      />
+                      <span>
+                        {allSelected ? `All ${deletableStories.length} selected` : `Select multiple (${deletableStories.length} deletable)`}
+                      </span>
+                    </label>
+                    {selectedIds.size > 0 && (
+                      <div className="flex items-center gap-2" data-testid="bulk-delete-bar">
+                        <span className="text-xs font-semibold text-primary">{selectedIds.size} selected{selectedInTab.length !== selectedIds.size ? ` (${selectedInTab.length} here)` : ""}</span>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="h-8 text-xs gap-1.5"
+                          disabled={isBulkDeleting}
+                          onClick={() => setConfirmBulkDelete(true)}
+                          data-testid="bulk-delete-button"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete {selectedIds.size}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 text-xs"
+                          onClick={() => setSelectedIds(new Set())}
+                          data-testid="bulk-delete-clear"
+                        >
+                          Clear
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 )}
                 {statusStories.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 border border-dashed rounded-xl bg-muted/5">
@@ -782,14 +849,30 @@ export default function GlobalKanban() {
                     );
 
                     const clientName = clientMap.get(partyId(story)) || "Unknown Client";
+                    const canDel = canDeleteStory(me as any, story);
+                    const isPicked = selectedIds.has(story.id);
 
                     return (
                       <Card 
                         key={story.id} 
-                        className={`overflow-hidden transition-all duration-200 hover:shadow-md border border-border/80 ${deadlineStyle.cardClass}`}
+                        className={cn(
+                          `overflow-hidden transition-all duration-200 hover:shadow-md border border-border/80 ${deadlineStyle.cardClass}`,
+                          isPicked && "ring-2 ring-primary/60 border-primary/50"
+                        )}
                         style={{ borderLeftColor: deadlineStyle.borderColor, borderLeftWidth: deadlineStyle.borderColor ? '4px' : undefined }}
                       >
                         <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                          {/* Multi-select Checkbox */}
+                          <div className="flex items-start lg:items-center pt-0.5 lg:pt-0 shrink-0" onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={isPicked}
+                              disabled={!canDel}
+                              onCheckedChange={() => canDel && toggleSelectStory(story.id)}
+                              aria-label={canDel ? `Select ${story.title}` : `Cannot delete ${story.title}`}
+                              title={canDel ? "Select to bulk delete" : "Only the assigner or a founder can delete this story"}
+                              data-testid={`select-story-${story.id}`}
+                            />
+                          </div>
                           
                           {/* Task Info & Title */}
                           <div className="flex-1 min-w-0 space-y-2">
@@ -993,6 +1076,37 @@ export default function GlobalKanban() {
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
       />
+
+      <AlertDialog open={confirmBulkDelete} onOpenChange={setConfirmBulkDelete}>
+        <AlertDialogContent className="macos-panel">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {selectedIds.size} selected stor{selectedIds.size === 1 ? 'y' : 'ies'}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove the selected stories and their comments. Repeating task copies removed here will be skipped for their day. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isBulkDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isBulkDeleting}
+              onClick={() => {
+                const ids = Array.from(selectedIds);
+                bulkDeleteStories(ids, {
+                  onSuccess: () => {
+                    setSelectedIds(new Set());
+                    setConfirmBulkDelete(false);
+                  },
+                });
+              }}
+              data-testid="confirm-bulk-delete"
+            >
+              {isBulkDeleting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Delete {selectedIds.size}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

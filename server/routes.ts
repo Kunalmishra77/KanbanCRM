@@ -10,15 +10,16 @@ import { computeOverview, nameOf } from "./lib/overview.js";
 import { isPeriod, periodRange, istDate, addDays, endOfDayIfDateOnly, type Period } from "../shared/istDate.js";
 import { isTeam } from "../shared/teams.js";
 import { salesReportInputSchema, guessProduct, mergeTeam, productLabel, deskDayNumbers } from "../shared/sales.js";
-import { splitCounts, phoneKey, deskActivityInputSchema, deskLeadInputSchema, followUpProblem, stageProblem, isDemoHost, isClosed, type ParsedLead } from "../shared/leadDesk.js";
+import { splitCounts, phoneKey, deskActivityInputSchema, deskLeadInputSchema, followUpProblem, stageProblem, isDemoHost, isClosed, hasPriorContact, type ParsedLead } from "../shared/leadDesk.js";
+import { computeProgress, STATUS_PROGRESS } from "../shared/progress.js";
 import { isWorkPattern } from "../shared/schedule.js";
-import { atOffice as checkAtOffice, OFFICE } from "../shared/office.js";
 import { attendanceStatus, type AttRow, type AttMark, type AttStatus } from "../shared/attendance.js";
 import { recurringTaskInputSchema, employeeRequestInputSchema } from "../shared/schema.js";
 import { generateRecurringStories, generateNextOccurrences } from "./lib/recurring.js";
 import { eventsHandler, broadcastOnWrite } from "./lib/live.js";
 import { readCache, clearReadCache } from "./lib/readCache.js";
 import { registerBuddyRoutes } from "./lib/buddy.js";
+import { registerAlarmRoutes, startAlarmScheduler } from "./lib/alarm.js";
 import { calendarConfigured, upsertDemoEvent, deleteDemoEvent } from "./lib/googleCalendar.js";
 import { notifyRequestRaised, notifyRequestDecided, clearWithdrawn, personName as fullNameOf } from "./lib/notify.js";
 import { analyzeProposal, generateStatusEmail } from "./ai.js";
@@ -193,17 +194,28 @@ export async function registerRoutes(
   // Clients (all protected with authentication)
   app.get("/api/clients", isAuthenticated, async (req: any, res) => {
     try {
-      const clientsList = await storage.getClientsShared();
-      const userIsCoFounder = perms.viewFinance(req.user);
-      if (!userIsCoFounder) {
-        const sanitized = clientsList.map(c => ({
-          ...c,
-          expectedRevenue: "0",
-          revenueTotal: "0"
-        }));
-        return res.json(sanitized);
+      const [clientsList, allStories] = await Promise.all([
+        storage.getClientsShared(),
+        storage.getBoardStoriesShared(),
+      ]);
+      const byClient = new Map<string, typeof allStories>();
+      for (const s of allStories) {
+        if (!s.clientId) continue;
+        const arr = byClient.get(s.clientId);
+        if (arr) arr.push(s);
+        else byClient.set(s.clientId, [s]);
       }
-      res.json(clientsList);
+      const userIsCoFounder = perms.viewFinance(req.user);
+      const enriched = clientsList.map((c) => {
+        const progress = computeProgress(byClient.get(c.id) ?? []);
+        return {
+          ...c,
+          averageProgress: String(progress.percent),
+          progressBreakdown: progress,
+          ...(userIsCoFounder ? {} : { expectedRevenue: "0", revenueTotal: "0" }),
+        };
+      });
+      res.json(enriched);
     } catch (error) {
       console.error('Get clients error:', error);
       res.status(500).json({ error: "Failed to fetch clients" });
@@ -212,19 +224,21 @@ export async function registerRoutes(
 
   app.get("/api/clients/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const client = await storage.getClient(req.params.id);
+      const [client, clientStories] = await Promise.all([
+        storage.getClient(req.params.id),
+        storage.getStoriesByClient(req.params.id),
+      ]);
       if (!client) {
         return res.status(404).json({ error: "Client not found" });
       }
+      const progress = computeProgress(clientStories);
       const userIsCoFounder = perms.viewFinance(req.user);
-      if (!userIsCoFounder) {
-        return res.json({
-          ...client,
-          expectedRevenue: "0",
-          revenueTotal: "0"
-        });
-      }
-      res.json(client);
+      res.json({
+        ...client,
+        averageProgress: String(progress.percent),
+        progressBreakdown: progress,
+        ...(userIsCoFounder ? {} : { expectedRevenue: "0", revenueTotal: "0" }),
+      });
     } catch (error) {
       console.error('Get client error:', error);
       res.status(500).json({ error: "Failed to fetch client" });
@@ -441,6 +455,8 @@ export async function registerRoutes(
   };
 
   registerBuddyRoutes(app, isAuthenticated, { notifyAssigned });
+  registerAlarmRoutes(app, isAuthenticated);
+  startAlarmScheduler();
 
   // A plain calendar date ("2026-11-19") means that day in India
   const asIndiaDate = (v: any) => new Date(typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00+05:30` : v);
@@ -544,6 +560,9 @@ export async function registerRoutes(
       }
       const story = await storage.createStory(data);
       await notifyAssigned(story, req.user);
+      if (story.clientId) {
+        syncClientProgress(story.clientId).catch((e) => console.error('Sync client progress failed:', e));
+      }
 
       if (req.user?.id) {
         await storage.createActivityLog({
@@ -598,8 +617,14 @@ export async function registerRoutes(
           else if (p < 100 && current.status === 'Done') body.status = p > 0 ? 'In Progress' : 'To Do';
         }
       }
-      // Marking a story Done fills the bar
-      if (body.status === 'Done' && body.progressPercent === undefined) body.progressPercent = 100;
+      // Marking a story Done fills the bar; reopening from Done resets it to the new status baseline
+      if (body.status === 'Done' && body.progressPercent === undefined) {
+        body.progressPercent = 100;
+      } else if (body.status !== undefined && body.status !== 'Done' && body.progressPercent === undefined && before?.status === 'Done') {
+        body.progressPercent = STATUS_PROGRESS[body.status] ?? 0;
+      } else if (body.status === 'To Do' && body.progressPercent === undefined && before?.progressPercent === 100) {
+        body.progressPercent = 0;
+      }
       const data = updateStorySchema.parse(body);
       const story = await storage.updateStory(req.params.id, data);
 
@@ -607,6 +632,9 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Story not found" });
       }
       if (reassigned) await notifyAssigned(story, req.user);
+      if (story.clientId) {
+        syncClientProgress(story.clientId).catch((e) => console.error('Sync client progress failed:', e));
+      }
 
 
       res.json(story);
@@ -778,6 +806,12 @@ export async function registerRoutes(
       if (!lead) return res.status(404).json({ error: "Lead not found" });
       if (lead.deletedAt) return res.status(409).json({ error: "This lead is in the Bin. Restore it first." });
       const status = input.status ?? (lead.status === 'New' ? 'Trying to Connect' : lead.status);
+      if (status === 'Trying to Connect') {
+        const activities = await storage.getDeskActivities(lead.id);
+        if (hasPriorContact(lead, activities)) {
+          return res.status(400).json({ error: "This lead was already contacted earlier, so it cannot be moved back to Trying to Connect. Keep its current stage or choose Callback." });
+        }
+      }
       const problem = stageProblem(status, { demoAt: input.demoAt, demoById: input.demoById, nextStep: input.nextStep }) || followUpProblem(status, input.nextFollowUpAt);
       if (problem) return res.status(400).json({ error: problem });
       const closed = isClosed(status);
@@ -1206,6 +1240,69 @@ export async function registerRoutes(
     }
   });
 
+  const syncClientProgress = async (clientId: string | null | undefined) => {
+    if (!clientId) return;
+    const clientStories = await storage.getStoriesByClient(clientId);
+    const { percent } = computeProgress(clientStories);
+    await storage.updateClient(clientId, { averageProgress: String(percent) });
+  };
+
+  app.post("/api/stories/bulk-delete", isAuthenticated, async (req: any, res) => {
+    try {
+      const rawIds: unknown[] = Array.isArray(req.body?.ids) ? req.body.ids : [];
+      const ids: string[] = Array.from(new Set<string>(rawIds.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))).slice(0, 200);
+      if (ids.length === 0) {
+        return res.status(400).json({ error: "Select at least one story to delete." });
+      }
+      const recurringTasks = await storage.listRecurringTasks();
+      const activeRecurringIds = new Set(recurringTasks.map((r) => r.id));
+      const deleted: string[] = [];
+      const skipped: { id: string; title: string; reason: string }[] = [];
+      const affectedClients = new Set<string>();
+
+      for (const id of ids) {
+        const existing = await storage.getStory(id);
+        if (!existing) {
+          skipped.push({ id, title: "Unknown story", reason: "Not found" });
+          continue;
+        }
+        if (!canDeleteStory(req.user, existing)) {
+          skipped.push({
+            id,
+            title: existing.title,
+            reason: isAssignedByOther(existing)
+              ? "Assigned by someone else"
+              : "Not allowed",
+          });
+          continue;
+        }
+        const storyComments = await storage.getCommentsByStory(id);
+        if (existing.recurringTaskId && existing.assignedTo && existing.occurrenceDate && activeRecurringIds.has(existing.recurringTaskId)) {
+          await storage.addRecurringSkip(existing.recurringTaskId, existing.assignedTo, existing.occurrenceDate, req.user.id);
+        }
+        const success = await storage.deleteStory(id);
+        if (success) {
+          deleted.push(id);
+          if (existing.clientId) affectedClients.add(existing.clientId);
+          await removeStoredFiles(storyComments.map((c) => c.attachmentData));
+          storage.createActivityLog({
+            entityType: 'story',
+            entityId: id,
+            action: 'deleted',
+            userId: req.user.id,
+            details: `Deleted story: ${existing.title}`,
+          }).catch((e) => console.error('Activity log (bulk delete) failed:', e));
+        }
+      }
+
+      await Promise.all(Array.from(affectedClients).map((cid) => syncClientProgress(cid)));
+      res.json({ deleted, skipped });
+    } catch (error) {
+      console.error('Bulk delete stories error:', error);
+      res.status(500).json({ error: "Failed to delete selected stories" });
+    }
+  });
+
   app.delete("/api/stories/:id", isAuthenticated, storyAccess, async (req: any, res) => {
     try {
       const existing = await storage.getStory(req.params.id);
@@ -1222,6 +1319,9 @@ export async function registerRoutes(
       const success = await storage.deleteStory(req.params.id);
       if (!success) {
         return res.status(404).json({ error: "Story not found" });
+      }
+      if (existing.clientId) {
+        syncClientProgress(existing.clientId).catch((e) => console.error('Sync client progress failed:', e));
       }
       await removeStoredFiles(storyComments.map((c) => c.attachmentData));
       await storage.createActivityLog({
@@ -2712,55 +2812,24 @@ export async function registerRoutes(
       if (!ymdOk(req.query.from) || !ymdOk(req.query.to) || req.query.from > req.query.to || Date.parse(req.query.to) - Date.parse(req.query.from) > 100 * 86400000) return res.status(400).json({ error: "Pick a valid date range (up to 100 days)." });
       const { seen, canMark } = await attendancePeople(req.user);
       const byId = new Map(seen.map((u) => [u.id, u]));
-      const [{ days, marks }, checks] = await Promise.all([storage.getAttendanceDays(req.query.from, req.query.to, seen.map((u) => u.id)), storage.getCheckins(req.query.from, req.query.to)]);
-      const checkOf = new Map(checks.map((c) => [`${c.userId}|${c.checkinDate}`, c]));
-      const ci = (id: string, d: string) => { const c = checkOf.get(`${id}|${d}`); return c ? { at: new Date(c.at).toISOString(), atOffice: c.atOffice, distanceM: c.distanceM, status: c.locationStatus } : undefined; };
+      const { days, marks } = await storage.getAttendanceDays(req.query.from, req.query.to, seen.map((u) => u.id));
       const markOf = new Map(marks.map((m) => [`${m.userId}|${m.markDate}`, m]));
       const today = istDate();
       const rows = new Map<string, AttRow>();
       for (const d of days) {
         const u = byId.get(d.userId); if (!u) continue;
         const m = markOf.get(`${d.userId}|${d.date}`);
-        rows.set(`${d.userId}|${d.date}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: d.date, stories: d.stories, updated: d.updated, mark: (m?.mark as AttMark) ?? null, markedByName: m?.markedByName ?? null, checkIn: ci(u.id, d.date),
+        rows.set(`${d.userId}|${d.date}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: d.date, stories: d.stories, updated: d.updated, mark: (m?.mark as AttMark) ?? null, markedByName: m?.markedByName ?? null,
           status: attendanceStatus({ date: d.date, today, updated: d.updated, mark: (m?.mark as AttMark) ?? null }) });
       }
       // a hand mark on a day without daily stories still counts
       for (const m of marks) {
         const u = byId.get(m.userId); if (!u || rows.has(`${m.userId}|${m.markDate}`)) continue;
-        rows.set(`${m.userId}|${m.markDate}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: m.markDate, stories: 0, updated: 0, mark: m.mark as AttMark, markedByName: m.markedByName, checkIn: ci(u.id, m.markDate), status: m.mark as AttMark as AttStatus });
-      }
-      // someone who opened the app that day but has no daily story and no mark still shows (with where they were)
-      for (const c of checks) {
-        const u = byId.get(c.userId); if (!u || rows.has(`${c.userId}|${c.checkinDate}`)) continue;
-        rows.set(`${c.userId}|${c.checkinDate}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: c.checkinDate, stories: 0, updated: 0, mark: null, markedByName: null, checkIn: ci(u.id, c.checkinDate),
-          status: attendanceStatus({ date: c.checkinDate, today, updated: 0, mark: null }) });
+        rows.set(`${m.userId}|${m.markDate}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: m.markDate, stories: 0, updated: 0, mark: m.mark as AttMark, markedByName: m.markedByName, status: m.mark as AttMark as AttStatus });
       }
       res.json({ today, rows: Array.from(rows.values()), canMarkIds: seen.filter((u) => canMark(u)).map((u) => u.id) });
     } catch (e) { console.error('Attendance error:', e); res.status(500).json({ error: "Failed to load attendance" }); }
   });
-  // First open of the app each day: the phone sends its GPS position (or says it was refused). At the office -> the day is marked present.
-  app.post("/api/checkin", isAuthenticated, async (req: any, res) => {
-    try {
-      const date = istDate();
-      const lat = Number(req.body?.lat), lng = Number(req.body?.lng), acc = Math.round(Number(req.body?.accuracy) || 0);
-      const hasFix = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && req.body?.lat != null;
-      const status = hasFix ? 'ok' : req.body?.denied ? 'denied' : 'unavailable';
-      const where = hasFix ? checkAtOffice(lat, lng, acc) : null;
-      const row = await storage.saveCheckin({ userId: req.user.id, checkinDate: date, at: new Date(), lat: hasFix ? lat : null, lng: hasFix ? lng : null, accuracyM: hasFix ? acc : null, distanceM: where ? where.distance : null, atOffice: where ? where.inside : null, locationStatus: status });
-      if (row.atOffice) {
-        const t = new Date(row.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
-        await storage.markPresentIfNone(req.user.id, date, `Office check-in ${t}`);
-      }
-      res.json({ at: row.at, atOffice: row.atOffice, distanceM: row.distanceM, status: row.locationStatus });
-    } catch (e) { console.error('Check-in error:', e); res.status(500).json({ error: "Could not save the check-in" }); }
-  });
-  app.get("/api/checkin/today", isAuthenticated, async (req: any, res) => {
-    try {
-      const c = await storage.getCheckin(req.user.id, istDate());
-      res.json(c ? { at: c.at, atOffice: c.atOffice, distanceM: c.distanceM, status: c.locationStatus } : null);
-    } catch (e) { console.error('Check-in read error:', e); res.status(500).json({ error: "Could not read the check-in" }); }
-  });
-
   app.put("/api/attendance/mark", isAuthenticated, async (req: any, res) => {
     try {
       const { userId, date, mark } = req.body ?? {};

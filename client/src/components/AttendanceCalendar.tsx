@@ -110,7 +110,6 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
                             {r.mark && (r.markedByName?.startsWith("Office check-in")
                               ? <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] text-emerald-700" data-testid={`att-auto-${r.userId}`}>{r.markedByName}</span>
                               : <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]" data-testid={`att-manual-${r.userId}`}>marked {r.mark} by hand{r.markedByName ? ` · ${r.markedByName}` : ""}</span>)}
-                            {r.checkIn && !r.checkIn.atOffice && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-700" data-testid={`att-away-${r.userId}`}>{r.checkIn.status === "ok" ? `opened the app ${r.checkIn.distanceM != null ? (r.checkIn.distanceM >= 1000 ? `${(r.checkIn.distanceM / 1000).toFixed(1)} km` : `${r.checkIn.distanceM} m`) : ""} away from the office` : "location not shared"}</span>}
                             {canMark.has(r.userId) && (
                               <span className="ml-auto flex gap-1">
                                 {r.mark ? (

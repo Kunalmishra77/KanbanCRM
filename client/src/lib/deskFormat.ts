@@ -76,6 +76,7 @@ export const TONE: Record<FollowUpState["tone"], string> = {
 };
 export const STATUS_TONE: Record<string, string> = {
   New: "bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300", "Trying to Connect": "bg-slate-200 dark:bg-slate-500/25 text-slate-700 dark:text-slate-200",
+  Callback: "bg-cyan-100 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300",
   Interested: "bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300", "Demo Booked": "bg-orange-100 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300",
   "Demo Done": "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300", Won: "bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300",
   "Not Interested": "bg-muted text-foreground/70",

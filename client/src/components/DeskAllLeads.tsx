@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, Search, Trash2, UserPlus, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search, Trash2, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,8 @@ import { addDays, istDate } from "@shared/istDate";
 import { DESK_STATUSES, DESK_TEMPS, isClosed, queueRank, RANK, splitCounts } from "@shared/leadDesk";
 
 const KEY = "desk-all-filters", SCROLL = "desk-all-scroll";
-type Saved = { q: string; status: string; temp: string; owner: string; source: string; when: string; from: string; to: string };
+type SortKey = "" | "touches_asc" | "touches_desc" | "owner_asc" | "owner_desc" | "last_touch_desc" | "last_touch_asc" | "assigned_desc" | "assigned_asc" | "name_asc" | "name_desc";
+type Saved = { q: string; status: string; temp: string; owner: string; source: string; when: string; from: string; to: string; sort: SortKey };
 const readSaved = (): Partial<Saved> => { try { return JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const dayOf = (l: DeskLead) => (l.assignedAt ? istDate(new Date(l.assignedAt)) : null);
 
@@ -38,8 +39,9 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
   const [when, setWhen] = useState(saved.when ?? "");
   const [from, setFrom] = useState(saved.from ?? "");
   const [to, setTo] = useState(saved.to ?? "");
+  const [sort, setSort] = useState<SortKey>(saved.sort ?? "");
   const [perDay, setPerDay] = useState(false);
-  useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify({ q, status, temp, owner, source, when, from, to })); } catch { /* private mode */ } }, [q, status, temp, owner, source, when, from, to]);
+  useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify({ q, status, temp, owner, source, when, from, to, sort })); } catch { /* private mode */ } }, [q, status, temp, owner, source, when, from, to, sort]);
   useEffect(() => { const y = Number(sessionStorage.getItem(SCROLL) || 0); if (y) requestAnimationFrame(() => { (document.scrollingElement || document.documentElement).scrollTop = y; document.querySelectorAll("main").forEach((m) => { (m as HTMLElement).scrollTop = y; }); }); }, []);
   const open = (id: string) => { try { sessionStorage.setItem(SCROLL, String(Math.max((document.scrollingElement || document.documentElement).scrollTop, ...Array.from(document.querySelectorAll("main")).map((m) => (m as HTMLElement).scrollTop)))); } catch { /* ignore */ } onOpen(id); };
   const now = serverNow();
@@ -65,7 +67,32 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
       return true;
     });
   }, [leads, q, status, temp, owner, source, when, now]);
-  const rows = useMemo(() => base.filter((l) => { if (!from && !to) return true; const d = dayOf(l); return !!d && (!from || d >= from) && (!to || d <= to); }), [base, from, to]);
+  const rows = useMemo(() => {
+    const filtered = base.filter((l) => { if (!from && !to) return true; const d = dayOf(l); return !!d && (!from || d >= from) && (!to || d <= to); });
+    if (!sort) return filtered;
+    const ms = (v: string | null | undefined) => (v ? new Date(v).getTime() : 0);
+    const own = (l: DeskLead) => (l.ownerName || "Unassigned").toLowerCase();
+    return [...filtered].sort((a, b) => {
+      switch (sort) {
+        case "touches_asc": return (a.frequency ?? 0) - (b.frequency ?? 0) || a.name.localeCompare(b.name);
+        case "touches_desc": return (b.frequency ?? 0) - (a.frequency ?? 0) || a.name.localeCompare(b.name);
+        case "owner_asc": return own(a).localeCompare(own(b)) || a.name.localeCompare(b.name);
+        case "owner_desc": return own(b).localeCompare(own(a)) || a.name.localeCompare(b.name);
+        case "last_touch_asc": return (ms(a.lastTouchAt) || Infinity) - (ms(b.lastTouchAt) || Infinity) || a.name.localeCompare(b.name);
+        case "last_touch_desc": return ms(b.lastTouchAt) - ms(a.lastTouchAt) || a.name.localeCompare(b.name);
+        case "assigned_asc": return (ms(a.assignedAt) || Infinity) - (ms(b.assignedAt) || Infinity) || a.name.localeCompare(b.name);
+        case "assigned_desc": return ms(b.assignedAt) - ms(a.assignedAt) || a.name.localeCompare(b.name);
+        case "name_asc": return a.name.localeCompare(b.name);
+        case "name_desc": return b.name.localeCompare(a.name);
+        default: return 0;
+      }
+    });
+  }, [base, from, to, sort]);
+  const toggleSort = (asc: SortKey, desc: SortKey, defaultFirst: "asc" | "desc" = "desc") => {
+    setSort((cur) => (cur === (defaultFirst === "desc" ? desc : asc) ? (defaultFirst === "desc" ? asc : desc) : cur === (defaultFirst === "desc" ? asc : desc) ? "" : (defaultFirst === "desc" ? desc : asc)));
+  };
+  const sortIcon = (asc: SortKey, desc: SortKey) =>
+    sort === asc ? <ArrowUp className="h-3.5 w-3.5 text-primary" /> : sort === desc ? <ArrowDown className="h-3.5 w-3.5 text-primary" /> : <ArrowUpDown className="h-3.5 w-3.5 opacity-50" />;
   // How many leads were given out on each day (other filters applied): the last 14 days, or the picked range
   const days = useMemo(() => {
     const count = new Map<string, number>();
@@ -76,8 +103,8 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
     return out;
   }, [base, from, today]);
   const setRange = (a: string, b: string) => { setFrom(a); setTo(b); };
-  const clearAll = () => { setQ(""); setStatus(""); setTemp(""); setOwner(""); setSource(""); setWhen(""); setFrom(""); setTo(""); };
-  const anyFilter = !!(q || status || temp || owner || source || when || from || to);
+  const clearAll = () => { setQ(""); setStatus(""); setTemp(""); setOwner(""); setSource(""); setWhen(""); setFrom(""); setTo(""); setSort(""); };
+  const anyFilter = !!(q || status || temp || owner || source || when || from || to || sort);
 
   const shown = rows.slice(0, 500);
   const allOn = shown.length > 0 && shown.every((l) => selected.has(l.id));
@@ -122,6 +149,19 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
         <select className={sel} value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Owner" data-testid="f-owner"><option value="">Everyone</option>{owners.map((s) => <option key={s}>{s}</option>)}</select>
         <select className={sel} value={source} onChange={(e) => setSource(e.target.value)} aria-label="Source" data-testid="f-source"><option value="">Any source</option>{sources.map((s) => <option key={s}>{s}</option>)}</select>
         <select className={sel} value={when} onChange={(e) => setWhen(e.target.value)} aria-label="Follow-up" data-testid="f-when"><option value="">Any follow-up</option><option value="open">Open only</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="never">Never contacted</option><option value="notlifting">Not lifting</option><option value="nodemo">Demo time missing</option></select>
+        <select className={cn(sel, sort && "border-primary text-primary font-medium")} value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort leads" data-testid="f-sort">
+          <option value="">Sort: Default</option>
+          <option value="touches_asc">Touches: Low → High</option>
+          <option value="touches_desc">Touches: High → Low</option>
+          <option value="owner_asc">Owner: A → Z</option>
+          <option value="owner_desc">Owner: Z → A</option>
+          <option value="last_touch_desc">Last touch: Newest</option>
+          <option value="last_touch_asc">Last touch: Oldest</option>
+          <option value="assigned_desc">Assigned: Newest</option>
+          <option value="assigned_asc">Assigned: Oldest</option>
+          <option value="name_asc">Name: A → Z</option>
+          <option value="name_desc">Name: Z → A</option>
+        </select>
         <Button variant="outline" className="h-10 gap-2" onClick={download} data-testid="download"><Download className="h-4 w-4" /><span className="hidden sm:inline">Download</span></Button>
       </div>
       <div className="flex flex-wrap items-center gap-1.5" data-testid="assigned-filter">
@@ -191,7 +231,13 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
         <table className="w-full text-sm" data-testid="all-table">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground"><tr>
             {(canAssign || canDelete) && <th className="px-3 py-2 w-8"><input type="checkbox" className="h-5 w-5 accent-[hsl(var(--primary))] cursor-pointer" checked={allOn} onChange={() => setSelected(allOn ? new Set() : new Set(shown.map((l) => l.id)))} aria-label="Select all shown" data-testid="pick-all" /></th>}
-            <th className="text-left px-3 py-2">Lead</th><th className="text-left px-3 py-2">Status</th><th className="text-left px-3 py-2">Owner</th><th className="text-left px-3 py-2">Assigned</th><th className="text-right px-3 py-2">Touches</th><th className="text-left px-3 py-2">Last touch</th><th className="text-left px-3 py-2">Next follow-up</th></tr></thead>
+            <th className="text-left px-3 py-2"><button type="button" onClick={() => toggleSort("name_asc", "name_desc", "asc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-name">Lead {sortIcon("name_asc", "name_desc")}</button></th>
+            <th className="text-left px-3 py-2">Status</th>
+            <th className="text-left px-3 py-2"><button type="button" onClick={() => toggleSort("owner_asc", "owner_desc", "asc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-owner">Owner {sortIcon("owner_asc", "owner_desc")}</button></th>
+            <th className="text-left px-3 py-2"><button type="button" onClick={() => toggleSort("assigned_asc", "assigned_desc", "desc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-assigned">Assigned {sortIcon("assigned_asc", "assigned_desc")}</button></th>
+            <th className="text-right px-3 py-2"><button type="button" onClick={() => toggleSort("touches_asc", "touches_desc", "desc")} className="inline-flex items-center justify-end gap-1 uppercase hover:text-foreground transition-colors ml-auto" data-testid="sort-col-touches">Touches {sortIcon("touches_asc", "touches_desc")}</button></th>
+            <th className="text-left px-3 py-2"><button type="button" onClick={() => toggleSort("last_touch_asc", "last_touch_desc", "desc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-last-touch">Last touch {sortIcon("last_touch_asc", "last_touch_desc")}</button></th>
+            <th className="text-left px-3 py-2">Next follow-up</th></tr></thead>
           <tbody>
             {rows.slice(0, 500).map((l) => { const fu = followUpState(l, now); return (
               <tr key={l.id} onClick={() => open(l.id)} className="border-t cursor-pointer hover:bg-muted/40" data-testid={`all-row-${l.id}`}>

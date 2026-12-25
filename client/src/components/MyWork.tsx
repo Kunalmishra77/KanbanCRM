@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertTriangle, CalendarClock, CheckCircle2, Flame, Sun, Snowflake, Inbox, Send, KanbanSquare, Eye, UserCheck } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Flame, Sun, Snowflake, Inbox, Send, KanbanSquare, Eye, UserCheck, TrendingUp, Trophy } from "lucide-react";
+import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { computeProgress } from "@shared/progress";
 import { inBoard, isWaiting } from "@/lib/boards";
 import { MentionInbox } from "@/components/MentionInbox";
 import { useAuth } from "@/lib/auth";
@@ -53,6 +55,8 @@ function PeriodWork({ stories, user }: { stories: Story[]; user: any }) {
     { key: "finished", label: "Finished in this period", value: c.finished, to: `/global-kanban?mine=1&scope=completed&${q}`, tone: c.finished ? "text-green-600 dark:text-green-300" : "text-muted-foreground" },
     { key: "notfinished", label: c.late ? `Not finished · ${c.late} late` : "Not finished", value: c.notFinished, to: `/global-kanban?mine=1&scope=planned&${q}`, tone: c.late ? "text-red-600 dark:text-red-300" : c.notFinished ? "text-amber-600 dark:text-amber-300" : "text-muted-foreground" },
   ];
+  const periodPct = c.planned > 0 ? Math.min(100, Math.round((c.finished / c.planned) * 100)) : c.finished > 0 ? 100 : 0;
+  const cheer = periodPct >= 100 && c.planned > 0 ? "Target smashed!" : periodPct >= 80 ? "Awesome pace, almost there!" : periodPct >= 50 ? "Great momentum, keep going!" : c.planned > 0 ? "You've got this — one story at a time." : "No stories due in this period.";
   const chip = (on: boolean) => cn("h-8 rounded-md border px-2.5 text-xs font-medium", on ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border");
   return (
     <Card className="macos-card border-none" data-testid="period-work">
@@ -66,14 +70,40 @@ function PeriodWork({ stories, user }: { stories: Story[]; user: any }) {
           <input type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPreset("custom"); }} className="h-8 rounded-md border bg-background px-2 text-sm" aria-label="To" data-testid="period-to" />
         </div>
         {valid ? (
-          <div className="grid grid-cols-3 gap-2">
-            {tiles.map((t) => (
-              <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`period-${t.key}`} className="text-left rounded-xl border bg-white/60 dark:bg-white/[0.05] p-3 hover:shadow-sm transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
-                <p className={cn("text-2xl font-bold leading-none tabular-nums", t.tone)}>{t.value}</p>
-                <p className="text-xs text-muted-foreground mt-1">{t.label}</p>
-              </button>
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-3 gap-2">
+              {tiles.map((t) => (
+                <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`period-${t.key}`} className="text-left rounded-xl border bg-white/60 dark:bg-white/[0.05] p-3 hover:shadow-sm transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
+                  <p className={cn("text-2xl font-bold leading-none tabular-nums", t.tone)}>{t.value}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t.label}</p>
+                </button>
+              ))}
+            </div>
+            {(c.planned > 0 || c.finished > 0) && (
+              <div className="space-y-1.5 pt-1" data-testid="period-progress">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground flex items-center gap-1.5">
+                    <Trophy className={cn("h-3.5 w-3.5", periodPct >= 80 ? "text-emerald-500" : "text-primary")} />
+                    {cheer}
+                  </span>
+                  <span className={cn("font-bold tabular-nums", periodPct >= 80 ? "text-emerald-600 dark:text-emerald-300" : periodPct >= 50 ? "text-primary" : "text-amber-600 dark:text-amber-300")}>
+                    {periodPct}%
+                  </span>
+                </div>
+                <div className="h-2.5 w-full rounded-full bg-secondary overflow-hidden">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-all duration-700",
+                      periodPct >= 80 ? "bg-gradient-to-r from-emerald-500 to-green-400" :
+                      periodPct >= 50 ? "bg-gradient-to-r from-primary to-orange-400" :
+                      "bg-gradient-to-r from-amber-500 to-yellow-400"
+                    )}
+                    style={{ width: `${periodPct}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </>
         ) : <p className="text-sm text-red-600" data-testid="period-bad">Pick a start day that is not after the end day.</p>}
         <p className="text-[11px] text-muted-foreground">Tap a number to open those stories. "Finished" counts stories marked Done in these days.</p>
       </CardContent>
@@ -138,8 +168,27 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
     const clientsByTemp = Object.fromEntries(
       TEMPS.map(({ stage }) => [stage, myClients.filter((c) => c.stage === stage).length]),
     );
+    const overallProgress = computeProgress(mine);
+    const statusChart = [
+      { name: "To Do", count: overallProgress.counts.todo, fill: "#94a3b8" },
+      { name: "In Prog", count: overallProgress.counts.inProgress, fill: "#3b82f6" },
+      { name: "Blocked", count: overallProgress.counts.blocked, fill: "#ef4444" },
+      { name: "Review", count: overallProgress.counts.review, fill: "#8b5cf6" },
+      { name: "Done", count: overallProgress.counts.done, fill: "#22c55e" },
+    ];
+    const last7Days = Array.from({ length: 7 }, (_, i) => {
+      const d = subDays(new Date(), 6 - i);
+      const dayA = startOfDay(d).getTime();
+      const dayB = addDays(startOfDay(d), 1).getTime();
+      const done = mine.filter((s) => {
+        if (s.status !== "Done") return false;
+        const u = new Date(s.updatedAt as any).getTime();
+        return u >= dayA && u < dayB;
+      }).length;
+      return { day: format(d, "EEE"), full: format(d, "d MMM"), done };
+    });
 
-    return { delegated, overdue: overdue.length, dueToday: dueToday.length, doneToday: doneToday.length, waiting: waiting.length, boards, byTemp, upNext, stageOf, clientsByTemp, myClients: myClients.length, dayStart: dayStart.toISOString() };
+    return { delegated, overdue: overdue.length, dueToday: dueToday.length, doneToday: doneToday.length, waiting: waiting.length, boards, byTemp, upNext, stageOf, clientsByTemp, myClients: myClients.length, dayStart: dayStart.toISOString(), overallProgress, statusChart, last7Days };
   }, [stories, clients, user]);
 
   const { labelOf } = useParties();
@@ -217,6 +266,86 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
       </div>
 
       <PeriodWork stories={stories} user={user} />
+
+      {/* Individual Progress Visualization */}
+      {stats.overallProgress.total > 0 && (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0" data-testid="my-progress-charts">
+          <Card className="macos-card border-none">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-primary" />
+                  My Story Progress
+                </CardTitle>
+                <span className={cn(
+                  "text-lg font-bold tabular-nums",
+                  stats.overallProgress.percent >= 80 ? "text-emerald-600 dark:text-emerald-300" :
+                  stats.overallProgress.percent >= 50 ? "text-primary" : "text-amber-600 dark:text-amber-300"
+                )} data-testid="my-overall-progress-pct">
+                  {stats.overallProgress.percent}%
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-secondary overflow-hidden mt-1.5 flex">
+                {stats.overallProgress.counts.done > 0 && <div className="h-full bg-emerald-500 transition-all duration-700" style={{ width: `${(stats.overallProgress.counts.done / stats.overallProgress.total) * 100}%` }} />}
+                {stats.overallProgress.counts.review > 0 && <div className="h-full bg-violet-500 transition-all duration-700" style={{ width: `${(stats.overallProgress.counts.review / stats.overallProgress.total) * 100}%` }} />}
+                {stats.overallProgress.counts.inProgress > 0 && <div className="h-full bg-blue-500 transition-all duration-700" style={{ width: `${(stats.overallProgress.counts.inProgress / stats.overallProgress.total) * 100}%` }} />}
+                {stats.overallProgress.counts.blocked > 0 && <div className="h-full bg-red-500 transition-all duration-700" style={{ width: `${(stats.overallProgress.counts.blocked / stats.overallProgress.total) * 100}%` }} />}
+              </div>
+            </CardHeader>
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+              <div className="h-[160px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={stats.statusChart} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                    <XAxis dataKey="name" fontSize={11} tickLine={false} axisLine={false} stroke="#888" />
+                    <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} stroke="#888" />
+                    <Tooltip
+                      cursor={{ fill: "hsl(var(--muted-foreground) / 0.1)" }}
+                      contentStyle={{ borderRadius: "10px", background: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))", border: "1px solid hsl(var(--border))", fontSize: "12px" }}
+                      formatter={(value: number) => [`${value} stories`, "Count"]}
+                    />
+                    <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={36}>
+                      {stats.statusChart.map((entry) => (
+                        <Cell key={entry.name} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="macos-card border-none">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Trophy className="h-4 w-4 text-emerald-500" />
+                  Last 7 Days Completed
+                </CardTitle>
+                <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-300 tabular-nums">
+                  {stats.last7Days.reduce((a, d) => a + d.done, 0)} done
+                </span>
+              </div>
+            </CardHeader>
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+              <div className="h-[168px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={stats.last7Days} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                    <XAxis dataKey="day" fontSize={11} tickLine={false} axisLine={false} stroke="#888" />
+                    <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} stroke="#888" />
+                    <Tooltip
+                      cursor={{ fill: "hsl(var(--muted-foreground) / 0.1)" }}
+                      contentStyle={{ borderRadius: "10px", background: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))", border: "1px solid hsl(var(--border))", fontSize: "12px" }}
+                      labelFormatter={(_label, payload) => payload?.[0]?.payload?.full ?? _label}
+                      formatter={(value: number) => [`${value} completed`, "Done"]}
+                    />
+                    <Bar dataKey="done" fill="#22c55e" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 [&>*]:min-w-0" data-testid="my-boards">
         {boardTiles.map((t) => (

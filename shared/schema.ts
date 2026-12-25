@@ -594,5 +594,32 @@ export const checkins = pgTable("checkins", {
   distanceM: integer("distance_m"),
   atOffice: boolean("at_office"),
   locationStatus: text("location_status").notNull().default('ok'), // ok | denied | unavailable
+  // the evening (7 pm) reading
+  outAt: timestamp("out_at", { withTimezone: true }),
+  outLat: doublePrecision("out_lat"),
+  outLng: doublePrecision("out_lng"),
+  outAccuracyM: integer("out_accuracy_m"),
+  outDistanceM: integer("out_distance_m"),
+  outAtOffice: boolean("out_at_office"),
+  outStatus: text("out_status"),
 }, (t) => [primaryKey({ columns: [t.userId, t.checkinDate] })]);
 export type Checkin = typeof checkins.$inferSelect;
+
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  endpoint: text("endpoint").primaryKey(),
+  userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+
+export const alarmState = pgTable("alarm_state", {
+  userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id, { onDelete: 'cascade' }),
+  alarmDate: varchar("alarm_date", { length: 10 }).notNull(),
+  slot: text("slot").notNull(), // in | out
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  snoozeUntil: timestamp("snooze_until", { withTimezone: true }),
+  lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+}, (t) => [primaryKey({ columns: [t.userId, t.alarmDate, t.slot] })]);
+export type AlarmState = typeof alarmState.$inferSelect;
