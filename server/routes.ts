@@ -805,7 +805,10 @@ export async function registerRoutes(
       const lead = await storage.getDeskLead(req.params.deskId);
       if (!lead) return res.status(404).json({ error: "Lead not found" });
       if (lead.deletedAt) return res.status(409).json({ error: "This lead is in the Bin. Restore it first." });
-      const status = input.status ?? (lead.status === 'New' ? 'Trying to Connect' : lead.status);
+      let status = input.status ?? (lead.status === 'New' ? 'Trying to Connect' : lead.status);
+      // Someone who picked up, or asked to be called back, is never "Trying to Connect"
+      if (status === 'Trying to Connect' && input.outcome === 'Call back') status = 'Callback';
+      else if (status === 'Trying to Connect' && input.outcome === 'Connected') status = 'Interested';
       if (status === 'Trying to Connect') {
         const activities = await storage.getDeskActivities(lead.id);
         if (hasPriorContact(lead, activities)) {
