@@ -60,7 +60,7 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
       const r = queueRank(l, now);
       if (when === "overdue" && r !== RANK.DEMO_RESULT && r !== RANK.OVERDUE) return false;
       if (when === "today" && r !== RANK.DEMO_TODAY && r !== RANK.LATER_TODAY) return false;
-      if (when === "never" && r !== RANK.NEVER) return false;
+      if (when === "never" && (isClosed(l.status) || !!l.frequency)) return false;
       if (when === "notlifting" && (isClosed(l.status) || (l.attemptsSinceConnect ?? 0) < 2)) return false;
       if (when === "nodemo" && !(l.status === "Demo Booked" && !l.demoAt)) return false;
       if (when === "open" && isClosed(l.status)) return false;

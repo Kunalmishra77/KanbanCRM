@@ -16,6 +16,9 @@ import { DeskDemos, useDemoBoard } from "@/components/DeskDemos";
 import { perms } from "@shared/roles";
 
 const TABS = [["calling", "Calling"], ["demos", "Demos"], ["all", "All leads"], ["overview", "Overview"], ["team", "Team"], ["add", "Add leads"], ["bin", "Bin"]] as const;
+// Managers start with the big picture; callers start with the lead in front of them
+const ORDER_MANAGER = ["overview", "team", "calling", "demos", "all", "add", "bin"];
+const ORDER_CALLER = ["calling", "demos", "all", "add", "overview", "team", "bin"];
 type Tab = (typeof TABS)[number][0];
 
 /** The Sales team's calling workspace: one lead at a time, a dated history for every touch, and a bird's-eye view for managers. */
@@ -25,7 +28,9 @@ export default function LeadDesk() {
   const [, setLocation] = useLocation();
   const search = useSearch();
   const params = useMemo(() => new URLSearchParams(search), [search]);
-  const tab = (TABS.some(([t]) => t === params.get("tab")) ? params.get("tab") : "calling") as Tab;
+  const isManager = perms.assignDeskLeads(user as any);
+  const home: Tab = isManager ? "overview" : "calling";
+  const tab = (TABS.some(([t]) => t === params.get("tab")) ? params.get("tab") : home) as Tab;
   const leadId = params.get("lead");
   const ownerFilter = params.get("owner");
   const fromTab = (["all", "demos", "overview", "team"].includes(params.get("from") ?? "") ? params.get("from") : null) as Tab | null;
@@ -37,7 +42,7 @@ export default function LeadDesk() {
   const go = useCallback((next: { tab?: Tab; lead?: string | null; owner?: string | null; from?: Tab | null }) => {
     const q = new URLSearchParams();
     const t = next.tab ?? tab;
-    if (t !== "calling") q.set("tab", t);
+    if (t !== home) q.set("tab", t);
     const l = next.lead === undefined ? leadId : next.lead;
     if (l && t === "calling") q.set("lead", l);
     if (next.owner && t === "all") q.set("owner", next.owner);
@@ -66,7 +71,7 @@ export default function LeadDesk() {
         </button>
       )}
       <div className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/30 p-1 w-full sm:w-fit" role="tablist" aria-label="Lead Desk" data-testid="desk-tabs">
-        {TABS.filter(([id]) => id !== "bin" || perms.deleteDeskLeads(user as any)).map(([id, label]) => (
+        {(isManager ? ORDER_MANAGER : ORDER_CALLER).map((id) => TABS.find(([t]) => t === id)!).filter(([id]) => id !== "bin" || perms.deleteDeskLeads(user as any)).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => go({ tab: id })} data-testid={`desk-tab-${id}`}
             className={cn("shrink-0 rounded-lg px-4 h-10 text-sm transition-colors", tab === id ? "bg-background shadow font-medium" : "text-muted-foreground hover:text-foreground")}>
             {label}{id === "all" && <span className="ml-1.5 text-xs text-muted-foreground">{leads.length}</span>}{id === "demos" && mine.attention > 0 && <span className="ml-1.5 rounded-full bg-red-500 px-1.5 text-[10px] text-white" data-testid="demos-badge">{mine.attention}</span>}

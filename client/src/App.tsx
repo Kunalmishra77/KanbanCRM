@@ -13,6 +13,7 @@ import { syncServerTime } from "@/lib/serverTime";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { roleOf } from "@shared/roles";
 import AlarmGate from "@/components/AlarmGate";
+import UpdateWatcher from "@/components/UpdateWatcher";
 import AlarmEnable from "@/components/AlarmEnable";
 
 // Each page is its own chunk so the first screen only downloads what it shows
@@ -173,6 +174,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <LiveSync />
+          <UpdateWatcher />
           <Router />
         </TooltipProvider>
       </AuthProvider>

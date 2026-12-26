@@ -9,7 +9,7 @@ import { istDate } from "@shared/istDate";
 
 type Msg = { role: "user" | "assistant"; content: string };
 type Applied = { storyId: string; title: string; before: { status: string; progressPercent: number }; after: { status: string; progressPercent: number } };
-type Item = Msg & { applied?: Applied[]; undone?: boolean; at: string; confirm?: { id: string; lines: string[] }; settled?: boolean; read?: boolean };
+type Item = Msg & { applied?: Applied[]; undone?: boolean; at: string; confirm?: { id: string; lines: string[] }; choices?: string[]; settled?: boolean; read?: boolean };
 
 // One tap instead of typing
 const QUICK = [
@@ -69,7 +69,7 @@ export default function DailyChat() {
     try {
       const res = await apiRequest("POST", "/api/buddy/chat", { message, history });
       const d = await res.json();
-      setItems((prev) => [...prev.map((x) => (x.role === "user" && x.read === false ? { ...x, read: true } : x)), { role: "assistant", content: d.reply, applied: d.applied?.length ? d.applied : undefined, confirm: d.confirm, at: clock() }]);
+      setItems((prev) => [...prev.map((x) => (x.role === "user" && x.read === false ? { ...x, read: true } : x)), { role: "assistant", content: d.reply, applied: d.applied?.length ? d.applied : undefined, confirm: d.confirm, choices: d.choices?.length ? d.choices : undefined, at: clock() }]);
       if (d.applied?.length || d.salesSaved) queryClient.invalidateQueries();
     } catch (e: any) {
       setError("Could not reach Anant. Check your internet and try again.");
@@ -182,7 +182,7 @@ export default function DailyChat() {
       {/* Tap-to-answer buttons */}
       {showQuick && (
         <div className="flex shrink-0 flex-wrap gap-2 px-3 pb-2" data-testid="chat-quick">
-          {QUICK.map((q) => (
+          {(last?.choices?.length ? last.choices.map((c) => ({ label: c, text: c })) : QUICK).map((q) => (
             <button key={q.label} onPointerDown={(e) => e.preventDefault()} onClick={() => (q.text.endsWith(", ") ? setText(q.text) : send(q.text))} className="shrink-0 rounded-full bg-white px-4 py-2.5 text-[16px] font-medium text-[#075E54] shadow-sm active:bg-[#D9FDD3] dark:bg-[#202C33] dark:text-white">{q.label}</button>
           ))}
         </div>

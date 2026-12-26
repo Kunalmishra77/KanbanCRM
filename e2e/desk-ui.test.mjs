@@ -295,10 +295,10 @@ for (const [role, expected] of [['founder', true], ['chief', true], ['lead', tru
   const inputs = page.locator('input[type=date]');
   await inputs.nth(0).fill(ist(-3)); await inputs.nth(1).fill(ist(0));
   await page.waitForTimeout(700);
-  ok((await page.getByTestId('ov-overdue').innerText()).startsWith('OVERDUE FOLLOW-UPS') && (await page.getByTestId('ov-overdue').innerText()).includes('2'), 'overdue follow-ups counted across the team');
+  ok((await page.getByTestId('ov-overdue').innerText()).startsWith('OVERDUE') && (await page.getByTestId('ov-overdue').innerText()).includes('2'), 'overdue follow-ups counted across the team');
   ok((await page.getByTestId('ov-never').innerText()).includes('2'), 'never contacted');
   ok((await page.getByTestId('ov-open').innerText()).includes('8'), 'open leads (closed ones left out)');
-  ok((await page.getByTestId('funnel-Won').innerText()).includes('1'), 'funnel shows where leads stand');
+  await page.getByTestId('funnel-mode-now').click(); ok((await page.getByTestId('funnel-Won').innerText()).includes('1'), 'funnel shows where leads stand');
   ok((await page.getByTestId('person-Pooja').innerText()).includes('touches'), 'who is working: Pooja');
   const pt = await page.getByTestId('person-Pooja').innerText();
   ok(/Not reached/.test(pt) && /WhatsApp/.test(pt) && /Stage changes/.test(pt) && /Leads worked/.test(pt) && /Not touched yet/.test(pt) && /follow-ups set/.test(pt), 'each person shows every kind of work, not just one number');

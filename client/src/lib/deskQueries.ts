@@ -17,13 +17,13 @@ export type DeskLead = DeskLeadRow & {
 export type DeskActivity = DeskActivityRow & { id: string; note: string | null; temperatureAfter: string | null; nextFollowUpAt: string | null; source: string; demoAt?: string | null; nextStep?: string | null };
 
 export function useDeskLeads(enabled = true) {
-  return useQuery<DeskLead[]>({ queryKey: ["desk", "leads"], queryFn: () => call("GET", "/api/desk/leads"), enabled, staleTime: 20_000 });
+  return useQuery<DeskLead[]>({ queryKey: ["desk", "leads"], queryFn: () => call("GET", "/api/desk/leads"), enabled, staleTime: 15_000, refetchInterval: 30_000 });
 }
 export function useDeskLead(id: string | null | undefined) {
   return useQuery<{ lead: DeskLead; activities: DeskActivity[] }>({ queryKey: ["desk", "lead", id], queryFn: () => call("GET", `/api/desk/leads/${id}`), enabled: !!id });
 }
 export function useDeskActivity(from: string, to: string, enabled = true) {
-  return useQuery<(DeskActivity & { leadName: string })[]>({ queryKey: ["desk", "activity", from, to], queryFn: () => call("GET", `/api/desk/activity?from=${from}&to=${to}`), enabled, staleTime: 30_000 });
+  return useQuery<(DeskActivity & { leadName: string })[]>({ queryKey: ["desk", "activity", from, to], queryFn: () => call("GET", `/api/desk/activity?from=${from}&to=${to}`), enabled, staleTime: 10_000, refetchInterval: 20_000 });
 }
 export function useDeskImports(enabled = true) {
   return useQuery<any[]>({ queryKey: ["desk", "imports"], queryFn: () => call("GET", "/api/desk/imports"), enabled });

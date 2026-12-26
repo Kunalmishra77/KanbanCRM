@@ -310,7 +310,7 @@ export const isNotLifting = (l: DeskLeadRow) => !isClosed(l.status) && (l.attemp
 
 export const STALE_DAYS = 3;
 export type DeskOverview = {
-  open: number; funnel: { status: string; count: number }[]; temps: { temp: string; count: number }[];
+  open: number; funnel: { status: string; count: number }[]; /** The same stages, counting only leads that were worked on (any touch) inside the chosen period. */ periodFunnel: { status: string; count: number }[]; periodLeads: number; temps: { temp: string; count: number }[];
   overdue: number; dueToday: number; neverContacted: number; stale: DeskLeadRow[]; hotUntouched: DeskLeadRow[]; overdueList: DeskLeadRow[];
   /** Demos: result still to be logged, today, tomorrow, and "booked" leads that have no time yet. */
   demos: { resultPending: DeskLeadRow[]; today: DeskLeadRow[]; tomorrow: DeskLeadRow[]; noTime: DeskLeadRow[] };
@@ -331,6 +331,7 @@ export function deskOverview(leads: DeskLeadRow[], activities: DeskActivityRow[]
   const open = leads.filter((l) => !isClosed(l.status));
   const dayOf = (a: DeskActivityRow) => istDate(new Date(a.at));
   const inRange = activities.filter((a) => countsAsTouch(a.kind) && dayOf(a) >= range.from && dayOf(a) <= range.to);
+  const touchedIds = new Set(inRange.map((a) => a.leadId));
   const overdueList = sortQueue(open.filter((l) => queueRank(l, now) === RANK.OVERDUE), now);
   const staleCut = now - STALE_DAYS * 86_400_000;
   const stale = open.filter((l) => l.frequency > 0 && Number.isFinite(t(l.lastTouchAt)) && t(l.lastTouchAt) < staleCut && queueRank(l, now) >= RANK.LATER_TODAY).sort((a, b) => t(a.lastTouchAt) - t(b.lastTouchAt));
@@ -387,6 +388,8 @@ export function deskOverview(leads: DeskLeadRow[], activities: DeskActivityRow[]
   return {
     open: open.length,
     funnel: DESK_STATUSES.map((status) => ({ status, count: leads.filter((l) => l.status === status).length })),
+    periodFunnel: DESK_STATUSES.map((status) => ({ status, count: leads.filter((l) => l.status === status && touchedIds.has(l.id)).length })),
+    periodLeads: leads.filter((l) => touchedIds.has(l.id)).length,
     temps: DESK_TEMPS.map((temp) => ({ temp, count: open.filter((l) => l.temperature === temp).length })),
     overdue: overdueList.length, dueToday: open.filter((l) => queueRank(l, now) === RANK.LATER_TODAY).length, neverContacted: open.filter((l) => !l.frequency).length,
     stale, hotUntouched, overdueList, demos, notLifting, stageNotes,

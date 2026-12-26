@@ -110,7 +110,10 @@ export function DeskOverview({ leads, onOpen }: { leads: DeskLead[]; onOpen: (id
   const { data: acts, isLoading } = useDeskActivity(range.from, range.to, !tooLong);
   const ov = useMemo(() => deskOverview(leads, acts ?? [], range, serverNow()), [leads, acts, range]);
   const len = daysIn(range);
-  const maxFunnel = Math.max(1, ...ov.funnel.map((f) => f.count));
+  const [funnelMode, setFunnelMode] = useState<"period" | "now">("period");
+  const funnel = funnelMode === "period" ? ov.periodFunnel : ov.funnel;
+  const maxFunnel = Math.max(1, ...funnel.map((f) => f.count));
+  const periodName = period === "today" ? "today" : period === "yesterday" ? "yesterday" : "this period";
   const byId = useMemo(() => new Map(leads.map((l) => [l.id, l])), [leads]);
   const toLeads = (rows: any[]) => rows.map((r) => byId.get(r.id) ?? r) as DeskLead[];
 
@@ -130,22 +133,29 @@ export function DeskOverview({ leads, onOpen }: { leads: DeskLead[]; onOpen: (id
             <Input type="date" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} className="h-9 w-[150px]" aria-label="To" />
           </div>
         )}
-        <p className="text-sm text-muted-foreground">Work done: {range.from === range.to ? nice(range.from) : `${nice(range.from)} – ${nice(range.to)} · ${len} days`}. Pipeline numbers below are as of now.</p>
+        <p className="text-sm text-muted-foreground">Work done: {range.from === range.to ? nice(range.from) : `${nice(range.from)} – ${nice(range.to)} · ${len} days`}. The tiles marked "right now" and the source table always show the pipeline as it stands at this moment.</p>
       </div>
 
       {/* Right now */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 [&>*]:min-w-0">
-        <Tile testId="ov-open" label="Open leads" icon={Users} value={ov.open} sub={`${ov.temps.find((t) => t.temp === "Hot")?.count ?? 0} hot · ${ov.temps.find((t) => t.temp === "Warm")?.count ?? 0} warm`} />
-        <Tile testId="ov-overdue" label="Overdue follow-ups" icon={Hourglass} value={ov.overdue} tone={ov.overdue ? "text-red-600 dark:text-red-300" : undefined} sub={`${ov.dueToday} more due today`} />
-        <Tile testId="ov-never" label="Never contacted" icon={PhoneIncoming} value={ov.neverContacted} tone={ov.neverContacted ? "text-amber-600 dark:text-amber-300" : undefined} sub="waiting for a first call" />
+        <Tile testId="ov-open" label="Open leads (right now)" icon={Users} value={ov.open} sub={`${ov.temps.find((t) => t.temp === "Hot")?.count ?? 0} hot · ${ov.temps.find((t) => t.temp === "Warm")?.count ?? 0} warm`} />
+        <Tile testId="ov-overdue" label="Overdue (right now)" icon={Hourglass} value={ov.overdue} tone={ov.overdue ? "text-red-600 dark:text-red-300" : undefined} sub={`${ov.dueToday} more due today`} />
+        <Tile testId="ov-never" label="Never contacted (now)" icon={PhoneIncoming} value={ov.neverContacted} tone={ov.neverContacted ? "text-amber-600 dark:text-amber-300" : undefined} sub="waiting for a first call" />
         <Tile testId="ov-touches" label="Touches in period" icon={PhoneCall} value={ov.totals.touches} sub={`${ov.totals.connected} connected · ${ov.totals.demosBooked} demos booked`} />
       </div>
 
       {/* Where every lead stands */}
       <Card className="macos-card border-none" data-testid="ov-funnel">
-        <CardHeader className="pb-2"><CardTitle className="text-base">Where the leads stand</CardTitle></CardHeader>
+        <CardHeader className="pb-2 flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+          <CardTitle className="text-base">Where the leads stand{funnelMode === "period" ? <span className="text-sm font-normal text-muted-foreground"> · {ov.periodLeads} worked {periodName}</span> : <span className="text-sm font-normal text-muted-foreground"> · all {leads.length} leads right now</span>}</CardTitle>
+          <div className="flex gap-1 rounded-lg border bg-muted/30 p-0.5" role="tablist" aria-label="Funnel view" data-testid="funnel-mode">
+            {([["period", `Worked ${periodName}`], ["now", "All leads now"]] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={funnelMode === id} onClick={() => setFunnelMode(id)} data-testid={`funnel-mode-${id}`} className={cn("rounded-md px-3 h-8 text-xs transition-colors", funnelMode === id ? "bg-background shadow font-medium" : "text-muted-foreground")}>{label}</button>
+            ))}
+          </div>
+        </CardHeader>
         <CardContent className="space-y-2 p-3 sm:p-6 pt-0 sm:pt-0">
-          {ov.funnel.map((f) => (
+          {funnel.map((f) => (
             <div key={f.status} className="flex items-center gap-3" data-testid={`funnel-${f.status}`}>
               <span className="w-32 sm:w-40 text-sm shrink-0"><span className="block">{f.status}</span>{ov.stageNotes[f.status] && <span className="block text-[11px] leading-tight text-muted-foreground" data-testid={`note-${f.status}`}>{ov.stageNotes[f.status]}</span>}</span>
               <div className="flex-1 h-5 rounded bg-muted/50 overflow-hidden"><div className={cn("h-full rounded", f.status === "Won" ? "bg-green-500" : f.status === "Not Interested" ? "bg-muted-foreground/40" : "bg-primary")} style={{ width: `${(f.count / maxFunnel) * 100}%` }} /></div>
