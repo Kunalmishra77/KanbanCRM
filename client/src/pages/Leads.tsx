@@ -15,7 +15,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
-import { Plus, MoreHorizontal, Trash2, Pencil, Loader2, Trophy, IndianRupee, ArrowRightLeft, MessageSquare, Briefcase, List, LayoutGrid, Mail, Phone, User, ListTodo } from "lucide-react";
+import { Plus, MoreHorizontal, Trash2, Pencil, Loader2, Trophy, IndianRupee, ArrowRightLeft, MessageSquare, List, LayoutGrid, Mail, Phone, User, ListTodo } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -23,15 +23,8 @@ const LEAD_STAGES = ['New', 'Contacted', 'Proposal Sent', 'Negotiation', 'Hold',
 type LeadStage = typeof LEAD_STAGES[number];
 
 
-const STAGE_COLORS: Record<LeadStage, string> = {
-  New: "bg-blue-500/10 text-blue-600 dark:text-blue-300 border-blue-200 dark:border-blue-500/40",
-  Contacted: "bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-200 dark:border-purple-500/40",
-  "Proposal Sent": "bg-orange-500/10 text-orange-600 dark:text-orange-300 border-orange-200 dark:border-orange-500/40",
-  Negotiation: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-500/40",
-  Hold: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/40",
-  Won: "bg-green-500/10 text-green-600 dark:text-green-300 border-green-200 dark:border-green-500/40",
-  Lost: "bg-gray-500/10 text-foreground/80 border-border",
-};
+/** A tappable number; if the field holds several, the first one is dialled. */
+const telHref = (phone: string) => `tel:${phone.split(/[,/;|]/)[0].replace(/[^\d+]/g, "")}`;
 
 const STAGE_HEADER_COLORS: Record<LeadStage, string> = {
   New: "border-t-blue-500",
@@ -113,15 +106,6 @@ export default function Leads() {
   const [viewMode, setViewMode] = useState<'list' | 'board'>('list');
   const [activeStage, setActiveStage] = useState<LeadStage>('New');
 
-  const borderColors: Record<LeadStage, string> = {
-    New: "#3b82f6",
-    Contacted: "#a855f7",
-    "Proposal Sent": "#f97316",
-    Negotiation: "#eab308",
-    Hold: "#f59e0b",
-    Won: "#22c55e",
-    Lost: "#9ca3af",
-  };
   const [convertingLead, setConvertingLead] = useState<Lead | null>(null);
   const [form, setForm] = useState<LeadForm>(defaultForm);
   const [localLeads, setLocalLeads] = useState<Lead[]>([]);
@@ -263,10 +247,8 @@ export default function Leads() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Lead Pipeline</h1>
-          <p className="text-muted-foreground mt-1">
-            Track your leads from first contact to close. {leads.length} total leads.
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Lead Pipeline</h1>
+          <p className="text-sm text-muted-foreground mt-1">{leads.length} total leads</p>
         </div>
         <div className="flex w-full sm:w-auto items-center gap-3">
           
@@ -293,7 +275,7 @@ export default function Leads() {
           </div>
 
           {(
-            <Button className="gap-2 shadow-lg shadow-primary/20 shrink-0" onClick={openAddModal}>
+            <Button className="gap-2 shrink-0 ml-auto sm:ml-0" onClick={openAddModal}>
               <Plus className="h-4 w-4" />
               Add Lead
             </Button>
@@ -310,7 +292,7 @@ export default function Leads() {
               return (
                 <TabsTrigger key={stage} value={stage} className="data-[state=active]:bg-background py-1.5 px-3 text-xs sm:text-sm font-medium rounded-md gap-2 shrink-0">
                   {stage}
-                  <Badge variant="secondary" className="h-5 px-1.5 text-[10px] bg-muted/80 text-muted-foreground font-normal rounded-full">
+                  <Badge variant="secondary" className="h-5 px-1.5 text-xs bg-muted text-muted-foreground font-normal rounded-full">
                     {count}
                   </Badge>
                 </TabsTrigger>
@@ -323,114 +305,98 @@ export default function Leads() {
             return (
               <TabsContent key={stage} value={stage} className="space-y-3 focus-visible:outline-none">
                 {stageLeads.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-16 border border-dashed rounded-xl bg-muted/5">
+                  <div className="flex flex-col items-center justify-center py-16 border border-dashed rounded-xl">
                     <Trophy className="h-8 w-8 text-muted-foreground/60 mb-2" />
                     <p className="text-sm font-medium text-muted-foreground">No leads in this stage</p>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-4 w-full">
+                  // Container queries: the row follows the space left beside the sidebar, not the window
+                  <div className="@container flex flex-col gap-3 w-full">
                     {stageLeads.map(lead => {
-                      const borderColor = borderColors[stage as LeadStage];
                       return (
-                        <Card 
-                          key={lead.id} 
-                          className="overflow-hidden transition-all duration-200 hover:shadow-md border border-border/80"
-                          style={{ borderLeftColor: borderColor, borderLeftWidth: '4px' }}
-                        >
-                          <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                            
+                        <Card key={lead.id} className="shadow-none">
+                          <CardContent className="p-4 grid grid-cols-1 gap-3 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,0.8fr)] @2xl:items-center @2xl:gap-x-4 @6xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,0.7fr)_25rem]">
+
                             {/* Lead Identity & Industry */}
-                            <div className="flex items-center gap-4 min-w-[240px] max-w-[340px] shrink-0">
-                              <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/15 to-violet-500/15 flex items-center justify-center border border-white/20 dark:border-white/10 shrink-0">
-                                <Briefcase className="h-5 w-5 text-primary" />
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <h3
+                                  onClick={() => openEditModal(lead)}
+                                  className="font-semibold text-base text-foreground truncate cursor-pointer"
+                                >
+                                  {lead.name}
+                                </h3>
+                                {lead.stage === "Won" && (
+                                  <Badge variant="outline" className="shrink-0 gap-1 border-0 bg-green-500/10 text-green-700 dark:text-green-300">
+                                    <Trophy className="h-3 w-3" />
+                                    Won
+                                  </Badge>
+                                )}
                               </div>
-                              <div className="space-y-1 truncate">
-                                <div className="flex items-center gap-2">
-                                  <h3 
-                                    onClick={() => openEditModal(lead)}
-                                    className="font-bold text-base text-foreground truncate hover:text-primary cursor-pointer hover:underline transition-all"
-                                  >
-                                    {lead.name}
-                                  </h3>
-                                  {lead.stage === "Won" && (
-                                    <Badge className="bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300 border-green-200 dark:border-green-500/40 text-[10px] font-semibold gap-1">
-                                      <Trophy className="h-2.5 w-2.5" />
-                                      Won
-                                    </Badge>
-                                  )}
-                                </div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                  {lead.industry && (
-                                    <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-0 bg-primary/5 text-primary font-semibold">
-                                      {lead.industry}
-                                    </Badge>
-                                  )}
-                                </div>
-                              </div>
+                              {lead.industry && (
+                                <p className="text-xs text-muted-foreground truncate">{lead.industry}</p>
+                              )}
                             </div>
 
                             {/* Contact Details */}
-                            <div className="flex-1 min-w-[220px] max-w-[400px] flex flex-col sm:flex-row gap-4 sm:gap-6">
-                              <div className="space-y-1.5">
-                                {lead.contactName && (
-                                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                    <User className="h-3.5 w-3.5 text-primary/70 shrink-0" />
-                                    <span className="font-semibold text-foreground truncate">{lead.contactName}</span>
-                                  </div>
-                                )}
-                                {lead.contactEmail && (
-                                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                    <Mail className="h-3.5 w-3.5 text-primary/70 shrink-0" />
-                                    <span className="truncate text-foreground">{lead.contactEmail}</span>
-                                  </div>
-                                )}
-                              </div>
-                              <div className="space-y-1.5">
-                                {lead.contactPhone && (
-                                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                    <Phone className="h-3.5 w-3.5 text-primary/70 shrink-0" />
-                                    <span className="text-foreground">{lead.contactPhone}</span>
-                                  </div>
-                                )}
-                                {lead.updatedAt && (
-                                  <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground bg-muted/60 w-fit px-2 py-0.5 rounded-full font-medium">
-                                    <MessageSquare className="h-3 w-3 text-primary/70 shrink-0" />
-                                    <span>Last Contact: {new Date(lead.updatedAt).toLocaleDateString()}</span>
-                                  </div>
-                                )}
-                              </div>
+                            <div className="min-w-0 space-y-1 text-sm">
+                              {lead.contactName && (
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                  <span className="truncate">{lead.contactName}</span>
+                                </div>
+                              )}
+                              {lead.contactPhone && (
+                                <a href={telHref(lead.contactPhone)} className="flex w-fit max-w-full items-center gap-1.5 py-1 hover:underline">
+                                  <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                  <span className="truncate">{lead.contactPhone}</span>
+                                </a>
+                              )}
+                              {lead.contactEmail && (
+                                <a href={`mailto:${lead.contactEmail}`} className="flex w-fit max-w-full items-center gap-1.5 hover:underline">
+                                  <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                  <span className="truncate">{lead.contactEmail}</span>
+                                </a>
+                              )}
+                              {lead.updatedAt && (
+                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                  <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                                  <span>Last Contact: {new Date(lead.updatedAt).toLocaleDateString()}</span>
+                                </div>
+                              )}
                             </div>
 
                             {/* Estimated Value */}
-                            <div className="min-w-[150px] shrink-0">
+                            <div className="min-w-0">
                               {lead.estimatedValue ? (
-                                <div className="space-y-0.5">
-                                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Est. Value</span>
-                                  <div className="flex items-center text-base sm:text-lg font-bold text-green-600 dark:text-green-300">
-                                    <IndianRupee className="h-4 w-4 mr-0.5" />
+                                <div>
+                                  <span className="text-xs text-muted-foreground">Est. Value</span>
+                                  <div className="flex items-center text-base font-semibold tabular-nums">
+                                    <IndianRupee className="h-4 w-4 mr-0.5 shrink-0" />
                                     {Number(lead.estimatedValue).toLocaleString("en-IN")}
                                   </div>
                                 </div>
                               ) : (
-                                <div className="text-xs text-muted-foreground italic">No value set</div>
+                                <div className="text-xs text-muted-foreground">No value set</div>
                               )}
                             </div>
 
-                            {/* Actions */}
-                            <div className="flex items-center justify-end gap-2 flex-wrap shrink-0 lg:ml-auto">
+                            {/* Actions: their own line until the row is wide enough to hold them */}
+                            <div className="flex flex-wrap items-center gap-2 @2xl:col-span-3 @2xl:justify-end @6xl:col-span-1">
                               <Button
+                                variant="outline"
                                 size="sm"
-                                className={cn("h-8 text-xs px-3 gap-1.5", tasksByLead[lead.id]?.overdue && "bg-red-600 hover:bg-red-700 text-white")}
+                                className={cn("h-10 sm:h-9 text-xs px-3 gap-1.5", tasksByLead[lead.id]?.overdue && "border-destructive/50 text-destructive hover:text-destructive")}
                                 onClick={() => setLocation(`/leads/${lead.id}`)}
                                 data-testid={`lead-tasks-${lead.id}`}
                               >
                                 <ListTodo className="h-3.5 w-3.5" />
                                 {taskText(lead.id)}
                               </Button>
-                              <Button 
-                                variant="outline" 
-                                size="sm" 
-                                className="h-8 text-xs px-3"
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-10 sm:h-9 text-xs px-3"
                                 onClick={() => openEditModal(lead)}
                               >
                                 View Details & Notes
@@ -441,9 +407,10 @@ export default function Leads() {
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="h-8 w-8 hover:bg-muted/80"
+                                      className="h-10 w-10 shrink-0 ml-auto @2xl:ml-0"
+                                      aria-label={`Actions for ${lead.name}`}
                                     >
-                                      <MoreHorizontal className="h-4 w-4" />
+                                      <MoreHorizontal className="h-5 w-5" />
                                     </Button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end" className="macos-panel">
@@ -455,7 +422,7 @@ export default function Leads() {
                                       Edit
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
-                                      className="cursor-pointer text-green-600 dark:text-green-300 focus:text-green-700"
+                                      className="cursor-pointer"
                                       onClick={() => setConvertingLead(lead)}
                                     >
                                       <ArrowRightLeft className="h-4 w-4 mr-2" />
@@ -492,7 +459,7 @@ export default function Leads() {
               return (
                 <div
                   key={stage}
-                  className={`min-w-[260px] w-[80vw] sm:w-[280px] flex flex-col snap-center shrink-0 rounded-xl border border-white/10 dark:border-white/10 border-t-4 ${STAGE_HEADER_COLORS[stage]} bg-white/5 dark:bg-white/[0.05] h-full`}
+                  className={`min-w-[260px] w-[80vw] sm:w-[280px] flex flex-col snap-center shrink-0 rounded-xl border border-t-4 ${STAGE_HEADER_COLORS[stage]} bg-muted/30 h-full`}
                 >
                   {/* Column Header */}
                   <div className="px-4 py-3 flex items-center justify-between shrink-0">
@@ -513,7 +480,7 @@ export default function Leads() {
                           "rounded-xl p-2 min-h-[120px] transition-colors flex-1 overflow-y-auto no-scrollbar flex flex-col gap-3",
                           snapshot.isDraggingOver
                             ? "bg-primary/10 ring-2 ring-primary/20"
-                            : "bg-white/20 dark:bg-black/20"
+                            : ""
                         )}
                       >
                         {stageLeads.map((lead: Lead, index: number) => (
@@ -549,8 +516,8 @@ export default function Leads() {
                               >
                                 <div
                                   className={cn(
-                                    "macos-card p-3 space-y-2 relative group/card cursor-grab group-active:cursor-grabbing hover:border-primary/30 transition-colors",
-                                    snapshot.isDragging && "shadow-xl ring-2 ring-primary/30 bg-white dark:bg-card"
+                                    "rounded-xl border bg-card p-3 space-y-2 relative group/card cursor-grab group-active:cursor-grabbing hover:border-foreground/20 transition-colors",
+                                    snapshot.isDragging && "ring-2 ring-primary/30"
                                   )}
                                 >
                                   {/* Won celebration badge */}
@@ -570,14 +537,15 @@ export default function Leads() {
                                           <Button
                                             variant="ghost"
                                             size="icon"
-                                            className="h-6 w-6 flex-shrink-0"
+                                            className="h-9 w-9 flex-shrink-0 -mt-2 -mr-2"
+                                            aria-label={`Actions for ${lead.name}`}
                                             onClick={(e) => e.stopPropagation()}
                                             onMouseDown={(e) => e.stopPropagation()}
                                             onMouseUp={(e) => e.stopPropagation()}
                                             onTouchStart={(e) => e.stopPropagation()}
                                             onTouchEnd={(e) => e.stopPropagation()}
                                           >
-                                            <MoreHorizontal className="h-3.5 w-3.5" />
+                                            <MoreHorizontal className="h-4 w-4" />
                                           </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent
@@ -597,7 +565,7 @@ export default function Leads() {
                                             Edit
                                           </DropdownMenuItem>
                                           <DropdownMenuItem
-                                            className="cursor-pointer text-green-600 dark:text-green-300 focus:text-green-700"
+                                            className="cursor-pointer"
                                             onClick={(e) => { e.stopPropagation(); setConvertingLead(lead); }}
                                           >
                                             <ArrowRightLeft className="h-4 w-4 mr-2" />
@@ -626,7 +594,7 @@ export default function Leads() {
 
                                   {/* Last Contacted Badge */}
                                   {lead.updatedAt && (
-                                    <div className="flex items-center gap-1 mt-1 text-[10px] text-muted-foreground bg-black/5 dark:bg-white/10 w-fit px-1.5 py-0.5 rounded-sm">
+                                    <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
                                       <MessageSquare className="h-3 w-3" />
                                       Last Contacted: {new Date(lead.updatedAt).toLocaleDateString()}
                                     </div>
@@ -635,7 +603,7 @@ export default function Leads() {
                                   {/* Tasks before the sale: opens the lead's task board (not the edit window) */}
                                   <button
                                     type="button"
-                                    className={cn("flex items-center gap-1.5 text-xs font-medium min-h-[32px] hover:underline", tasksByLead[lead.id]?.overdue ? "text-red-600 dark:text-red-300" : "text-primary")}
+                                    className={cn("flex items-center gap-1.5 text-xs font-medium min-h-[32px] hover:underline", tasksByLead[lead.id]?.overdue ? "text-destructive" : "text-foreground")}
                                     onClick={(e) => { e.stopPropagation(); setLocation(`/leads/${lead.id}`); }}
                                     onMouseDown={(e) => e.stopPropagation()}
                                     onMouseUp={(e) => e.stopPropagation()}
@@ -652,13 +620,13 @@ export default function Leads() {
                                     {lead.industry && (
                                       <Badge
                                         variant="outline"
-                                        className="text-xs px-1.5 py-0 h-4 border-0 bg-primary/5 text-primary"
+                                        className="text-xs px-1.5 py-0 border-0 bg-muted text-muted-foreground font-normal"
                                       >
                                         {lead.industry}
                                       </Badge>
                                     )}
                                     {lead.estimatedValue && (
-                                      <div className="flex items-center gap-0.5 text-xs font-semibold text-green-600 dark:text-green-300 ml-auto">
+                                      <div className="flex items-center gap-0.5 text-xs font-semibold tabular-nums ml-auto">
                                         <IndianRupee className="h-3 w-3" />
                                         {Number(lead.estimatedValue).toLocaleString("en-IN")}
                                       </div>

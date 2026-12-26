@@ -9,6 +9,7 @@ import Login from "@/pages/Login";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { startPersistedCache } from "@/lib/persistCache";
 import { useLiveSync } from "@/lib/liveSync";
+import { rememberScreen } from "@/lib/lastScreen";
 import { syncServerTime } from "@/lib/serverTime";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { roleOf } from "@shared/roles";
@@ -161,6 +162,8 @@ function Router() {
 }
 
 function LiveSync() {
+  const [path] = useLocation();
+  useEffect(() => rememberScreen(path), [path]); // tells Anant what you were looking at
   const { user } = useAuth();
   useEffect(() => { void syncServerTime(); const t = setInterval(() => void syncServerTime(), 10 * 60_000); return () => clearInterval(t); }, []);
   useLiveSync(!!user);

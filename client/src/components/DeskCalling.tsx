@@ -75,21 +75,21 @@ export function DeskCalling({ leads, users, selectedId, onSelect }: { leads: Des
             const showHead = sec >= 0 && (i === 0 || sec !== sectionOf(queueRank(queue[i - 1], now)));
             return (
               <div key={l.id}>
-              {showHead && <p className="px-1 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground" data-testid={`section-${sec}`}>{SECTION[sec]}</p>}
+              {showHead && <p className="px-1 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground" data-testid={`section-${sec}`}>{SECTION[sec]}</p>}
               <button type="button" onClick={() => { onSelect(l.id); setShowQueue(false); }} data-testid={`queue-${l.id}`} aria-current={current?.id === l.id}
-                className={cn("w-full text-left rounded-xl border p-2.5 transition-colors min-h-[56px]", current?.id === l.id ? "border-primary bg-primary/5" : "bg-white/60 dark:bg-white/[0.05] hover:bg-muted/50")}>
+                className={cn("w-full text-left rounded-xl border p-2.5 transition-colors min-h-[56px]", current?.id === l.id ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/50")}>
                 <div className="flex items-center gap-2">
                   {l.temperature && <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", TEMP_TONE[l.temperature])} title={l.temperature} />}
                   <span className="font-semibold text-sm truncate">{l.name}</span>
-                  <span className="ml-auto text-[11px] text-muted-foreground shrink-0 tabular-nums" title="Touches logged">×{l.frequency}</span>
+                  <span className="ml-auto text-xs text-muted-foreground shrink-0 tabular-nums" title="Touches logged">×{l.frequency}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                  <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", STATUS_TONE[l.status])}>{l.status}</span>
-                  {(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <span className="rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 text-[10px] font-medium" data-testid={`notlifting-${l.id}`}>Not lifting ×{l.attemptsSinceConnect}</span>}
-                  <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-medium", TONE[fu.tone])}>{fu.label}</span>
-                  {scope === "all" && l.ownerName && <span className="text-[10px] text-muted-foreground">{l.ownerName}</span>}
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_TONE[l.status])}>{l.status}</span>
+                  {(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <span className="rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 text-xs font-medium" data-testid={`notlifting-${l.id}`}>Not lifting ×{l.attemptsSinceConnect}</span>}
+                  <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", TONE[fu.tone])}>{fu.label}</span>
+                  {scope === "all" && l.ownerName && <span className="text-xs text-muted-foreground">{l.ownerName}</span>}
                 </div>
-                {l.nextStep && !isClosed(l.status) && <p className="text-[11px] text-muted-foreground mt-1 truncate" data-testid={`qstep-${l.id}`}>{l.nextStep}</p>}
+                {l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1 truncate" data-testid={`qstep-${l.id}`}>{l.nextStep}</p>}
               </button>
               </div>
             );

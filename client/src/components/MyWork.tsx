@@ -57,10 +57,10 @@ function PeriodWork({ stories, user }: { stories: Story[]; user: any }) {
   ];
   const periodPct = c.planned > 0 ? Math.min(100, Math.round((c.finished / c.planned) * 100)) : c.finished > 0 ? 100 : 0;
   const cheer = periodPct >= 100 && c.planned > 0 ? "Target smashed!" : periodPct >= 80 ? "Awesome pace, almost there!" : periodPct >= 50 ? "Great momentum, keep going!" : c.planned > 0 ? "You've got this — one story at a time." : "No stories due in this period.";
-  const chip = (on: boolean) => cn("h-8 rounded-md border px-2.5 text-xs font-medium", on ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border");
+  const chip = (on: boolean) => cn("h-8 rounded-md border px-2.5 text-xs font-medium", on ? "bg-secondary border-foreground/40 text-foreground" : "bg-background hover:bg-muted border-border text-muted-foreground");
   return (
-    <Card className="macos-card border-none" data-testid="period-work">
-      <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" />My work in a period</CardTitle></CardHeader>
+    <Card data-testid="period-work">
+      <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm flex items-center gap-2"><CalendarClock className="h-4 w-4 text-muted-foreground" />My work in a period</CardTitle></CardHeader>
       <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
         <div className="flex flex-wrap items-center gap-1.5">
           {PRESETS.map((p) => <button key={p.id} type="button" className={chip(preset === p.id)} onClick={() => pick(p.id)} data-testid={`period-${p.id}`}>{p.label}</button>)}
@@ -73,8 +73,8 @@ function PeriodWork({ stories, user }: { stories: Story[]; user: any }) {
           <>
             <div className="grid grid-cols-3 gap-2">
               {tiles.map((t) => (
-                <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`period-${t.key}`} className="text-left rounded-xl border bg-white/60 dark:bg-white/[0.05] p-3 hover:shadow-sm transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
-                  <p className={cn("text-2xl font-bold leading-none tabular-nums", t.tone)}>{t.value}</p>
+                <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`period-${t.key}`} className="text-left rounded-xl border p-3 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
+                  <p className={cn("text-2xl font-semibold leading-none tabular-nums", t.tone)}>{t.value}</p>
                   <p className="text-xs text-muted-foreground mt-1">{t.label}</p>
                 </button>
               ))}
@@ -82,21 +82,16 @@ function PeriodWork({ stories, user }: { stories: Story[]; user: any }) {
             {(c.planned > 0 || c.finished > 0) && (
               <div className="space-y-1.5 pt-1" data-testid="period-progress">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <Trophy className={cn("h-3.5 w-3.5", periodPct >= 80 ? "text-emerald-500" : "text-primary")} />
-                    {cheer}
-                  </span>
-                  <span className={cn("font-bold tabular-nums", periodPct >= 80 ? "text-emerald-600 dark:text-emerald-300" : periodPct >= 50 ? "text-primary" : "text-amber-600 dark:text-amber-300")}>
+                  <span className="text-muted-foreground">{cheer}</span>
+                  <span className={cn("font-semibold tabular-nums", periodPct >= 80 ? "text-emerald-600 dark:text-emerald-300" : periodPct >= 50 ? "text-foreground" : "text-amber-600 dark:text-amber-300")}>
                     {periodPct}%
                   </span>
                 </div>
-                <div className="h-2.5 w-full rounded-full bg-secondary overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-secondary overflow-hidden">
                   <div
                     className={cn(
                       "h-full rounded-full transition-all duration-700",
-                      periodPct >= 80 ? "bg-gradient-to-r from-emerald-500 to-green-400" :
-                      periodPct >= 50 ? "bg-gradient-to-r from-primary to-orange-400" :
-                      "bg-gradient-to-r from-amber-500 to-yellow-400"
+                      periodPct >= 80 ? "bg-emerald-500" : periodPct >= 50 ? "bg-foreground/60" : "bg-amber-500"
                     )}
                     style={{ width: `${periodPct}%` }}
                   />
@@ -105,7 +100,7 @@ function PeriodWork({ stories, user }: { stories: Story[]; user: any }) {
             )}
           </>
         ) : <p className="text-sm text-red-600" data-testid="period-bad">Pick a start day that is not after the end day.</p>}
-        <p className="text-[11px] text-muted-foreground">Tap a number to open those stories. "Finished" counts stories marked Done in these days.</p>
+        <p className="text-xs text-muted-foreground">"Finished" counts stories marked Done in these days.</p>
       </CardContent>
     </Card>
   );
@@ -197,15 +192,15 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
   const mineBoard = (q = "") => `/global-kanban?mine=1${q ? "&" + q : ""}`;
   // Today: the four things to look at first. Each opens exactly those stories.
   const tiles = [
-    { key: "waiting", label: "Waiting for you", value: stats.waiting, sub: stats.waiting ? "accept when ready" : "nothing new", icon: Inbox, tone: "bg-primary/10 text-primary", to: "/global-kanban?board=assigned" },
-    { key: "today", label: "Due today", value: stats.dueToday, sub: "finish today", icon: CalendarClock, tone: "bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300", to: mineBoard("due=today") },
-    { key: "overdue", label: "Overdue", value: stats.overdue, sub: stats.overdue ? "need attention" : "all on time", icon: AlertTriangle, tone: "bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-300", to: mineBoard("scope=overdue") },
-    { key: "done", label: "Done today", value: stats.doneToday, sub: "well done", icon: CheckCircle2, tone: "bg-green-100 dark:bg-green-500/20 text-green-600 dark:text-green-300", to: mineBoard(`scope=completed&from=${encodeURIComponent(stats.dayStart)}`) },
+    { key: "waiting", label: "Waiting for you", value: stats.waiting, sub: stats.waiting ? "accept or decline" : "nothing new", icon: Inbox, tone: "text-foreground", to: "/global-kanban?board=assigned" },
+    { key: "today", label: "Due today", value: stats.dueToday, sub: "finish today", icon: CalendarClock, tone: stats.dueToday ? "text-amber-600 dark:text-amber-300" : "text-foreground", to: mineBoard("due=today") },
+    { key: "overdue", label: "Overdue", value: stats.overdue, sub: stats.overdue ? "need attention" : "all on time", icon: AlertTriangle, tone: stats.overdue ? "text-red-600 dark:text-red-300" : "text-foreground", to: mineBoard("scope=overdue") },
+    { key: "done", label: "Done today", value: stats.doneToday, sub: "well done", icon: CheckCircle2, tone: stats.doneToday ? "text-green-600 dark:text-green-300" : "text-foreground", to: mineBoard(`scope=completed&from=${encodeURIComponent(stats.dayStart)}`) },
   ];
-  // My three boards, with how much is open on each
-  const boardTiles = [
-    { key: "board-mine", label: "Mine", value: stats.boards.mine, sub: "open · everything I committed to", icon: KanbanSquare, to: "/global-kanban?board=mine" },
-    { key: "board-assigned", label: "Assigned to me", value: stats.waiting, sub: stats.waiting ? "new · accept or decline" : "nothing new", icon: Inbox, to: "/global-kanban?board=assigned" },
+  // My three boards. "Assigned to me" has no count here: it is the "Waiting for you" tile above.
+  const boardTiles: { key: string; label: string; value?: number; sub: string; icon: typeof Inbox; to: string }[] = [
+    { key: "board-mine", label: "Mine", value: stats.boards.mine, sub: "open stories", icon: KanbanSquare, to: "/global-kanban?board=mine" },
+    { key: "board-assigned", label: "Assigned to me", sub: "new work from others", icon: Inbox, to: "/global-kanban?board=assigned" },
     { key: "board-given", label: "Assigned by me", value: stats.boards.given, sub: stats.boards.givenNotAccepted ? `open · ${stats.boards.givenNotAccepted} not accepted yet` : "open · I gave to others", icon: Send, to: "/global-kanban?board=given" },
   ];
 
@@ -214,8 +209,8 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
   const delegatesMost = d.open > 0 && d.open >= stats.boards.mine + stats.boards.assigned;
   const givenBoard = (q: string) => `/global-kanban?board=given${q ? "&" + q : ""}`;
   const delegatedBlock = d.open + d.doneToday > 0 && (
-    <Card className="macos-card border-none" data-testid="work-given-out">
-      <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><Send className="h-4 w-4 text-primary" />Work I gave out</CardTitle></CardHeader>
+    <Card data-testid="work-given-out">
+      <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm flex items-center gap-2"><Send className="h-4 w-4 text-muted-foreground" />Work I gave out</CardTitle></CardHeader>
       <CardContent className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 p-3 pt-0 sm:p-6 sm:pt-0">
         {[
           { key: "open", label: "open", value: d.open, to: givenBoard(""), tone: "text-foreground", icon: KanbanSquare },
@@ -226,9 +221,9 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
           { key: "done", label: "done today", value: d.doneToday, to: givenBoard(`scope=completed&from=${encodeURIComponent(stats.dayStart)}`), tone: d.doneToday ? "text-green-600 dark:text-green-300" : "text-muted-foreground", icon: CheckCircle2 },
         ].map((t) => (
           <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`given-${t.key}`}
-            className="text-left rounded-xl border bg-white/60 dark:bg-white/[0.05] p-3 hover:shadow-sm transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
-            <p className={cn("text-2xl font-bold leading-none tabular-nums", t.tone)}>{t.value}</p>
-            <p className="text-xs text-muted-foreground mt-1 truncate">{t.label}</p>
+            className="text-left rounded-xl border p-3 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
+            <p className={cn("text-2xl font-semibold leading-none tabular-nums", t.tone)}>{t.value}</p>
+            <p className="text-xs text-muted-foreground mt-1">{t.label}</p>
           </button>
         ))}
       </CardContent>
@@ -244,43 +239,85 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
 
       {delegatesMost && delegatedBlock}
 
-
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
         {tiles.map((t) => (
           <button key={t.label} type="button" onClick={() => setLocation(t.to)} data-testid={`mywork-${t.key}`} title={`Show: ${t.label}`}
-            className="text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <Card className="macos-card border-none h-full transition-shadow hover:shadow-md cursor-pointer">
-            <CardContent className="p-3 sm:p-4 flex items-center gap-3">
-              <div className={cn("p-2.5 rounded-xl shrink-0", t.tone)}>
-                <t.icon className="h-5 w-5" />
+            className="text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <Card className="h-full transition-colors hover:bg-muted/40 cursor-pointer">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-medium text-muted-foreground">{t.label}</p>
+                <t.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
               </div>
-              <div className="min-w-0">
-                <p className="text-2xl font-bold leading-none">{t.value}</p>
-                <p className="text-xs font-medium mt-1 leading-tight">{t.label}</p>
-                <p className="text-[11px] text-muted-foreground leading-tight">{t.sub}</p>
-              </div>
+              <p className={cn("mt-1 text-2xl font-semibold leading-none tabular-nums", t.tone)}>{t.value}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t.sub}</p>
             </CardContent>
           </Card>
           </button>
         ))}
       </div>
 
+      {/* What to do next, and who is waiting for an answer. MentionInbox renders nothing when empty. */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 items-start [&>*]:min-w-0 lg:[&>*:only-child]:col-span-2">
+        <Card>
+          <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm">Up next</CardTitle></CardHeader>
+          <CardContent className="space-y-1 p-3 pt-0 sm:p-6 sm:pt-0">
+            {stats.upNext.length === 0 && <p className="text-sm text-muted-foreground">Nothing open. You're all caught up.</p>}
+            {stats.upNext.map((s) => {
+              const late = new Date(s.dueDate).getTime() < Date.now();
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setLocation(`/global-kanban?story=${s.id}`)}
+                  className="w-full min-w-0 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted/60 min-h-[44px]"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium truncate">{s.title}</span>
+                    <span className="block text-xs text-muted-foreground truncate">{labelOf(s)}</span>
+                  </span>
+                  <span className={cn("text-xs shrink-0", late ? "text-red-600 dark:text-red-300 font-semibold" : "text-muted-foreground")}>
+                    {format(new Date(s.dueDate), "d MMM")}
+                  </span>
+                </button>
+              );
+            })}
+          </CardContent>
+        </Card>
+        <MentionInbox />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 [&>*]:min-w-0" data-testid="my-boards">
+        {boardTiles.map((t) => (
+          <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`mywork-${t.key}`} title={`Open ${t.label}`}
+            className="text-left rounded-xl border bg-card p-3 sm:p-4 flex items-center gap-3 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
+            <t.icon className="h-5 w-5 text-muted-foreground shrink-0" />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">{t.label}{t.value !== undefined && <span className="ml-1 tabular-nums">{t.value}</span>}</span>
+              <span className="block text-xs text-muted-foreground truncate">{t.sub}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {!delegatesMost && delegatedBlock}
+
       <PeriodWork stories={stories} user={user} />
 
       {/* Individual Progress Visualization */}
       {stats.overallProgress.total > 0 && (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0" data-testid="my-progress-charts">
-          <Card className="macos-card border-none">
-            <CardHeader className="pb-2">
+          <Card>
+            <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-sm flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-primary" />
+                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
                   My Story Progress
                 </CardTitle>
                 <span className={cn(
-                  "text-lg font-bold tabular-nums",
+                  "text-lg font-semibold tabular-nums",
                   stats.overallProgress.percent >= 80 ? "text-emerald-600 dark:text-emerald-300" :
-                  stats.overallProgress.percent >= 50 ? "text-primary" : "text-amber-600 dark:text-amber-300"
+                  stats.overallProgress.percent >= 50 ? "text-foreground" : "text-amber-600 dark:text-amber-300"
                 )} data-testid="my-overall-progress-pct">
                   {stats.overallProgress.percent}%
                 </span>
@@ -296,8 +333,8 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
               <div className="h-[160px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stats.statusChart} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                    <XAxis dataKey="name" fontSize={11} tickLine={false} axisLine={false} stroke="#888" />
-                    <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} stroke="#888" />
+                    <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} stroke="hsl(var(--muted-foreground))" />
+                    <YAxis allowDecimals={false} fontSize={12} tickLine={false} axisLine={false} stroke="hsl(var(--muted-foreground))" />
                     <Tooltip
                       cursor={{ fill: "hsl(var(--muted-foreground) / 0.1)" }}
                       contentStyle={{ borderRadius: "10px", background: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))", border: "1px solid hsl(var(--border))", fontSize: "12px" }}
@@ -314,11 +351,11 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
             </CardContent>
           </Card>
 
-          <Card className="macos-card border-none">
-            <CardHeader className="pb-2">
+          <Card>
+            <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-sm flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-emerald-500" />
+                  <Trophy className="h-4 w-4 text-muted-foreground" />
                   Last 7 Days Completed
                 </CardTitle>
                 <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-300 tabular-nums">
@@ -330,8 +367,8 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
               <div className="h-[168px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stats.last7Days} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                    <XAxis dataKey="day" fontSize={11} tickLine={false} axisLine={false} stroke="#888" />
-                    <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} stroke="#888" />
+                    <XAxis dataKey="day" fontSize={12} tickLine={false} axisLine={false} stroke="hsl(var(--muted-foreground))" />
+                    <YAxis allowDecimals={false} fontSize={12} tickLine={false} axisLine={false} stroke="hsl(var(--muted-foreground))" />
                     <Tooltip
                       cursor={{ fill: "hsl(var(--muted-foreground) / 0.1)" }}
                       contentStyle={{ borderRadius: "10px", background: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))", border: "1px solid hsl(var(--border))", fontSize: "12px" }}
@@ -347,64 +384,19 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 [&>*]:min-w-0" data-testid="my-boards">
-        {boardTiles.map((t) => (
-          <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`mywork-${t.key}`} title={`Open ${t.label}`}
-            className="text-left rounded-2xl border bg-white/70 dark:bg-white/[0.08] p-3 sm:p-4 flex items-center gap-3 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
-            <t.icon className="h-5 w-5 text-muted-foreground shrink-0" />
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold">{t.label} <span className="text-primary">{t.value}</span></span>
-              <span className="block text-xs text-muted-foreground truncate">{t.sub}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-
-      <MentionInbox />
-
-      {!delegatesMost && delegatedBlock}
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0">
-        <Card className="macos-card border-none">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">My open stories by client temperature</CardTitle></CardHeader>
-          <CardContent className="grid grid-cols-3 gap-2 p-3 pt-0 sm:p-6 sm:pt-0">
-            {TEMPS.map(({ stage, icon: Icon, tone }) => (
-              <button key={stage} type="button" onClick={() => setLocation(mineBoard(`scope=open&stage=${stage}`))} title={`Show my open stories for ${stage} clients`} className={cn("rounded-xl border p-2 sm:p-3 text-center min-w-0 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary", tone)} data-testid={`my-temp-${stage}`}>
-                <Icon className="h-4 w-4 mx-auto mb-1" />
-                <p className="text-2xl font-bold leading-none">{stats.byTemp[stage]}</p>
-                <p className="text-xs mt-1">{stage}</p>
-                <p className="text-[10px] opacity-70 leading-tight">{stats.clientsByTemp[stage]} my client{stats.clientsByTemp[stage] === 1 ? "" : "s"}</p>
-              </button>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card className="macos-card border-none">
-          <CardHeader className="pb-2"><CardTitle className="text-sm">Up next</CardTitle></CardHeader>
-          <CardContent className="space-y-1">
-            {stats.upNext.length === 0 && <p className="text-sm text-muted-foreground">Nothing open. You're all caught up.</p>}
-            {stats.upNext.map((s) => {
-              const late = new Date(s.dueDate).getTime() < Date.now();
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setLocation(`/global-kanban?story=${s.id}`)}
-                  className="w-full min-w-0 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-black/5 dark:hover:bg-white/10 min-h-[44px]"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium truncate">{s.title}</span>
-                    <span className="block text-xs text-muted-foreground truncate">{labelOf(s)}</span>
-                  </span>
-                  <span className={cn("text-xs shrink-0", late ? "text-red-600 dark:text-red-300 font-semibold" : "text-muted-foreground")}>
-                    {format(new Date(s.dueDate), "d MMM")}
-                  </span>
-                </button>
-              );
-            })}
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm">My open stories by client temperature</CardTitle></CardHeader>
+        <CardContent className="grid grid-cols-3 gap-2 p-3 pt-0 sm:p-6 sm:pt-0">
+          {TEMPS.map(({ stage, icon: Icon, tone }) => (
+            <button key={stage} type="button" onClick={() => setLocation(mineBoard(`scope=open&stage=${stage}`))} title={`Show my open stories for ${stage} clients`} className={cn("rounded-xl border p-2 sm:p-3 text-center min-w-0 transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary", tone)} data-testid={`my-temp-${stage}`}>
+              <Icon className="h-4 w-4 mx-auto mb-1" />
+              <p className="text-2xl font-semibold leading-none">{stats.byTemp[stage]}</p>
+              <p className="text-xs mt-1">{stage}</p>
+              <p className="text-xs leading-tight">{stats.clientsByTemp[stage]} my client{stats.clientsByTemp[stage] === 1 ? "" : "s"}</p>
+            </button>
+          ))}
+        </CardContent>
+      </Card>
     </section>
   );
 }

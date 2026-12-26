@@ -85,6 +85,14 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
   }, [open, storyError]);
   const [activeTab, setActiveTab] = useState("details");
   const [showMeta, setShowMeta] = useState(false);
+  // Below the md breakpoint the sidebar is folded away
+  const [isPhone, setIsPhone] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsPhone(mq.matches);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const [newComment, setNewComment] = useState("");
   const [commentAttachment, setCommentAttachment] = useState<File | null>(null);
   const [draftSubject, setDraftSubject] = useState("");
@@ -189,6 +197,14 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
 
   if (!story) return null;
+
+  // One copy only: in the header on phones, in the sidebar otherwise
+  const acceptBox = isWaiting(story as any, user as any) ? (
+    <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-2" data-testid="modal-accept">
+      <p className="text-sm">{giverName} gave you this story.</p>
+      <AcceptDecline story={story as any} giverName={giverName} onDone={() => onOpenChange(false)} />
+    </div>
+  ) : null;
 
   const handlePostComment = async () => {
     if (!newComment.trim() && !commentAttachment) return;
@@ -414,10 +430,10 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
     <>
       <ImageViewer images={storyImages} index={viewerIndex} onIndex={setViewerIndex} onClose={() => setViewerIndex(null)} />
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-4xl lg:max-w-6xl h-[calc(100vh-1rem)] sm:h-[85vh] p-0 gap-0 overflow-hidden glass-panel border-white/20 dark:border-white/10 [&>button]:hidden">
+        <DialogContent className="max-w-4xl lg:max-w-6xl min-[1800px]:max-w-7xl h-[calc(100dvh-1rem)] sm:h-[85vh] p-0 gap-0 overflow-hidden bg-background border-border [&>button]:hidden">
           <div className="flex flex-col md:flex-row h-full overflow-hidden">
             {/* Meta & Status: a collapsible strip on top for phones, a left sidebar from md up */}
-            <div className="w-full md:w-72 shrink-0 bg-muted/30 border-b md:border-b-0 md:border-r border-white/10 dark:border-white/10">
+            <div className="w-full md:w-72 shrink-0 bg-muted/30 border-b md:border-b-0 md:border-r border-border">
               <button
                 type="button"
                 className="md:hidden w-full flex items-center justify-between gap-2 px-4 py-3 min-h-11 text-sm font-medium"
@@ -434,7 +450,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                   <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Status</h4>
                   <Badge variant="outline" className={cn(
                     "w-full justify-center py-1.5 text-sm",
-                    story.status === 'Done' ? "bg-green-500/10 text-green-600 dark:text-green-300 border-green-500/20" : "bg-white/50 dark:bg-white/[0.08]"
+                    story.status === 'Done' ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20" : "bg-background"
                   )}>
                     {story.status}
                   </Badge>
@@ -442,7 +458,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
 
                 <div>
                   <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Assignee</h4>
-                  <div className="flex items-center gap-3 p-2 rounded-lg bg-white/40 dark:bg-white/[0.05] border border-white/20 dark:border-white/10">
+                  <div className="flex items-center gap-3 p-2 rounded-lg bg-background border border-border">
                     <Avatar className="h-8 w-8">
                       <AvatarFallback>{(story.person || 'U').charAt(0)}</AvatarFallback>
                     </Avatar>
@@ -492,12 +508,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                   </div>
                 )}
 
-                {isWaiting(story as any, user as any) && (
-                  <div className="rounded-xl border border-primary/30 bg-primary/[0.05] p-3 space-y-2" data-testid="modal-accept">
-                    <p className="text-sm">{giverName} gave you this story. Accept it and pick when you'll do it, or decline with a reason.</p>
-                    <AcceptDecline story={story as any} giverName={giverName} onDone={() => onOpenChange(false)} />
-                  </div>
-                )}
+                {!isPhone && acceptBox}
 
                 {story.recurringTaskId && (story as any).occurrenceDate && <StoryAttendance userId={story.assignedTo} date={(story as any).occurrenceDate} />}
                 {story.recurringTaskId && <RepeatControls ruleId={story.recurringTaskId} storyId={story.id} setBy={giverName} onDeleteCopy={() => { deleteStory(story.id); onOpenChange(false); }} onChanged={() => onOpenChange(false)} copyLabel={(story as any).occurrenceDate ? format(new Date((story as any).occurrenceDate + 'T12:00:00'), 'd MMM') : ''} />}
@@ -506,7 +517,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                   <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Tags</h4>
                   <div className="flex flex-wrap gap-2">
                     {(story.tags || []).map((tag: string) => (
-                      <Badge key={tag} variant="secondary" className="text-xs bg-white/50 dark:bg-white/[0.08] hover:bg-white/70 dark:hover:bg-white/10 transition-colors">
+                      <Badge key={tag} variant="secondary" className="text-xs">
                         {tag}
                       </Badge>
                     ))}
@@ -518,26 +529,27 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
 
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col min-w-0 min-h-0">
-              <div className="p-4 sm:p-6 border-b border-white/10 dark:border-white/10">
+              <div className="p-3 sm:p-6 border-b border-border">
                 <DialogHeader className="text-left">
-                  <div className="flex items-start justify-between gap-4">
-                    <DialogTitle className="text-2xl font-bold leading-tight pr-2">
+                  {/* Phones: the icons get their own row, so the title has the full width */}
+                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                    <DialogTitle className="min-w-0 sm:flex-1 text-lg sm:text-2xl font-semibold leading-tight break-words">
                       {isEditing ? (
                         <Input
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
-                          className="text-2xl font-bold bg-white/60 dark:bg-white/[0.08] border-primary/40 h-auto py-1"
+                          className="text-lg sm:text-2xl font-semibold bg-background h-auto py-1"
                           data-testid="input-edit-title"
                         />
                       ) : story.title}
                     </DialogTitle>
-                    <div className="flex gap-1.5 flex-shrink-0">
+                    <div className="flex gap-1.5 flex-shrink-0 self-end sm:self-auto">
                       {isEditing ? (
                         <>
                           <Button
-                            variant="outline"
                             size="icon"
-                            className="rounded-full h-8 w-8 text-green-600 dark:text-green-300 border-green-300 dark:border-green-500/40 hover:bg-green-50"
+                            className="rounded-full h-9 w-9"
+                            aria-label="Save changes"
                             onClick={saveEdits}
                             data-testid="button-save-story"
                             title="Save changes"
@@ -547,8 +559,9 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           <Button
                             variant="outline"
                             size="icon"
-                            className="rounded-full h-8 w-8"
+                            className="rounded-full h-9 w-9"
                             onClick={() => setIsEditing(false)}
+                            aria-label="Cancel editing"
                             title="Cancel editing"
                           >
                             <X className="h-4 w-4" />
@@ -560,7 +573,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           <Button
                             variant="outline"
                             size="icon"
-                            className="rounded-full h-8 w-8 text-primary hover:bg-primary/10 hover:border-primary"
+                            className="rounded-full h-9 w-9"
                             onClick={startEditing}
                             data-testid="button-edit-story"
                             aria-label="Edit story"
@@ -571,7 +584,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           <Button
                             variant="outline"
                             size="icon"
-                            className={cn("rounded-full h-8 w-8", showTimeLog && "bg-primary/10 border-primary")}
+                            className={cn("rounded-full h-9 w-9", showTimeLog && "bg-muted border-foreground")}
                             onClick={() => setShowTimeLog(!showTimeLog)}
                             data-testid="button-time-log"
                             aria-label="Log time"
@@ -584,7 +597,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           <Button
                             variant="outline"
                             size="icon"
-                            className="rounded-full h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 hover:border-destructive"
+                            className="rounded-full h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10 hover:border-destructive"
                             onClick={() => setShowDeleteConfirm(true)}
                             data-testid="button-delete-story"
                             aria-label="Delete story"
@@ -596,7 +609,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="rounded-full h-8 w-8 ml-1"
+                            className="rounded-full h-9 w-9 ml-1"
                             onClick={() => onOpenChange(false)}
                             data-testid="button-close-story"
                             aria-label="Close"
@@ -608,17 +621,28 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                       )}
                     </div>
                   </div>
-                  <DialogDescription className="mt-2 text-base">
-                    {story.leadId ? 'Lead' : 'Client'}: <span className="font-medium text-primary">{client?.name || (story.leadId ? 'Unknown Lead' : 'Unknown Client')}</span>
+                  <DialogDescription className="mt-1 sm:mt-2 text-sm sm:text-base break-words">
+                    {story.leadId ? 'Lead' : 'Client'}: <span className="font-medium text-foreground">{client?.name || (story.leadId ? 'Unknown Lead' : 'Unknown Client')}</span>
                     {client?.contactName && (
                       <span className="text-muted-foreground"> ({client.contactName})</span>
                     )}
                   </DialogDescription>
                 </DialogHeader>
 
+                {/* Phones: the sidebar is folded away, so due date, priority and Accept / Decline sit here */}
+                <div className="md:hidden mt-2 space-y-2">
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground" data-testid="header-facts">
+                    <span className={cn(story.dueDate && story.status !== 'Done' && new Date(story.dueDate).getTime() < Date.now() && "font-medium text-destructive")}>
+                      {story.dueDate ? `Due ${format(new Date(story.dueDate), 'MMM d')}` : 'No due date'}
+                    </span>
+                    <span>{story.priority} priority</span>
+                  </div>
+                  {isPhone && acceptBox}
+                </div>
+
                 {/* Time Log Panel */}
                 {showTimeLog && (
-                  <div className="mt-4 p-4 rounded-lg bg-white/40 dark:bg-white/[0.05] border border-white/20 dark:border-white/10 animate-in fade-in slide-in-from-top-2">
+                  <div className="mt-4 p-4 rounded-lg bg-muted/40 border border-border animate-in fade-in slide-in-from-top-2">
                     <div className="flex items-center justify-between mb-3">
                       <h4 className="text-sm font-medium flex items-center gap-2">
                         <Clock className="h-4 w-4" />
@@ -638,7 +662,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           placeholder="e.g., 2.5"
                           value={timeLogHours}
                           onChange={(e) => setTimeLogHours(e.target.value)}
-                          className="bg-white/60 dark:bg-white/[0.08]"
+                          className="bg-background"
                           data-testid="input-time-hours"
                         />
                       </div>
@@ -648,7 +672,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           placeholder="What did you work on?"
                           value={timeLogNote}
                           onChange={(e) => setTimeLogNote(e.target.value)}
-                          className="bg-white/60 dark:bg-white/[0.08]"
+                          className="bg-background"
                           data-testid="input-time-note"
                         />
                       </div>
@@ -661,11 +685,11 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
               </div>
 
               <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0 min-w-0">
-                <div className="px-6 pt-4 border-b border-white/10 dark:border-white/10 bg-white/20 dark:bg-white/[0.05]">
-                  <TabsList className="bg-transparent p-0 gap-4 sm:gap-6 h-auto w-full">
+                <div className="px-3 sm:px-6 pt-3 sm:pt-4 border-b border-border">
+                  <TabsList className="bg-transparent p-0 gap-4 sm:gap-6 h-auto w-full justify-start overflow-x-auto no-scrollbar">
                     <TabsTrigger
                       value="details"
-                      className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none transition-all"
+                      className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all"
                       data-testid="tab-overview"
                     >
                       Overview
@@ -673,7 +697,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                     {isSalesStory && (
                       <TabsTrigger
                         value="numbers"
-                        className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none transition-all gap-1.5"
+                        className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all gap-1.5"
                         data-testid="tab-numbers"
                       >
                         Daily numbers
@@ -684,14 +708,14 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                       <>
                         <TabsTrigger
                           value="email"
-                          className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none transition-all"
+                          className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all"
                           data-testid="tab-email"
                         >
                           Email Draft
                         </TabsTrigger>
                         <TabsTrigger
                           value="emails"
-                          className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none transition-all"
+                          className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all"
                           data-testid="tab-emails"
                         >
                           Emails ({sentEmails.length})
@@ -700,11 +724,11 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                     ) : (
                       <TabsTrigger
                         value="email-soon"
-                        className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none transition-all gap-1.5"
+                        className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all gap-1.5"
                         data-testid="tab-email-soon"
                       >
                         Email
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Coming soon</span>
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Coming soon</span>
                       </TabsTrigger>
                     )}
                   </TabsList>
@@ -715,14 +739,14 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                     <TabsContent value="details" className="mt-0 space-y-6 outline-none lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
                       <div className="space-y-6 min-w-0">
                       {isEditing ? (
-                        <div className="space-y-4 p-4 rounded-xl border border-primary/20 bg-primary/5">
-                          <p className="text-xs font-semibold text-primary uppercase tracking-wider">Editing Story</p>
+                        <div className="space-y-4 p-3 sm:p-4 rounded-xl border border-border bg-muted/30">
+                          <p className="text-xs font-semibold text-foreground uppercase tracking-wider">Editing Story</p>
                           <div className="space-y-2">
                             <Label className="text-xs">Description</Label>
                             <Textarea
                               value={editDescription}
                               onChange={(e) => setEditDescription(e.target.value)}
-                              className="bg-white/60 dark:bg-white/[0.08] min-h-[120px] resize-none"
+                              className="bg-background min-h-[120px] resize-none"
                               placeholder="Story description..."
                               data-testid="input-edit-description"
                             />
@@ -733,7 +757,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                               <select
                                 value={editStatus}
                                 onChange={(e) => setEditStatus(e.target.value)}
-                                className="w-full h-9 rounded-md border border-input bg-white/60 dark:bg-white/[0.08] px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                                className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
                                 data-testid="select-edit-status"
                               >
                                 <option value="To Do">To Do</option>
@@ -748,7 +772,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                               <select
                                 value={editPriority}
                                 onChange={(e) => setEditPriority(e.target.value)}
-                                className="w-full h-9 rounded-md border border-input bg-white/60 dark:bg-white/[0.08] px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                                className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
                                 data-testid="select-edit-priority"
                               >
                                 <option value="Low">Low</option>
@@ -762,7 +786,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                 users={users}
                                 value={editAssignedTo}
                                 onChange={setEditAssignedTo}
-                                className="h-9 bg-white/60 dark:bg-white/[0.08] focus:outline-none focus:ring-1 focus:ring-ring"
+                                className="h-9 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                                 testId="select-edit-assignee"
                               />
                             </div>
@@ -772,7 +796,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                 type="date"
                                 value={editDueDate}
                                 onChange={(e) => setEditDueDate(e.target.value)}
-                                className="bg-white/60 dark:bg-white/[0.08]"
+                                className="bg-background"
                                 data-testid="input-edit-due-date"
                               />
                             </div>
@@ -783,7 +807,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                 min="0"
                                 value={editHours}
                                 onChange={(e) => setEditHours(e.target.value)}
-                                className="bg-white/60 dark:bg-white/[0.08]"
+                                className="bg-background"
                                 data-testid="input-edit-hours"
                               />
                             </div>
@@ -792,7 +816,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                               <Input
                                 value={editTags}
                                 onChange={(e) => setEditTags(e.target.value)}
-                                className="bg-white/60 dark:bg-white/[0.08]"
+                                className="bg-background"
                                 placeholder="e.g. payment, followup"
                                 data-testid="input-edit-tags"
                               />
@@ -808,11 +832,11 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                       ) : (
                         <div className="space-y-2">
                           <Label className="text-muted-foreground text-xs uppercase tracking-wider">Description</Label>
-                          <div className="min-h-[64px] p-4 rounded-lg bg-white/40 dark:bg-white/[0.05] border border-white/20 dark:border-white/10 text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" data-testid="story-description">
+                          <div className="min-h-[64px] p-3 sm:p-4 rounded-lg bg-muted/30 border border-border text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" data-testid="story-description">
                             <div className={cn(longDescription && !descExpanded && "line-clamp-6")}>{story.description || 'No description provided.'}</div>
                           </div>
                           {longDescription && (
-                            <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={() => setDescExpanded((v) => !v)} data-testid="description-toggle">
+                            <button type="button" className="min-h-[32px] text-xs font-medium text-foreground underline"onClick={() => setDescExpanded((v) => !v)} data-testid="description-toggle">
                               {descExpanded ? 'Show less' : 'Show more'}
                             </button>
                           )}
@@ -848,7 +872,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                 size="sm"
                                 className={cn(
                                   "h-7 px-2 text-xs",
-                                  localProgress === val && "bg-primary/10 text-primary"
+                                  localProgress === val && "bg-muted font-semibold"
                                 )}
                                 disabled={!canWorkOn}
                                 onClick={() => {
@@ -875,21 +899,21 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                       ) : (
                         <div ref={commentsListRef} className="space-y-6 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1" data-testid="comments-list">
                           {comments.length === 0 ? (
-                            <p className="text-center text-muted-foreground py-8">No comments yet. Be the first to comment!</p>
+                            <p className="text-center text-sm text-muted-foreground py-6">No comments yet.</p>
                           ) : (
                             comments.map((comment: any) => (
-                              <div key={comment.id} className="flex gap-4 group" data-testid={`comment-${comment.id}`}>
+                              <div key={comment.id} className="flex gap-2 sm:gap-4 group"data-testid={`comment-${comment.id}`}>
                                 <Avatar className="h-8 w-8 mt-1">
                                   <AvatarFallback>{(comment.authorName || 'U').charAt(0)}</AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1 min-w-0 space-y-1">
-                                  <div className="flex items-center justify-between">
+                                  <div className="flex flex-wrap items-center justify-between gap-x-2">
                                     <p className="text-sm font-medium">{comment.authorName || 'Unknown'}</p>
                                     <p className="text-xs text-muted-foreground">
                                       {comment.createdAt ? format(new Date(comment.createdAt), 'MMM d, h:mm a') : ''}{comment.editedAt ? ' · edited' : ''}
                                     </p>
                                   </div>
-                                  <div className="p-3 rounded-r-xl rounded-bl-xl bg-white/50 dark:bg-white/[0.08] text-sm border border-white/10 dark:border-white/10 shadow-sm space-y-2">
+                                  <div className="p-3 rounded-r-xl rounded-bl-xl bg-muted/40 text-sm border border-border break-words space-y-2">
                                     {editingComment?.id === comment.id ? (
                                       <div className="space-y-2" data-testid={`comment-edit-box-${comment.id}`}>
                                         <Textarea value={editingComment!.text} onChange={(e) => setEditingComment({ id: comment.id, text: e.target.value })} className="macos-input min-h-[90px] text-base sm:text-sm" autoFocus data-testid="input-edit-comment" />
@@ -900,13 +924,13 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                       </div>
                                     ) : <MentionText body={comment.body} />}
                                     {comment.attachmentData && comment.attachmentName && (
-                                      <div className="mt-2 pt-2 border-t border-white/20 dark:border-white/10">
+                                      <div className="mt-2 pt-2 border-t border-border">
                                         {(() => {
                                           const a: Attachment = { id: comment.id, name: comment.attachmentName, type: comment.attachmentType, url: comment.attachmentData, by: comment.authorName };
                                           return isImage(a) ? (
                                             <div className="space-y-1.5">
                                               <button type="button" onClick={() => openImage(a)} className="block" aria-label={`View ${a.name}`} data-testid="comment-image">
-                                                <img src={a.url} alt={a.name} className="max-w-full max-h-48 rounded-lg border border-white/20 dark:border-white/10 cursor-zoom-in hover:opacity-90" />
+                                                <img src={a.url} alt={a.name} className="max-w-full max-h-48 rounded-lg border border-border cursor-zoom-in hover:opacity-90" />
                                               </button>
                                               <div className="flex items-center justify-between gap-2 min-w-0">
                                                 <p className="text-xs text-muted-foreground flex items-center gap-1 min-w-0"><Image className="h-3 w-3 shrink-0" /><span className="truncate">{a.name}</span></p>
@@ -914,8 +938,8 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                               </div>
                                             </div>
                                           ) : (
-                                            <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-primary/10 text-sm min-w-0" data-testid="comment-file">
-                                              <span className="flex items-center gap-2 min-w-0 text-primary"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{a.name}</span></span>
+                                            <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-muted text-sm min-w-0" data-testid="comment-file">
+                                              <span className="flex items-center gap-2 min-w-0 text-foreground"><FileText className="h-4 w-4 shrink-0" /><span className="truncate">{a.name}</span></span>
                                               <FileActions a={a} />
                                             </div>
                                           );
@@ -943,7 +967,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         </div>
                       )}
 
-                      <div className="flex gap-4 items-start mt-4 pt-4 border-t border-white/10 dark:border-white/10 sticky bottom-0 z-10 -mx-4 px-4 pb-3 bg-background/95 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 lg:bg-transparent lg:backdrop-blur-none" data-testid="comment-box">
+                      <div className="flex gap-2 sm:gap-4 items-start mt-4 pt-4 border-t border-border sticky bottom-0 z-10 -mx-4 px-4 pb-3 bg-background sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 lg:bg-transparent"data-testid="comment-box">
                         <Avatar className="h-8 w-8">
                           <AvatarFallback>{userName.charAt(0)}</AvatarFallback>
                         </Avatar>
@@ -952,16 +976,16 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                             placeholder="Write a comment... type @ to tag someone"
                             value={newComment}
                             onChange={setNewComment}
-                            className="bg-white/40 dark:bg-white/[0.05] border-white/20 dark:border-white/10 min-h-[80px] resize-none"
+                            className="bg-background min-h-[64px] sm:min-h-[80px] resize-none"
                             data-testid="input-comment"
                           />
 
                           {commentAttachment && (
-                            <div className="flex items-center gap-2 p-2 rounded-lg bg-primary/10 border border-primary/20">
+                            <div className="flex items-center gap-2 p-2 rounded-lg bg-muted border border-border min-w-0">
                               {commentAttachment.type.startsWith('image/') ? (
-                                <Image className="h-4 w-4 text-primary" />
+                                <Image className="h-4 w-4 shrink-0 text-muted-foreground" />
                               ) : (
-                                <FileText className="h-4 w-4 text-primary" />
+                                <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
                               )}
                               <span className="text-sm flex-1 truncate">{commentAttachment.name}</span>
                               <Button
@@ -987,7 +1011,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                 }}
                                 data-testid="input-comment-attachment"
                               />
-                              <div className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors p-2 rounded-lg hover:bg-white/40 dark:hover:bg-white/10">
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors p-2 rounded-lg hover:bg-muted">
                                 <Paperclip className="h-4 w-4" />
                                 Attach file
                               </div>
@@ -1022,16 +1046,15 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                       <div className="flex flex-col items-center justify-center text-center gap-2 py-16 text-muted-foreground" data-testid="email-coming-soon">
                         <Mail className="h-10 w-10 opacity-40" />
                         <p className="text-base font-medium text-foreground">Emailing clients is coming soon</p>
-                        <p className="text-sm max-w-sm">You'll be able to draft and send emails about this story from here.</p>
                       </div>
                     </TabsContent>
 
                     {canEmail && (<>
                     <TabsContent value="email" className="mt-0 space-y-6 outline-none">
-                      <div className="grid gap-4 p-4 sm:p-6 rounded-xl border border-white/20 dark:border-white/10 bg-white/30 dark:bg-white/[0.05]">
+                      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-3 sm:p-6 rounded-xl border border-border bg-card">
                         <div className="flex items-center justify-between">
                           <h3 className="font-medium flex items-center gap-2">
-                            <Mail className="h-4 w-4 text-primary" />
+                            <Mail className="h-4 w-4 text-muted-foreground" />
                             Draft Email to Client
                           </h3>
                         </div>
@@ -1045,18 +1068,15 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                               value={emailNotes}
                               onChange={(e) => setEmailNotes(e.target.value)}
                               placeholder="Add any specific points you want to mention in the email... (e.g., 'We completed the design phase', 'Need client approval on mockups', 'Schedule a call for next week')"
-                              className="min-h-[80px] bg-white/60 dark:bg-white/[0.08] text-sm"
+                              className="min-h-[80px] bg-background text-sm"
                               data-testid="input-email-notes"
                             />
-                            <p className="text-xs text-muted-foreground">
-                              The AI will use task details, progress, comments, and your notes to generate a professional email.
-                            </p>
                           </div>
 
                           <Button
                             variant="outline"
                             size="sm"
-                            className="w-full gap-2 border-primary/20 hover:bg-primary/10"
+                            className="w-full gap-2"
                             onClick={handleGenerateDraft}
                             disabled={isGeneratingEmail}
                             data-testid="button-generate-draft"
@@ -1083,7 +1103,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                   value={draftSubject}
                                   onChange={(e) => setDraftSubject(e.target.value)}
                                   placeholder="Subject line..."
-                                  className="bg-white/60 dark:bg-white/[0.08]"
+                                  className="bg-background"
                                   data-testid="input-email-subject"
                                 />
                               </div>
@@ -1093,7 +1113,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                   value={draftBody}
                                   onChange={(e) => setDraftBody(e.target.value)}
                                   placeholder="Email content..."
-                                  className="min-h-[200px] bg-white/60 dark:bg-white/[0.08] font-mono text-sm"
+                                  className="min-h-[200px] bg-background font-mono text-sm"
                                   data-testid="input-email-body"
                                 />
                               </div>
@@ -1101,7 +1121,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           )}
                         </div>
 
-                        <div className="flex justify-end gap-2 pt-2">
+                        <div className="flex flex-wrap justify-end gap-2 pt-2">
                           <Button
                             variant="ghost"
                             onClick={handleDiscardDraft}
@@ -1123,9 +1143,9 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                             Send Email
                           </Button>
                         </div>
-                        <p className="text-xs text-muted-foreground text-center mt-2">
+                        <p className="text-xs text-muted-foreground text-center break-words [overflow-wrap:anywhere]">
                           {client?.contactEmail
-                            ? `This sends the email to ${client.contactEmail} and saves it to the email history.`
+                            ? `Sends to ${client.contactEmail}.`
                             : "Add a contact email to this client before sending."}
                         </p>
                       </div>
@@ -1140,16 +1160,15 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         <div className="text-center py-8 text-muted-foreground">
                           <History className="h-12 w-12 mx-auto mb-3 opacity-50" />
                           <p>No emails sent yet.</p>
-                          <p className="text-sm mt-1">Use the "Email Draft" tab to generate and save emails.</p>
                         </div>
                       ) : (
                         <div className="space-y-4">
                           {sentEmails.map((email: any) => (
-                            <div key={email.id} className="p-4 rounded-xl border border-white/20 dark:border-white/10 bg-white/30 dark:bg-white/[0.05]" data-testid={`email-${email.id}`}>
-                              <div className="flex items-start justify-between mb-3">
-                                <div className="flex items-center gap-2">
-                                  <Mail className="h-4 w-4 text-primary" />
-                                  <span className="font-medium text-sm">{email.subject}</span>
+                            <div key={email.id} className="p-3 sm:p-4 rounded-xl border border-border bg-card min-w-0 [overflow-wrap:anywhere]" data-testid={`email-${email.id}`}>
+                              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                  <span className="font-medium text-sm min-w-0">{email.subject}</span>
                                 </div>
                                 <span className="text-xs text-muted-foreground">
                                   {email.sentAt ? format(new Date(email.sentAt), 'MMM d, yyyy h:mm a') : ''}
@@ -1158,7 +1177,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                               <div className="text-xs text-muted-foreground mb-2">
                                 To: {email.recipientName || 'Client'} {email.recipientEmail && `<${email.recipientEmail}>`}
                               </div>
-                              <div className="p-3 rounded-lg bg-white/40 dark:bg-white/[0.05] text-sm whitespace-pre-wrap border border-white/10 dark:border-white/10">
+                              <div className="p-3 rounded-lg bg-muted/40 text-sm whitespace-pre-wrap border border-border">
                                 {email.body}
                               </div>
                             </div>
@@ -1197,7 +1216,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
           <AlertDialogFooter className="gap-2 sm:gap-2">
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className={story.recurringTaskId ? "bg-amber-600 text-white hover:bg-amber-700" : "bg-destructive text-destructive-foreground hover:bg-destructive/90"}
+              className={story.recurringTaskId ? "bg-foreground text-background hover:bg-foreground/90" :"bg-destructive text-destructive-foreground hover:bg-destructive/90"}
               onClick={() => {
                 deleteStory(story.id);
                 setShowDeleteConfirm(false);

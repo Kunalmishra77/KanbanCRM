@@ -116,23 +116,18 @@ export default function Internal() {
   const totalShareholding = coFounders.reduce((acc, u) => acc + Number(u.shareholdingPercent || 0), 0);
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Internal Dashboard</h1>
-        <p className="text-muted-foreground">Founder-exclusive view of team, investments, and shareholding.</p>
-      </div>
+    <div className="space-y-6">
+      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Internal Dashboard</h1>
 
-      <div className="grid grid-cols-1 [&>*]:min-w-0 gap-6 md:grid-cols-3">
-        <Card className="macos-card border-none" data-testid="stat-card-team">
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 rounded-xl bg-blue-100/50 dark:bg-blue-500/20">
-                <Users className="h-6 w-6 text-blue-600 dark:text-blue-300" />
-              </div>
-            </div>
+      <div className="grid grid-cols-1 [&>*]:min-w-0 gap-3 md:grid-cols-3">
+        <Card data-testid="stat-card-team">
+          <CardContent className="p-4">
             <div>
-              <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Team Size</h3>
-              <div className="text-2xl font-bold tracking-tight text-foreground">{users.length}</div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-medium text-muted-foreground">Team Size</h3>
+                <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </div>
+              <div className="text-2xl font-semibold tracking-tight text-foreground">{users.length}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {ROLES.map((r) => `${users.filter(u => roleOf(u) === r).length} ${ROLE_LABELS[r]}`).join(', ')}
               </p>
@@ -140,16 +135,14 @@ export default function Internal() {
           </CardContent>
         </Card>
 
-        <Card className="macos-card border-none" data-testid="stat-card-investment">
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 rounded-xl bg-green-100/50 dark:bg-green-500/20">
-                <IndianRupee className="h-6 w-6 text-green-600 dark:text-green-300" />
-              </div>
-            </div>
+        <Card data-testid="stat-card-investment">
+          <CardContent className="p-4">
             <div>
-              <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Investment</h3>
-              <div className="text-2xl font-bold tracking-tight text-foreground">₹{totalInvestment.toLocaleString('en-IN')}</div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-medium text-muted-foreground">Total Investment</h3>
+                <IndianRupee className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </div>
+              <div className="text-2xl font-semibold tracking-tight text-foreground">₹{totalInvestment.toLocaleString('en-IN')}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {investments.length} investment record{investments.length !== 1 ? 's' : ''}
               </p>
@@ -157,16 +150,14 @@ export default function Internal() {
           </CardContent>
         </Card>
 
-        <Card className="macos-card border-none" data-testid="stat-card-shareholding">
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 rounded-xl bg-purple-100/50 dark:bg-purple-500/20">
-                <PieChart className="h-6 w-6 text-purple-600 dark:text-purple-300" />
-              </div>
-            </div>
+        <Card data-testid="stat-card-shareholding">
+          <CardContent className="p-4">
             <div>
-              <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Shareholding Allocated</h3>
-              <div className="text-2xl font-bold tracking-tight text-foreground">{totalShareholding.toFixed(1)}%</div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-medium text-muted-foreground">Shareholding Allocated</h3>
+                <PieChart className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </div>
+              <div className="text-2xl font-semibold tracking-tight text-foreground">{totalShareholding.toFixed(1)}%</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {(100 - totalShareholding).toFixed(1)}% unallocated
               </p>
@@ -176,24 +167,24 @@ export default function Internal() {
       </div>
 
       <Tabs defaultValue="team" className="space-y-6">
-        <TabsList className="macos-card border-none p-1 w-full">
-          <TabsTrigger value="team" data-testid="tab-team" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+        <TabsList className="w-full justify-start overflow-x-auto">
+          <TabsTrigger value="team" data-testid="tab-team">
             <Users className="h-4 w-4 mr-2" />
             Team
           </TabsTrigger>
-          <TabsTrigger value="investments" data-testid="tab-investments" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="investments" data-testid="tab-investments">
             <IndianRupee className="h-4 w-4 mr-2" />
             Investments
           </TabsTrigger>
-          <TabsTrigger value="shareholding" data-testid="tab-shareholding" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="shareholding" data-testid="tab-shareholding">
             <PieChart className="h-4 w-4 mr-2" />
             Shareholding
           </TabsTrigger>
-          <TabsTrigger value="activity" data-testid="tab-activity" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="activity" data-testid="tab-activity">
             <TrendingUp className="h-4 w-4 mr-2" />
             Activity
           </TabsTrigger>
-          <TabsTrigger value="documents" data-testid="tab-documents" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsTrigger value="documents" data-testid="tab-documents">
             <FolderOpen className="h-4 w-4 mr-2" />
             Documents
           </TabsTrigger>
@@ -232,7 +223,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <h3 className="text-lg font-semibold flex items-center gap-2">
-          <Building2 className="h-5 w-5 text-primary" />
+          <Building2 className="h-5 w-5 text-muted-foreground" />
           Founders ({coFounders.length})
         </h3>
         {canManage && (
@@ -246,7 +237,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
       <div>
         <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {coFounders.map(user => (
-            <Card key={user.id} className="macos-card border-none" data-testid={`user-card-${user.id}`}>
+            <Card key={user.id} data-testid={`user-card-${user.id}`}>
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
                   <Avatar className="h-12 w-12">
@@ -256,7 +247,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <h4 className="font-semibold text-foreground truncate">{user.firstName} {user.lastName}</h4>
-                      <Badge variant="secondary" className="bg-primary/10 text-primary text-xs">Founder</Badge>
+                      <Badge variant="secondary" className="text-xs">Founder</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground truncate">{user.email}</p>
                     <div className="flex items-center gap-2 mt-2">
@@ -279,7 +270,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
           Employees ({employees.length})
         </h3>
         {employees.length === 0 ? (
-          <Card className="macos-card border-none">
+          <Card>
             <CardContent className="p-6 sm:p-8 text-center text-muted-foreground">
               No employees registered yet. New team members will appear here after they sign in.
             </CardContent>
@@ -287,7 +278,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
         ) : (
           <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {employees.map(user => (
-              <Card key={user.id} className="macos-card border-none" data-testid={`user-card-${user.id}`}>
+              <Card key={user.id} data-testid={`user-card-${user.id}`}>
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
                     <Avatar className="h-12 w-12">
@@ -419,7 +410,7 @@ function MemberActions({ member }: { member: User }) {
             {!perms.leadDeskAccess({ userType, team: editTeam === 'none' ? null : editTeam } as any) || deskAccess ? (
               <label className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer" data-testid="desk-access">
                 <input type="checkbox" className="h-4 w-4 mt-0.5 accent-primary" checked={deskAccess} onChange={(e) => setDeskAccess(e.target.checked)} />
-                <span className="text-sm"><b>Lead Desk access</b><br /><span className="text-muted-foreground">Can see every lead, call and log. Founders, the Chief of Staff and the Sales team lead always have it.</span></span>
+                <span className="text-sm"><span className="font-semibold">Lead Desk access</span><br /><span className="text-muted-foreground">Can see every lead, call and log. Founders, the Chief of Staff and the Sales team lead always have it.</span></span>
               </label>
             ) : (
               <p className="text-xs text-muted-foreground rounded-lg border p-3">Lead Desk access: always on for this role.</p>
@@ -531,7 +522,6 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
               <DialogDescription>Record a new investment from a founder.</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
-              <p className="text-xs text-muted-foreground">Choose the founder and enter the amount.</p>
               <div className="space-y-2">
                 <Label>Founder</Label>
                 <Select value={newInvestment.userId} onValueChange={v => setNewInvestment({ ...newInvestment, userId: v })}>
@@ -584,7 +574,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
 
       <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2">
         {investmentsByUser.map(({ user, total }) => (
-          <Card key={user.id} className="macos-card border-none">
+          <Card key={user.id}>
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <Avatar className="h-10 w-10">
@@ -593,7 +583,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
                 </Avatar>
                 <div>
                   <h4 className="font-semibold">{user.firstName} {user.lastName}</h4>
-                  <p className="text-xl font-bold text-green-600 dark:text-green-300">₹{total.toLocaleString('en-IN')}</p>
+                  <p className="text-xl font-semibold tabular-nums">₹{total.toLocaleString('en-IN')}</p>
                 </div>
               </div>
             </CardContent>
@@ -601,7 +591,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
         ))}
       </div>
 
-      <Card className="macos-card border-none">
+      <Card>
         <CardHeader>
           <CardTitle className="text-base">All Investments</CardTitle>
         </CardHeader>
@@ -617,8 +607,8 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
                   data-testid={`investment-row-${inv.id}`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-green-100/50 dark:bg-green-500/20">
-                      <IndianRupee className="h-4 w-4 text-green-600 dark:text-green-300" />
+                    <div className="p-2 rounded-lg bg-muted">
+                      <IndianRupee className="h-4 w-4 text-muted-foreground" />
                     </div>
                     <div>
                       <p className="font-medium">{getUserName(inv.userId)}</p>
@@ -627,14 +617,14 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
-                      <p className="font-semibold text-green-600 dark:text-green-300">₹{Number(inv.amount).toLocaleString('en-IN')}</p>
+                      <p className="font-semibold tabular-nums">₹{Number(inv.amount).toLocaleString('en-IN')}</p>
                       <p className="text-xs text-muted-foreground flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
                         {format(new Date(inv.investedOn), 'MMM d, yyyy')}
                       </p>
                     </div>
                     {inv.fileName && (
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={inv.fileName} title={inv.fileName}>
                         <FileText className="h-4 w-4" />
                       </Button>
                     )}
@@ -661,7 +651,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
 }
 
 function ShareholdingSection({ coFounders, totalShareholding }: { coFounders: User[], totalShareholding: number }) {
-  const COLORS = ['hsl(var(--primary))', '#f97316', '#22c55e', '#8b5cf6', '#06b6d4', '#ec4899'];
+  const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
   const shareholdingData = [
     ...coFounders.map((user, index) => ({
@@ -672,14 +662,14 @@ function ShareholdingSection({ coFounders, totalShareholding }: { coFounders: Us
     {
       name: 'Unallocated',
       value: Math.max(0, 100 - totalShareholding),
-      color: '#e5e7eb',
+      color: 'hsl(var(--muted))',
     }
   ].filter(item => item.value > 0);
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 [&>*]:min-w-0 gap-6 lg:grid-cols-2">
-        <Card className="macos-card border-none">
+        <Card>
           <CardHeader>
             <CardTitle>Equity Distribution</CardTitle>
           </CardHeader>
@@ -712,7 +702,7 @@ function ShareholdingSection({ coFounders, totalShareholding }: { coFounders: Us
           </CardContent>
         </Card>
 
-        <Card className="macos-card border-none">
+        <Card>
           <CardHeader>
             <CardTitle>Shareholding Breakdown</CardTitle>
           </CardHeader>
@@ -765,7 +755,7 @@ function ActivitySection({ activityLog, users }: { activityLog: ActivityLog[], u
   };
 
   return (
-    <Card className="macos-card border-none">
+    <Card>
       <CardHeader>
         <CardTitle>Team Activity</CardTitle>
       </CardHeader>
@@ -925,10 +915,6 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
 
   const getCategoryColor = (category: string) => {
     switch (category) {
-      case 'legal': return 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300';
-      case 'financial': return 'bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300';
-      case 'contracts': return 'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300';
-      case 'general': return 'bg-muted text-foreground/80';
       default: return 'bg-muted text-foreground/80';
     }
   };
@@ -936,10 +922,7 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold">Company Documents</h3>
-          <p className="text-sm text-muted-foreground">Shared internal documents for founders only.</p>
-        </div>
+        <h3 className="text-lg font-semibold">Company Documents</h3>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button data-testid="button-add-document">
@@ -1042,26 +1025,25 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
       </div>
 
       {documents.length === 0 ? (
-        <Card className="macos-card border-none">
+        <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
-            <FolderOpen className="h-12 w-12 text-muted-foreground/50 mb-4" />
+            <FolderOpen className="h-10 w-10 text-muted-foreground/50 mb-4" />
             <p className="text-muted-foreground">No documents uploaded yet.</p>
-            <p className="text-sm text-muted-foreground">Click "Add Document" to upload your first document.</p>
           </CardContent>
         </Card>
       ) : (
         <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {documents.map(doc => (
-            <Card key={doc.id} className="macos-card border-none" data-testid={`document-card-${doc.id}`}>
+            <Card key={doc.id} data-testid={`document-card-${doc.id}`}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-lg bg-primary/10">
-                      <FileText className="h-5 w-5 text-primary" />
+                    <div className="p-2 rounded-lg bg-muted">
+                      <FileText className="h-5 w-5 text-muted-foreground" />
                     </div>
                     <div>
                       <h4 className="font-medium text-sm">{doc.title}</h4>
-                      <Badge className={`text-[10px] ${getCategoryColor(doc.category)}`}>
+                      <Badge className={`text-xs ${getCategoryColor(doc.category)}`}>
                         {doc.category}
                       </Badge>
                     </div>

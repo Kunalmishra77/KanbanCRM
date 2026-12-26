@@ -20,14 +20,6 @@ import { useState } from "react";
 
 const USER_TYPE_LABELS: Record<string, string> = ROLE_LABELS;
 
-const USER_TYPE_BADGE: Record<string, string> = {
-  'founder': 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-500/40',
-  'team_lead': 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/40',
-  'hr': 'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40',
-  'accountant': 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/40',
-  'employee': 'bg-muted text-foreground/80 border-border',
-};
-
 export default function Settings() {
   const { user } = useAuth();
   const isFounder = useIsFounder();
@@ -51,18 +43,13 @@ export default function Settings() {
   ];
 
   return (
-    <div className="container max-w-4xl py-4 sm:py-8 space-y-6 sm:space-y-8" data-testid="page-settings">
-      <div className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Manage your account settings and preferences.</p>
-      </div>
+    <div className="w-full max-w-4xl mx-auto space-y-6" data-testid="page-settings">
+      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Settings</h1>
 
-      <div className="grid gap-6">
-        <Card className="macos-card" data-testid="card-install-app">
-          <CardHeader className="flex flex-row items-center gap-4 pb-4">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <MonitorSmartphone className="h-5 w-5 text-primary" />
-            </div>
+      <div className="grid gap-4 [&>*]:min-w-0">
+        <Card data-testid="card-install-app">
+          <CardHeader className="flex flex-row items-center gap-3 space-y-0 pb-4">
+            <MonitorSmartphone className="h-5 w-5 shrink-0 text-muted-foreground" />
             <div>
               <CardTitle>Desktop &amp; mobile app</CardTitle>
               <CardDescription>Install AGENTiX for one-click access in its own window</CardDescription>
@@ -73,42 +60,32 @@ export default function Settings() {
           </CardContent>
         </Card>
 
-        <Card className="macos-card">
-          <CardHeader className="flex flex-row items-center gap-4 pb-4">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <User className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <CardTitle>Profile</CardTitle>
-              <CardDescription>Your account information</CardDescription>
-            </div>
+        <Card>
+          <CardHeader className="flex flex-row items-center gap-3 space-y-0 pb-4">
+            <User className="h-5 w-5 shrink-0 text-muted-foreground" />
+            <CardTitle>Profile</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-4">
-              <Avatar className="h-16 w-16 ring-2 ring-white/50 shadow-lg">
+              <Avatar className="h-16 w-16 shrink-0">
                 <AvatarImage src={user?.profileImageUrl || undefined} />
                 <AvatarFallback className="text-lg">
                   {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
                 </AvatarFallback>
               </Avatar>
-              <div className="space-y-1">
-                <p className="font-medium text-lg">{user?.firstName} {user?.lastName}</p>
-                <p className="text-sm text-muted-foreground">{user?.email}</p>
+              <div className="space-y-1 min-w-0">
+                <p className="font-medium text-lg break-words">{user?.firstName} {user?.lastName}</p>
+                <p className="text-sm text-muted-foreground break-all">{user?.email}</p>
                 <p className="text-xs text-muted-foreground capitalize">Role: {ROLE_LABELS[roleOf(user)]}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="macos-card">
-          <CardHeader className="flex flex-row items-center gap-4 pb-4">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Palette className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <CardTitle>Appearance</CardTitle>
-              <CardDescription>Customize how the app looks</CardDescription>
-            </div>
+        <Card>
+          <CardHeader className="flex flex-row items-center gap-3 space-y-0 pb-4">
+            <Palette className="h-5 w-5 shrink-0 text-muted-foreground" />
+            <CardTitle>Appearance</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-3">
@@ -119,19 +96,20 @@ export default function Settings() {
                     key={option.value}
                     variant="outline"
                     className={cn(
-                      "h-20 flex-col gap-2 rounded-xl transition-all",
-                      theme === option.value && "ring-2 ring-primary bg-primary/5 border-primary"
+                      "h-20 flex-col gap-2 rounded-xl",
+                      theme === option.value && "bg-secondary border-foreground/40"
                     )}
+                    aria-pressed={theme === option.value}
                     onClick={() => setTheme(option.value)}
                     data-testid={`button-theme-${option.value}`}
                   >
                     <option.icon className={cn(
                       "h-6 w-6",
-                      theme === option.value ? "text-primary" : "text-muted-foreground"
+                      theme === option.value ? "text-foreground" : "text-muted-foreground"
                     )} />
                     <span className={cn(
                       "text-sm",
-                      theme === option.value ? "font-medium text-primary" : "text-muted-foreground"
+                      theme === option.value ? "font-medium text-foreground" : "text-muted-foreground"
                     )}>
                       {option.label}
                     </span>
@@ -142,24 +120,19 @@ export default function Settings() {
           </CardContent>
         </Card>
         {isFounder && (
-          <Card className="macos-card">
-            <CardHeader className="flex flex-row items-center gap-4 pb-4">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <Users className="h-5 w-5 text-primary" />
-              </div>
-              <div className="flex-1">
-                <CardTitle>User Role Management</CardTitle>
-                <CardDescription>Assign roles to team members</CardDescription>
-              </div>
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center gap-3 space-y-0 pb-4">
+              <Users className="h-5 w-5 shrink-0 text-muted-foreground" />
+              <CardTitle className="flex-1">User Role Management</CardTitle>
               <Button size="sm" onClick={() => setShowAddMember(true)}>Add Member</Button>
             </CardHeader>
             <CardContent className="space-y-3">
               {(allUsers as any[]).map((u: any) => (
-                <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-secondary/40 border border-black/5 dark:border-white/10">
+                <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border">
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar className="h-8 w-8 shrink-0">
                       <AvatarImage src={u.profileImageUrl || undefined} />
-                      <AvatarFallback className="text-[11px]">{u.firstName?.charAt(0)}{u.lastName?.charAt(0)}</AvatarFallback>
+                      <AvatarFallback className="text-xs">{u.firstName?.charAt(0)}{u.lastName?.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{u.firstName} {u.lastName}</p>
@@ -168,7 +141,7 @@ export default function Settings() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {u.id === user?.id ? (
-                      <Badge variant="outline" className={cn("text-[11px]", USER_TYPE_BADGE[roleOf(u)])}>
+                      <Badge variant="outline" className="text-xs">
                         {USER_TYPE_LABELS[roleOf(u)]} (You)
                       </Badge>
                     ) : (

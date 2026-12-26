@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import { ThemeProvider, useTheme } from "next-themes";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/plus-jakarta-sans";
 import "./index.css";
 import { reportClientError, reloadForNewVersion } from "./lib/clientErrors";
 import { startAutoUpdate } from "./lib/autoUpdate";
@@ -26,7 +28,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 function ThemeColorSync() {
   const { resolvedTheme } = useTheme();
   useEffect(() => {
-    const color = resolvedTheme === "dark" ? "#080c17" : "#f5f5f9";
+    const color = resolvedTheme === "dark" ? "#0f1015" : "#f6f7f8";
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) {
       meta = document.createElement("meta");

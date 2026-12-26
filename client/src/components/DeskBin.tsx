@@ -22,7 +22,7 @@ export function DeskBin({ canPurge }: { canPurge: boolean }) {
   if (isLoading) return <p className="text-sm text-muted-foreground py-6 text-center">Opening the Bin…</p>;
   return (
     <div className="space-y-3" data-testid="desk-bin">
-      <p className="text-sm text-muted-foreground">Deleted leads stay here, with their whole history, until a founder empties the Bin. Nothing is lost by deleting.</p>
+      <p className="text-sm text-muted-foreground">Deleted leads keep their history until a founder empties the Bin.</p>
       {bin.length === 0 ? <p className="rounded-xl border p-8 text-center text-muted-foreground" data-testid="bin-empty">The Bin is empty.</p> : (
         <>
           <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-background/95 p-2.5" data-testid="bin-bar">
@@ -32,7 +32,7 @@ export function DeskBin({ canPurge }: { canPurge: boolean }) {
           </div>
           <ul className="grid gap-2" data-testid="bin-list">
             {bin.map((l) => (
-              <li key={l.id} className="flex items-center gap-3 rounded-xl border bg-white/70 dark:bg-white/[0.05] p-3" data-testid={`bin-row-${l.id}`}>
+              <li key={l.id} className="flex items-center gap-3 rounded-xl border bg-card p-3" data-testid={`bin-row-${l.id}`}>
                 <input type="checkbox" className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]" checked={sel.has(l.id)} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`} />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold truncate">{l.name}</p>

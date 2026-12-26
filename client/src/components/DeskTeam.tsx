@@ -13,7 +13,7 @@ const nameOf = (u: any) => `${u.firstName || ""} ${u.lastName || ""}`.trim() || 
 const sel = "h-10 rounded-lg border border-border bg-background px-2 text-sm cursor-pointer";
 
 function Num({ label, value, tone, testId }: { label: string; value: number; tone?: string; testId?: string }) {
-  return <div className="rounded-lg bg-muted/40 py-1.5 text-center" data-testid={testId}><p className={cn("text-base font-semibold tabular-nums", value ? tone : "")}>{value}</p><p className="text-[10px] leading-tight text-muted-foreground">{label}</p></div>;
+  return <div className="rounded-lg bg-muted/40 py-1.5 text-center" data-testid={testId}><p className={cn("text-base font-semibold tabular-nums", value ? tone : "")}>{value}</p><p className="px-0.5 text-xs leading-tight text-muted-foreground">{label}</p></div>;
 }
 
 /**
@@ -56,16 +56,17 @@ export function DeskTeam({ leads, users, canAssign, onOpenOwner, onOpen }: { lea
     });
 
   return (
-    <div className="space-y-6" data-testid="desk-team">
+    <div className="flex flex-col gap-6" data-testid="desk-team">
       <section className="space-y-2">
-        <div><h2 className="text-lg font-semibold">Sales team</h2><p className="text-sm text-muted-foreground">Each lead has one owner. The owner calls, tries to sell, and books a demo if the lead is interested.</p></div>
+        <h2 className="text-lg font-semibold">Sales team</h2>
+        <div className="grid gap-2 2xl:grid-cols-2 [&>*]:min-w-0">
         {sellers.map((u) => { const s = sellerStats(u.id); return (
           <Card key={u.id} className="macos-card border-none" data-testid={`seller-${nameOf(u)}`}><CardContent className="p-3 sm:p-4 space-y-2">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0"><p className="font-semibold truncate">{nameOf(u)}</p><p className="text-xs text-muted-foreground">{s.open} open · {s.total} in all</p></div>
               <Button variant="outline" size="sm" className="min-h-[40px]" onClick={() => onOpenOwner(u.id)} data-testid={`seller-open-${nameOf(u)}`}>See leads</Button>
             </div>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <div className="grid grid-cols-3 xl:grid-cols-6 gap-2 [&>*]:min-w-0">
               <Num label="Overdue" value={s.overdue} tone="text-red-600 dark:text-red-300" />
               <Num label="Never called" value={s.never} tone="text-amber-600 dark:text-amber-300" />
               <Num label="Not lifting" value={s.notLifting} tone="text-red-600 dark:text-red-300" />
@@ -75,10 +76,11 @@ export function DeskTeam({ leads, users, canAssign, onOpenOwner, onOpen }: { lea
             </div>
           </CardContent></Card>
         ); })}
+        </div>
       </section>
 
       <section className="space-y-2" data-testid="demo-team">
-        <div><h2 className="text-lg font-semibold">Demo team</h2><p className="text-sm text-muted-foreground">Vital, Kunal Mishra and Sonia give the demos. When a lead signs up, the demo giver takes it from there: onboarding and setup.</p></div>
+        <div><h2 className="text-lg font-semibold">Demo team</h2><p className="text-sm text-muted-foreground">Vital, Kunal Mishra and Sonia give demos and onboard sign-ups.</p></div>
         {hosts.map((u) => { const h = hostStats(u.id); return (
           <Card key={u.id} className="macos-card border-none" data-testid={`host-${nameOf(u)}`}><CardContent className="p-3 sm:p-4 space-y-2">
             <div className="flex items-center justify-between gap-3"><p className="font-semibold truncate">{nameOf(u)}</p><p className="text-xs text-muted-foreground">{h.given} demos given · {h.won} won</p></div>
@@ -92,8 +94,9 @@ export function DeskTeam({ leads, users, canAssign, onOpenOwner, onOpen }: { lea
         ); })}
       </section>
 
-      <section className="space-y-2" data-testid="unassigned">
-        <div className="flex items-end justify-between gap-2"><div><h2 className="text-lg font-semibold">Not assigned yet <span className="text-sm font-normal text-muted-foreground">· {unassigned.length}</span></h2><p className="text-sm text-muted-foreground">New leads wait here until someone owns them.</p></div>
+      {/* Shown first: leads nobody owns are the most urgent thing here */}
+      <section className="order-first space-y-2" data-testid="unassigned">
+        <div className="flex flex-wrap items-end justify-between gap-2"><h2 className="text-lg font-semibold">Not assigned yet <span className="text-sm font-normal text-muted-foreground">· {unassigned.length}</span></h2>
           {canAssign && unassigned.length > 1 && (
             <div className="flex items-center gap-2"><select className={sel} aria-label="Assign all to" value={pick.all ?? ""} onChange={(e) => setPick((p) => ({ ...p, all: e.target.value }))} data-testid="assign-all-to"><option value="">Assign all to…</option>{sellers.map((u) => <option key={u.id} value={u.id}>{nameOf(u)}</option>)}</select>
               <Button className="min-h-[40px]" disabled={!pick.all || assign.isPending} onClick={() => doAssign(unassigned.map((l) => l.id), pick.all)} data-testid="assign-all">Assign</Button></div>
@@ -101,7 +104,7 @@ export function DeskTeam({ leads, users, canAssign, onOpenOwner, onOpen }: { lea
         </div>
         {unassigned.length === 0 && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground text-center" data-testid="unassigned-empty">Every open lead has an owner.</p>}
         {unassigned.slice(0, 50).map((l) => (
-          <div key={l.id} className="rounded-xl border bg-white/60 dark:bg-white/[0.05] p-2.5 flex flex-wrap items-center gap-2" data-testid={`unassigned-${l.id}`}>
+          <div key={l.id} className="rounded-xl border bg-card p-2.5 flex flex-wrap items-center gap-2" data-testid={`unassigned-${l.id}`}>
             <button type="button" onClick={() => onOpen(l.id)} className="min-w-0 flex-1 text-left min-h-[40px]"><span className="block text-sm font-semibold truncate">{l.name}</span><span className="block text-xs text-muted-foreground">{l.phone} · {l.source} · {l.status}</span></button>
             {canAssign ? (<>
               <select className={sel} aria-label={`Assign ${l.name} to`} value={pick[l.id] ?? ""} onChange={(e) => setPick((p) => ({ ...p, [l.id]: e.target.value }))}><option value="">Choose…</option>{sellers.map((u) => <option key={u.id} value={u.id}>{nameOf(u)}</option>)}</select>

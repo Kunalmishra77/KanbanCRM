@@ -51,66 +51,46 @@ function getDeadlineStatus(story: Story): DeadlineStatus {
 
 const DEADLINE_STYLES: Record<DeadlineStatus, {
   cardClass: string;
-  borderColor?: string;
-  strip: string;
   badge?: { className: string; icon: React.ReactNode; label: string };
   dateClass: string;
   titleClass: string;
 }> = {
   done: {
     cardClass: "opacity-70",
-    strip: "bg-gray-300",
     dateClass: "text-muted-foreground",
     titleClass: "line-through text-muted-foreground",
   },
-  none: {
-    cardClass: "",
-    strip: "bg-transparent",
-    dateClass: "text-muted-foreground",
-    titleClass: "",
-  },
-  safe: {
-    cardClass: "",
-    borderColor: "#6ee7b7",
-    strip: "bg-emerald-400",
-    dateClass: "text-emerald-600 dark:text-emerald-300",
-    titleClass: "",
-  },
+  none: { cardClass: "", dateClass: "text-muted-foreground", titleClass: "" },
+  safe: { cardClass: "", dateClass: "text-muted-foreground", titleClass: "" },
   warning: {
-    cardClass: "animate-deadline-blink-orange",
-    borderColor: "#fb923c",
-    strip: "bg-orange-400",
+    cardClass: "border-l-4 border-l-amber-500",
     badge: {
-      className: "bg-orange-100 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-500/40",
-      icon: <Clock className="h-2.5 w-2.5 mr-1" />,
+      className: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+      icon: <Clock className="h-3 w-3 mr-1" />,
       label: "Due Soon",
     },
-    dateClass: "text-orange-600 dark:text-orange-300 font-semibold",
+    dateClass: "text-amber-700 dark:text-amber-300 font-medium",
     titleClass: "",
   },
   critical: {
-    cardClass: "animate-deadline-blink-red",
-    borderColor: "#f87171",
-    strip: "bg-red-500",
+    cardClass: "border-l-4 border-l-destructive",
     badge: {
-      className: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 border-red-200 dark:border-red-500/40",
-      icon: <AlertTriangle className="h-2.5 w-2.5 mr-1" />,
+      className: "border-destructive/30 bg-destructive/10 text-destructive",
+      icon: <AlertTriangle className="h-3 w-3 mr-1" />,
       label: "<24h",
     },
-    dateClass: "text-red-600 dark:text-red-300 font-bold",
+    dateClass: "text-destructive font-medium",
     titleClass: "",
   },
   overdue: {
-    cardClass: "bg-red-50/40 dark:bg-red-500/20",
-    borderColor: "#f87171",
-    strip: "bg-red-600",
+    cardClass: "border-l-4 border-l-destructive",
     badge: {
-      className: "bg-red-200 dark:bg-red-500/25 text-red-800 dark:text-red-300 border-red-300 dark:border-red-500/40",
-      icon: <AlertTriangle className="h-2.5 w-2.5 mr-1" />,
+      className: "border-destructive/30 bg-destructive/10 text-destructive",
+      icon: <AlertTriangle className="h-3 w-3 mr-1" />,
       label: "Overdue",
     },
-    dateClass: "text-red-700 dark:text-red-300 font-bold",
-    titleClass: "text-red-900 dark:text-red-300",
+    dateClass: "text-destructive font-medium",
+    titleClass: "",
   },
 };
 
@@ -120,13 +100,6 @@ const BOARD_TITLES: Record<string, string> = {
   mine: 'My Work', assigned: 'Assigned to me', given: 'Assigned by me', all: 'Team Board', me: 'All my stories',
 };
 const SWITCH_LABELS: Record<string, string> = { me: 'All my work', mine: 'Mine', assigned: 'Assigned to me', given: 'Assigned by me', all: 'Team' };
-const BOARD_HINTS: Record<string, string> = {
-  mine: 'Everything you committed to: your own stories, work you accepted and your routines.',
-  assigned: 'New work others gave you: accept it (pick when you will do it) or decline with a reason.',
-  given: 'Stories you gave to others, and how far they are.',
-  all: "Everyone's stories.",
-  me: 'Everything you have to do: your own stories and work others gave you.',
-};
 
 export default function GlobalKanban() {
   const { data: stories = [], isLoading } = useStories() as { data: Story[]; isLoading: boolean };
@@ -136,6 +109,7 @@ export default function GlobalKanban() {
   const { mutate: bulkDeleteStories, isPending: isBulkDeleting } = useBulkDeleteStories();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [selecting, setSelecting] = useState(false); // phones: checkboxes show only while selecting
   const { toast } = useToast();
   const isFounder = useIsFounder();
   const { user: me } = useAuth();
@@ -566,13 +540,15 @@ export default function GlobalKanban() {
   }
 
   return (
-    <div className="flex flex-col space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground" data-testid="board-title">My Work</h1>
-          <p className="text-muted-foreground">{board === 'all' && myTeam && !seesAllStories ? `Everyone in the ${myTeam} team.` : BOARD_HINTS[board]}</p>
-        </div>
-        <div className="flex w-full sm:w-auto items-center gap-3">
+    <div className="flex flex-col space-y-3 sm:space-y-5 animate-in fade-in duration-500">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl sm:text-3xl font-semibold tracking-tight text-foreground" data-testid="board-title">My Work</h1>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} data-testid="toggle-filters" aria-label="Filters"
+            className="sm:hidden inline-flex items-center justify-center gap-1 h-9 min-w-9 rounded-lg border border-border bg-background px-2 text-sm">
+            <Filter className="h-4 w-4" />
+            {activeFilterCount > 0 && <span className="rounded-full bg-foreground text-background text-xs min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center">{activeFilterCount}</span>}
+          </button>
 
           {/* VIEW MODE TOGGLE */}
           <div className="flex border border-border rounded-lg p-0.5 bg-muted/30 shrink-0">
@@ -580,6 +556,7 @@ export default function GlobalKanban() {
               variant={viewMode === 'list' ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setViewMode('list')}
+              aria-label="List"
               className="h-8 px-3 gap-1.5 text-xs font-medium"
             >
               <List className="h-3.5 w-3.5" />
@@ -589,6 +566,7 @@ export default function GlobalKanban() {
               variant={viewMode === 'board' ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setViewMode('board')}
+              aria-label="Board"
               className="h-8 px-3 gap-1.5 text-xs font-medium"
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -598,6 +576,7 @@ export default function GlobalKanban() {
               variant={viewMode === 'repeating' ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setViewMode('repeating')}
+              aria-label="Repeating"
               className="h-8 px-3 gap-1.5 text-xs font-medium"
               data-testid="view-repeating"
             >
@@ -607,7 +586,7 @@ export default function GlobalKanban() {
           </div>
 
           <Button
-            className="hidden sm:inline-flex gap-2 shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white dark:text-primary-foreground shrink-0"
+            className="hidden sm:inline-flex gap-2 shrink-0"
             onClick={() => setIsCreateOpen(true)}
           >
             <Plus className="h-4 w-4" />
@@ -627,12 +606,12 @@ export default function GlobalKanban() {
             onClick={() => openBoard(b)}
             data-testid={`board-${b}`}
             className={cn("shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3 h-9 text-sm transition-colors",
-              board === b ? "bg-background shadow text-foreground font-medium" : "text-muted-foreground hover:text-foreground")}
+              board === b ? "bg-background text-foreground font-medium": "text-muted-foreground hover:text-foreground")}
           >
             {SWITCH_LABELS[b]}
             <span className="text-xs text-muted-foreground">{boardCounts[b]}</span>
             {b === 'assigned' && waiting.length > 0 && (
-              <span className="rounded-full bg-primary text-white text-[10px] font-semibold h-[18px] px-1.5 inline-flex items-center justify-center" title={`${waiting.length} waiting for you to accept`}>{waiting.length} new</span>
+              <span className="rounded-full bg-foreground text-background text-xs font-medium h-5 px-1.5 inline-flex items-center justify-center"title={`${waiting.length} waiting for you to accept`}>{waiting.length} new</span>
             )}
           </button>
         ))}
@@ -647,12 +626,6 @@ export default function GlobalKanban() {
       )}
 
       {/* Simple filters: clients, who assigned it, due date, and (for managers) teams and people */}
-      <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} data-testid="toggle-filters"
-        className="sm:hidden inline-flex items-center gap-2 h-11 w-fit rounded-xl border border-border bg-background px-4 text-sm font-medium">
-        <Filter className="h-4 w-4" />
-        Filters
-        {activeFilterCount > 0 && <span className="rounded-full bg-primary text-white text-[11px] min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center">{activeFilterCount}</span>}
-      </button>
       <div className={cn("flex-wrap items-center gap-2", filtersOpen ? "flex" : "hidden sm:flex")} data-testid="board-filters">
         <MultiPicker
           allLabel="All clients & leads"
@@ -677,7 +650,7 @@ export default function GlobalKanban() {
           onChange={(e) => setDueFilter(e.target.value as DueFilter)}
           aria-label="Due date"
           data-testid="filter-due"
-          className={cn("h-9 rounded-lg border border-border bg-background px-2 text-sm cursor-pointer", dueFilter !== 'any' && "border-primary text-primary font-medium")}
+          className={cn("h-9 rounded-lg border border-border bg-background px-2 text-sm cursor-pointer", dueFilter !== 'any' && "border-foreground font-medium")}
         >
           <option value="any">Due: any date</option>
           <option value="overdue">Overdue</option>
@@ -716,7 +689,7 @@ export default function GlobalKanban() {
         {activeFilterCount > 0 && (
           <>
             <span className="text-xs text-muted-foreground">Showing {filteredStories.length} of {board === 'me' ? stories.filter((s) => me && isAssignedTo(s, me as any)).length : boardCounts[board as Board]}</span>
-            <button type="button" onClick={clearFilters} className="text-xs text-primary hover:underline">Clear</button>
+            <button type="button" onClick={clearFilters} className="text-xs text-foreground underline min-h-[28px] min-w-[36px]">Clear</button>
           </>
         )}
       </div>
@@ -727,7 +700,7 @@ export default function GlobalKanban() {
             Showing {({ overdue: 'overdue stories', open: 'open stories', done: 'finished stories', review: 'stories waiting for review', late: 'late work', missed: 'missed routines', unaccepted: 'stories not accepted yet', planned: 'stories due in the period', completed: 'stories finished in the period', due7: 'stories due in the next 7 days' } as Record<string, string>)[scope]} only
           </Badge>
           {clientStage && <Badge variant="outline" className="text-xs">{clientStage} clients</Badge>}
-          <button type="button" className="text-xs text-primary underline min-h-[36px]" onClick={() => { setScope(null); setClientStage(null); }} data-testid="scope-clear">Show all</button>
+          <button type="button" className="text-xs text-foreground underline min-h-[36px]" onClick={() => { setScope(null); setClientStage(null); }} data-testid="scope-clear">Show all</button>
         </div>
       )}
 
@@ -740,18 +713,18 @@ export default function GlobalKanban() {
           <div className="flex flex-col items-center justify-center py-12 border border-dashed rounded-xl bg-muted/5 text-center px-4" data-testid="assigned-empty">
             <CheckCircle2 className="h-8 w-8 text-muted-foreground/60 mb-2" />
             <p className="text-sm font-medium text-muted-foreground">No new work waiting for you.</p>
-            <p className="text-xs text-muted-foreground mt-1">Work you accepted is under <button type="button" className="text-primary underline" onClick={() => openBoard('mine')}>Mine</button>.</p>
+            <p className="text-xs text-muted-foreground mt-1">Accepted work is under <button type="button" className="text-foreground underline" onClick={() => openBoard('mine')}>Mine</button>.</p>
           </div>
         ) : null
       ) : viewMode === 'list' ? (
         <Tabs value={activeStatusTab} onValueChange={(val) => setActiveStatusTab(val as KanbanStatus)} className="w-full space-y-4">
-          <TabsList className="mb-2 bg-muted/40 w-full sm:w-auto overflow-x-auto justify-start h-auto p-1 gap-1">
+          <TabsList className="bg-muted/40 w-full sm:w-auto overflow-x-auto justify-start h-auto p-1 gap-1">
             {BOARD_COLUMNS.map(col => {
               const count = filteredStories.filter(s => s.status === col).length;
               return (
                 <TabsTrigger key={col} value={col} className="data-[state=active]:bg-background py-1.5 px-3 text-xs sm:text-sm font-medium rounded-md gap-2 shrink-0">
                   {col}
-                  <Badge variant="secondary" className="h-5 px-1.5 text-[10px] bg-muted/80 text-muted-foreground font-normal rounded-full">
+                  <Badge variant="secondary" className="h-5 px-1.5 text-xs bg-muted/80 text-muted-foreground font-normal rounded-full">
                     {count}
                   </Badge>
                 </TabsTrigger>
@@ -778,12 +751,20 @@ export default function GlobalKanban() {
             return (
               <TabsContent key={col} value={col} className="space-y-3 focus-visible:outline-none">
                 {col === 'Done' && (hiddenOldRoutines > 0 || showOldRoutines) && (
-                  <button type="button" onClick={() => setShowOldRoutines(!showOldRoutines)} className="text-xs text-primary underline min-h-[32px]" data-testid="toggle-old-routines">
+                  <button type="button" onClick={() => setShowOldRoutines(!showOldRoutines)} className="text-xs text-muted-foreground underline min-h-[32px]" data-testid="toggle-old-routines">
                     {showOldRoutines ? "Hide earlier days' routine copies" : `Show ${hiddenOldRoutines} earlier routine cop${hiddenOldRoutines === 1 ? 'y' : 'ies'} (previous days)`}
                   </button>
                 )}
                 {deletableStories.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2" data-testid={`select-bar-${col}`}>
+                  <div className="flex justify-end sm:hidden">
+                    <Button variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground" aria-pressed={selecting}
+                      onClick={() => { if (selecting) setSelectedIds(new Set()); setSelecting(!selecting); }}>
+                      {selecting ? "Done selecting" : "Select"}
+                    </Button>
+                  </div>
+                )}
+                {deletableStories.length > 0 && (
+                  <div className={cn("flex-wrap items-center justify-between gap-2 px-3 py-1", selecting ? "flex" : "hidden sm:flex")} data-testid={`select-bar-${col}`}>
                     <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
                       <Checkbox
                         checked={allSelected}
@@ -797,7 +778,7 @@ export default function GlobalKanban() {
                     </label>
                     {selectedIds.size > 0 && (
                       <div className="flex items-center gap-2" data-testid="bulk-delete-bar">
-                        <span className="text-xs font-semibold text-primary">{selectedIds.size} selected{selectedInTab.length !== selectedIds.size ? ` (${selectedInTab.length} here)` : ""}</span>
+                        <span className="text-xs font-semibold text-foreground">{selectedIds.size} selected{selectedInTab.length !== selectedIds.size ? ` (${selectedInTab.length} here)` : ""}</span>
                         <Button
                           variant="destructive"
                           size="sm"
@@ -829,9 +810,9 @@ export default function GlobalKanban() {
                     {board === 'mine' && boardCounts.mine === 0 && (boardCounts.assigned > 0 || (canPickPeople && boardCounts.all > 0)) && (
                       <p className="text-xs text-muted-foreground mt-1">
                         Nothing you made for yourself yet.{' '}
-                        {boardCounts.assigned > 0 && <button type="button" className="text-primary underline" onClick={() => openBoard('assigned')}>See Assigned to me ({boardCounts.assigned})</button>}
+                        {boardCounts.assigned > 0 && <button type="button" className="text-foreground underline" onClick={() => openBoard('assigned')}>See Assigned to me ({boardCounts.assigned})</button>}
                         {boardCounts.assigned > 0 && canPickPeople && ' · '}
-                        {canPickPeople && <button type="button" className="text-primary underline" onClick={() => openBoard('all')}>See the Team ({boardCounts.all})</button>}
+                        {canPickPeople && <button type="button" className="text-foreground underline"onClick={() => openBoard('all')}>See the Team ({boardCounts.all})</button>}
                       </p>
                     )}
                   </div>
@@ -853,17 +834,17 @@ export default function GlobalKanban() {
                     const isPicked = selectedIds.has(story.id);
 
                     return (
-                      <Card 
-                        key={story.id} 
+                      <Card
+                        key={story.id}
                         className={cn(
-                          `overflow-hidden transition-all duration-200 hover:shadow-md border border-border/80 ${deadlineStyle.cardClass}`,
-                          isPicked && "ring-2 ring-primary/60 border-primary/50"
+                          "rounded-xl border-border bg-card shadow-none",
+                          deadlineStyle.cardClass,
+                          isPicked && "ring-2 ring-ring"
                         )}
-                        style={{ borderLeftColor: deadlineStyle.borderColor, borderLeftWidth: deadlineStyle.borderColor ? '4px' : undefined }}
                       >
-                        <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                          {/* Multi-select Checkbox */}
-                          <div className="flex items-start lg:items-center pt-0.5 lg:pt-0 shrink-0" onClick={(e) => e.stopPropagation()}>
+                        <CardContent className="p-3 sm:p-4 flex items-start gap-3">
+                          {/* Multi-select Checkbox (on phones only while selecting) */}
+                          <div className={cn("pt-1 shrink-0", selecting ? "block" : "hidden sm:block")} onClick={(e) => e.stopPropagation()}>
                             <Checkbox
                               checked={isPicked}
                               disabled={!canDel}
@@ -873,173 +854,111 @@ export default function GlobalKanban() {
                               data-testid={`select-story-${story.id}`}
                             />
                           </div>
-                          
-                          {/* Task Info & Title */}
-                          <div className="flex-1 min-w-0 space-y-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Badge variant="outline" className="bg-primary/5 text-primary text-[10px] font-semibold px-2 py-0.5">
-                                {clientName}
-                              </Badge>
-                              <Badge className={`text-[10px] font-semibold px-2 py-0.5 ${
-                                story.priority === 'High' ? 'bg-red-500/10 text-red-600 dark:text-red-300 hover:bg-red-500/10' :
-                                story.priority === 'Medium' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10' :
-                                'bg-slate-500/10 text-foreground/80 hover:bg-slate-500/10'
-                              }`}>
-                                {story.priority}
-                              </Badge>
-                              {isAssignedByOther(story) && !(story as any).acceptedAt && (
-                                <Badge variant="outline" className="text-[10px] font-semibold px-2 py-0.5 border-amber-300 text-amber-700 dark:text-amber-300" data-testid="not-accepted">
-                                  Not accepted yet
-                                </Badge>
-                              )}
-                              {story.recurringTaskId && story.occurrenceDate && (
-                                <Badge variant="outline" className={`text-[10px] font-semibold px-2 py-0.5 ${story.occurrenceDate === todayYmd ? 'border-primary/40 text-primary' : 'text-muted-foreground'}`} data-testid="routine-day">
-                                  {story.occurrenceDate === todayYmd ? "Today's copy" : `${format(new Date(story.occurrenceDate + 'T12:00:00'), 'd MMM')} copy`}
-                                </Badge>
-                              )}
-                              {story.tags && story.tags.map(tag => (
-                                <Badge key={tag} variant="secondary" className="text-[10px] px-2 py-0.5 bg-muted text-muted-foreground font-normal">
-                                  {tag}
-                                </Badge>
-                              ))}
-                            </div>
 
-                            <h3 
-                              onClick={() => handleStoryClick(story)}
-                              className={`text-sm sm:text-base font-bold text-foreground hover:text-primary hover:underline cursor-pointer transition-colors ${deadlineStyle.titleClass}`}
-                            >
-                              {story.title}
-                            </h3>
+                          <div className="flex-1 min-w-0 flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
+                            <div className="flex-1 min-w-0 space-y-1.5">
+                              <h3
+                                onClick={() => handleStoryClick(story)}
+                                className={cn("text-sm sm:text-base font-semibold text-foreground break-words hover:underline cursor-pointer", deadlineStyle.titleClass)}
+                              >
+                                {story.title}
+                              </h3>
 
-                            {story.description && (
-                              <p className="text-xs text-muted-foreground line-clamp-2 max-w-3xl whitespace-pre-line">
-                                {story.description}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Health, Due Date & Progress */}
-                          <div className="flex flex-wrap items-center gap-4 lg:gap-6 shrink-0 min-w-0">
-                            
-                            {/* Health Alerts / Bottlenecks */}
-                            {(visibleBottleneck || deadlineStyle.badge) && (
-                              <div className="flex items-center gap-2">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                                <span className={cn("inline-flex items-center gap-1", story.dueDate && deadlineStyle.dateClass)}>
+                                  <Clock className="h-3.5 w-3.5" />
+                                  {story.dueDate ? `Due ${format(new Date(story.dueDate), "MMM dd, yyyy")}` : "No due date"}
+                                </span>
                                 {deadlineStyle.badge && (
-                                  <Badge variant="outline" className={`text-[10px] font-semibold h-6 ${deadlineStyle.badge.className}`}>
+                                  <span className={cn("inline-flex items-center rounded-md border px-1.5 py-0.5 font-medium", deadlineStyle.badge.className)}>
                                     {deadlineStyle.badge.icon}
                                     {deadlineStyle.badge.label}
-                                  </Badge>
+                                  </span>
                                 )}
                                 {visibleBottleneck && (
-                                  <Badge 
-                                    variant="outline" 
-                                    className={`text-[10px] font-semibold h-6 gap-1 ${
-                                      visibleBottleneck.severity === 'high' ? 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 border-red-200 dark:border-red-500/40' :
-                                      visibleBottleneck.severity === 'medium' ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/40' :
-                                      'bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40'
-                                    }`}
-                                  >
+                                  <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-medium",
+                                    visibleBottleneck.severity === 'high' ? 'border-destructive/30 bg-destructive/10 text-destructive' :
+                                    visibleBottleneck.severity === 'medium' ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300' :
+                                    'border-border bg-muted text-muted-foreground')}>
                                     <AlertTriangle className="h-3 w-3" />
                                     {visibleBottleneck.type}
-                                  </Badge>
+                                  </span>
+                                )}
+                                {isAssignedByOther(story) && !(story as any).acceptedAt && (
+                                  <span className="rounded-md border border-amber-500/40 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300" data-testid="not-accepted">
+                                    Not accepted yet
+                                  </span>
+                                )}
+                                {story.recurringTaskId && story.occurrenceDate && (
+                                  <span className="rounded-md border border-border px-1.5 py-0.5" data-testid="routine-day">
+                                    {story.occurrenceDate === todayYmd ? "Today's copy" : `${format(new Date(story.occurrenceDate + 'T12:00:00'), 'd MMM')} copy`}
+                                  </span>
+                                )}
+                                <span className="font-medium text-foreground/80 break-words min-w-0">{clientName}</span>
+                                <span className={cn(story.priority === 'High' && "font-medium text-foreground")}>{story.priority} priority</span>
+                                {story.progressPercent !== undefined && story.progressPercent !== null && (
+                                  <span className="hidden sm:inline-flex items-center gap-1.5">
+                                    Progress {story.progressPercent}%
+                                    <span className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
+                                      <span className="block h-full bg-foreground/60 rounded-full" style={{ width: `${story.progressPercent}%` }} />
+                                    </span>
+                                  </span>
+                                )}
+                                {story.tags && story.tags.map(tag => (
+                                  <span key={tag} className="hidden sm:inline rounded bg-muted px-1.5 py-0.5">{tag}</span>
+                                ))}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                                {matchedUser ? (
+                                  <>
+                                    <Avatar className="h-5 w-5">
+                                      <AvatarImage src={matchedUser.avatarUrl || undefined} alt={`${matchedUser.firstName} ${matchedUser.lastName}`} />
+                                      <AvatarFallback className="bg-muted text-foreground text-xs">
+                                        {matchedUser.firstName?.[0]}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <span className="font-medium text-foreground">{matchedUser.firstName} {matchedUser.lastName}</span>
+                                    <span data-testid="assigned-by">{assignedByLabel(story, users)}</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <User className="h-4 w-4" />
+                                    <span className="font-medium">{assigneeName(story, users)}</span>
+                                    <span>Legacy Name</span>
+                                  </>
                                 )}
                               </div>
-                            )}
 
-                            {/* Due Date */}
-                            <div className="flex items-center gap-1.5 text-xs">
-                              <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                              {story.dueDate ? (
-                                <span className={deadlineStyle.dateClass}>
-                                  Due {format(new Date(story.dueDate), "MMM dd, yyyy")}
-                                </span>
-                              ) : (
-                                <span className="text-muted-foreground">No due date</span>
+                              {story.description && (
+                                <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1 max-w-4xl">
+                                  {story.description}
+                                </p>
                               )}
                             </div>
 
-                            {/* Progress */}
-                            {story.progressPercent !== undefined && story.progressPercent !== null && (
-                              <div className="w-[120px] space-y-1">
-                                <div className="flex justify-between text-[10px] text-muted-foreground font-semibold">
-                                  <span>Progress</span>
-                                  <span>{story.progressPercent}%</span>
-                                </div>
-                                <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-                                  <div 
-                                    className="h-full bg-primary rounded-full transition-all duration-300"
-                                    style={{ width: `${story.progressPercent}%` }}
-                                  />
-                                </div>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Assignee & Status Switcher & Action */}
-                          <div className="flex items-center justify-between lg:justify-end gap-4 border-t lg:border-t-0 pt-3 lg:pt-0 shrink-0">
-                            
-                            {/* Assignee Info */}
-                            <div className="flex items-center gap-2">
-                              {matchedUser ? (
-                                <>
-                                  <Avatar className="h-8 w-8 border border-border shadow-sm">
-                                    <AvatarImage src={matchedUser.avatarUrl || undefined} alt={`${matchedUser.firstName} ${matchedUser.lastName}`} />
-                                    <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
-                                      {matchedUser.firstName?.[0]}{matchedUser.lastName?.[0]}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <div className="text-left">
-                                    <p className="text-xs font-bold text-foreground leading-tight">
-                                      {matchedUser.firstName} {matchedUser.lastName}
-                                    </p>
-                                    <p className="text-[10px] text-muted-foreground leading-tight" data-testid="assigned-by">
-                                      {assignedByLabel(story, users)}
-                                    </p>
-                                  </div>
-                                </>
-                              ) : (
-                                <>
-                                  <Avatar className="h-8 w-8 border border-dashed border-muted-foreground/30 bg-muted/20">
-                                    <AvatarFallback className="text-muted-foreground text-xs">
-                                      <User className="h-3.5 w-3.5" />
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <div className="text-left">
-                                    <p className="text-xs font-medium text-muted-foreground">
-                                      {assigneeName(story, users)}
-                                    </p>
-                                    <p className="text-[10px] text-muted-foreground leading-tight">
-                                      Legacy Name
-                                    </p>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-
-                            {/* Status Switcher Select */}
-                            <div className="flex items-center gap-2">
+                            {/* Status and details */}
+                            <div className="flex items-center justify-between gap-2 shrink-0 lg:justify-end">
                               <select
                                 value={story.status}
                                 onChange={(e) => handleStoryMove(story.id, e.target.value as KanbanStatus)}
-                                className="text-xs bg-muted/40 hover:bg-muted/70 border border-border rounded-md px-2 py-1.5 focus:ring-1 focus:ring-primary outline-none cursor-pointer font-medium transition-colors"
+                                aria-label={`Status of ${story.title}`}
+                                className="h-9 text-sm bg-background border border-border rounded-md px-2 focus:ring-1 focus:ring-ring outline-none cursor-pointer"
                               >
                                 {BOARD_COLUMNS.map(colName => (
                                   <option key={colName} value={colName}>{colName}</option>
                                 ))}
                               </select>
-
-                              <Button 
-                                variant="outline" 
-                                size="sm" 
-                                className="h-8 text-xs px-3"
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-9 text-xs px-3 text-muted-foreground"
                                 onClick={() => handleStoryClick(story)}
                               >
                                 View Details
                               </Button>
                             </div>
-
                           </div>
-
                         </CardContent>
                       </Card>
                     );
@@ -1050,18 +969,20 @@ export default function GlobalKanban() {
           })}
         </Tabs>
       ) : (
-        <div className="overflow-x-auto pb-4 h-[calc(100vh-190px)] sm:h-[calc(100vh-220px)] min-h-[420px] sm:min-h-[500px]">
+        <div className="flex flex-col pb-4 h-[calc(100vh-190px)] sm:h-[calc(100vh-220px)] min-h-[420px] sm:min-h-[500px]">
           {(hiddenOldRoutines > 0 || showOldRoutines) && (
-            <button type="button" onClick={() => setShowOldRoutines(!showOldRoutines)} className="text-xs text-primary underline min-h-[32px] mb-1">
+            <button type="button" onClick={() => setShowOldRoutines(!showOldRoutines)} className="self-start text-xs text-muted-foreground underline min-h-[32px] mb-1">
               {showOldRoutines ? "Hide earlier days' routine copies in Done" : `Done hides ${hiddenOldRoutines} earlier routine cop${hiddenOldRoutines === 1 ? 'y' : 'ies'} · show`}
             </button>
           )}
-          <KanbanBoard
-            stories={filteredStories}
-            onStoryMove={handleStoryMove}
-            onStoryClick={handleStoryClick}
-            clients={clients}
-          />
+          <div className="flex-1 min-h-0">
+            <KanbanBoard
+              stories={filteredStories}
+              onStoryMove={handleStoryMove}
+              onStoryClick={handleStoryClick}
+              clients={clients}
+            />
+          </div>
         </div>
       )}
 

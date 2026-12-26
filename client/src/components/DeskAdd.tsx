@@ -89,7 +89,7 @@ function Import({ onDone }: { onDone: () => void }) {
   const sample = parsed?.leads.slice(0, 6) ?? [];
   return (
     <Card className="macos-card border-none" data-testid="import"><CardContent className="p-4 space-y-4">
-      <div><h3 className="font-semibold">Import many leads</h3><p className="text-sm text-muted-foreground">From Excel, CSV, or copy cells from Google Sheets and paste. The first row must be the headings (Name, Phone, Status, Remarks…). Numbers already in the desk are never added twice.</p></div>
+      <div><h3 className="font-semibold">Import many leads</h3><p className="text-sm text-muted-foreground">First row = headings (Name, Phone, Status, Remarks…). Repeated numbers are skipped.</p></div>
       <div className="grid sm:grid-cols-2 gap-3">
         <button type="button" onClick={() => fileRef.current?.click()} className="rounded-xl border-2 border-dashed p-5 text-center hover:bg-muted/40 min-h-[96px]" data-testid="pick-file">
           <FileSpreadsheet className="h-6 w-6 mx-auto text-primary mb-1" /><span className="block text-sm font-medium">Choose an Excel or CSV file</span><span className="text-xs text-muted-foreground">.xlsx · .csv</span>

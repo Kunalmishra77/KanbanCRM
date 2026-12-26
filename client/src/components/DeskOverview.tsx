@@ -16,18 +16,18 @@ const nice = (ymd: string) => format(new Date(ymd + "T12:00:00"), "d MMM");
 function Tile({ label, value, sub, icon: Icon, tone, testId }: { label: string; value: number | string; sub?: string; icon: any; tone?: string; testId: string }) {
   return (
     <Card className="macos-card border-none" data-testid={testId}><CardContent className="p-3 sm:p-4">
-      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"><Icon className="h-4 w-4 text-primary shrink-0" />{label}</div>
+      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"><Icon className="h-4 w-4 shrink-0" />{label}</div>
       <p className={cn("mt-1 text-2xl sm:text-3xl font-bold tabular-nums", tone)}>{value}</p>
       {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
     </CardContent></Card>
   );
 }
 
-function LeadList({ title, hint, items, onOpen, testId, tone, right, sub }: { title: string; hint: string; items: DeskLead[]; onOpen: (id: string) => void; testId: string; tone: string; right?: (l: DeskLead) => string; sub?: (l: DeskLead) => string }) {
+function LeadList({ title, items, onOpen, testId, tone, right, sub }: { title: string; items: DeskLead[]; onOpen: (id: string) => void; testId: string; tone: string; right?: (l: DeskLead) => string; sub?: (l: DeskLead) => string }) {
   if (items.length === 0) return null;
   return (
     <Card className="macos-card border-none" data-testid={testId}>
-      <CardHeader className="pb-1"><CardTitle className="text-base flex items-center gap-2"><AlertTriangle className={cn("h-4 w-4", tone)} />{title} <span className="text-sm font-normal text-muted-foreground">· {items.length}</span></CardTitle><p className="text-xs text-muted-foreground">{hint}</p></CardHeader>
+      <CardHeader className="pb-1"><CardTitle className="text-base flex items-center gap-2"><AlertTriangle className={cn("h-4 w-4", tone)} />{title} <span className="text-sm font-normal text-muted-foreground">· {items.length}</span></CardTitle></CardHeader>
       <CardContent className="p-2 sm:p-3 pt-1 divide-y">
         {items.slice(0, 8).map((l) => (
           <button key={l.id} type="button" onClick={() => onOpen(l.id)} className="w-full text-left px-2 py-2 hover:bg-black/5 dark:hover:bg-white/10 min-h-[48px] flex items-center justify-between gap-3">
@@ -44,7 +44,7 @@ function LeadList({ title, hint, items, onOpen, testId, tone, right, sub }: { ti
 
 const dayKey = (iso: string) => new Date(new Date(iso).getTime() + 330 * 60_000).toISOString().slice(0, 10);
 function Count({ label, value, tone }: { label: string; value: number; tone?: string }) {
-  return <div className="rounded-lg bg-muted/40 py-1.5 text-center"><p className={cn("text-base font-semibold tabular-nums", value ? tone : "")}>{value}</p><p className="text-[10px] leading-tight text-muted-foreground">{label}</p></div>;
+  return <div className="rounded-lg bg-muted/40 py-1.5 text-center"><p className={cn("text-base font-semibold tabular-nums", value ? tone : "")}>{value}</p><p className="px-0.5 text-xs leading-tight text-muted-foreground">{label}</p></div>;
 }
 
 /** One salesperson: every number, a day-by-day strip, and the full list of what they did, newest first. */
@@ -61,7 +61,7 @@ function PersonWork({ p, items, onOpen, multiDay }: { p: any; items: any[]; onOp
           <p className="text-xs text-muted-foreground" data-testid={`person-times-${p.userName}`}>{p.firstAt ? `first ${fmtDay(p.firstAt)}, ${fmtTime(p.firstAt)} · last ${fmtDay(p.lastAt)}, ${fmtTime(p.lastAt)}` : "did nothing in this period"}</p></div>
         <p className="text-2xl font-bold tabular-nums">{p.touches}<span className="text-xs font-normal text-muted-foreground"> touches</span></p>
       </div>
-      <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+      <div className="grid grid-cols-4 xl:grid-cols-8 gap-2 [&>*]:min-w-0">
         <Count label="Calls" value={p.calls} /><Count label="Connected" value={p.connected} tone="text-green-600 dark:text-green-300" /><Count label="Not reached" value={p.notReached} tone="text-amber-600 dark:text-amber-300" /><Count label="WhatsApp" value={p.whatsapp} />
         <Count label="Notes" value={p.notes} /><Count label="Stage changes" value={p.statusMoves} /><Count label="Demos booked" value={p.demosBooked} tone="text-orange-600 dark:text-orange-300" /><Count label="Won" value={p.wonCount} tone="text-green-600 dark:text-green-300" />
       </div>
@@ -133,7 +133,7 @@ export function DeskOverview({ leads, onOpen }: { leads: DeskLead[]; onOpen: (id
             <Input type="date" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} className="h-9 w-[150px]" aria-label="To" />
           </div>
         )}
-        <p className="text-sm text-muted-foreground">Work done: {range.from === range.to ? nice(range.from) : `${nice(range.from)} – ${nice(range.to)} · ${len} days`}. The tiles marked "right now" and the source table always show the pipeline as it stands at this moment.</p>
+        <p className="text-sm text-muted-foreground">Work done: {range.from === range.to ? nice(range.from) : `${nice(range.from)} – ${nice(range.to)} · ${len} days`}</p>
       </div>
 
       {/* Right now */}
@@ -143,6 +143,16 @@ export function DeskOverview({ leads, onOpen }: { leads: DeskLead[]; onOpen: (id
         <Tile testId="ov-never" label="Never contacted (now)" icon={PhoneIncoming} value={ov.neverContacted} tone={ov.neverContacted ? "text-amber-600 dark:text-amber-300" : undefined} sub="waiting for a first call" />
         <Tile testId="ov-touches" label="Touches in period" icon={PhoneCall} value={ov.totals.touches} sub={`${ov.totals.connected} connected · ${ov.totals.demosBooked} demos booked`} />
       </div>
+
+      {/* Demos and overdue follow-ups first: they need action today */}
+      {(() => { const demoSub = (l: DeskLead) => `${l.ownerName || "Unassigned"} · demo by ${l.demoByName || "nobody set"}`; const demoRight = (l: DeskLead) => (l.demoAt ? `${fmtDay(l.demoAt)}, ${fmtTime(l.demoAt)}` : "no time set"); return (
+        <div className="grid items-start gap-3 xl:grid-cols-2 empty:hidden [&>*]:min-w-0">
+          <LeadList testId="ov-list-demo-result" title="Demo happened: result missing" items={toLeads(ov.demos.resultPending)} onOpen={onOpen} tone="text-red-500" right={demoRight} sub={demoSub} />
+          <LeadList testId="ov-list-demo-today" title="Demos today" items={toLeads(ov.demos.today)} onOpen={onOpen} tone="text-orange-500" right={demoRight} sub={demoSub} />
+          <LeadList testId="ov-list-demo-tomorrow" title="Demos tomorrow" items={toLeads(ov.demos.tomorrow)} onOpen={onOpen} tone="text-muted-foreground" right={demoRight} sub={demoSub} />
+          <LeadList testId="ov-list-demo-notime" title="Demo booked, time missing" items={toLeads(ov.demos.noTime)} onOpen={onOpen} tone="text-red-500" right={() => "set the time"} />
+          <LeadList testId="ov-list-overdue" title="Follow-up overdue" items={toLeads(ov.overdueList)} onOpen={onOpen} tone="text-red-500" />
+        </div>); })()}
 
       {/* Where every lead stands */}
       <Card className="macos-card border-none" data-testid="ov-funnel">
@@ -157,8 +167,8 @@ export function DeskOverview({ leads, onOpen }: { leads: DeskLead[]; onOpen: (id
         <CardContent className="space-y-2 p-3 sm:p-6 pt-0 sm:pt-0">
           {funnel.map((f) => (
             <div key={f.status} className="flex items-center gap-3" data-testid={`funnel-${f.status}`}>
-              <span className="w-32 sm:w-40 text-sm shrink-0"><span className="block">{f.status}</span>{ov.stageNotes[f.status] && <span className="block text-[11px] leading-tight text-muted-foreground" data-testid={`note-${f.status}`}>{ov.stageNotes[f.status]}</span>}</span>
-              <div className="flex-1 h-5 rounded bg-muted/50 overflow-hidden"><div className={cn("h-full rounded", f.status === "Won" ? "bg-green-500" : f.status === "Not Interested" ? "bg-muted-foreground/40" : "bg-primary")} style={{ width: `${(f.count / maxFunnel) * 100}%` }} /></div>
+              <span className="w-32 sm:w-40 text-sm shrink-0"><span className="block">{f.status}</span>{ov.stageNotes[f.status] && <span className="block text-xs leading-tight text-muted-foreground" data-testid={`note-${f.status}`}>{ov.stageNotes[f.status]}</span>}</span>
+              <div className="flex-1 h-5 rounded bg-muted/50 overflow-hidden"><div className={cn("h-full rounded", f.status === "Won" ? "bg-green-500" : f.status === "Not Interested" ? "bg-muted-foreground/40" : "bg-foreground/60")} style={{ width: `${(f.count / maxFunnel) * 100}%` }} /></div>
               <span className="w-10 text-right text-sm font-semibold tabular-nums">{f.count}</span>
             </div>
           ))}
@@ -168,7 +178,6 @@ export function DeskOverview({ leads, onOpen }: { leads: DeskLead[]; onOpen: (id
       {/* Who is working, and how much */}
       <section className="space-y-2" data-testid="ov-people">
         <h2 className="text-lg font-semibold">Who is working</h2>
-        <p className="text-sm text-muted-foreground -mt-1">Every call, WhatsApp, note and stage change each person logged in this period. Open a card to see each one.</p>
         {isLoading ? <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div> : ov.perPerson.map((p) => (
           <PersonWork key={p.userId ?? p.userName} p={p} multiDay={len > 1} onOpen={onOpen} items={(acts ?? []).filter((a) => countsAsTouch(a.kind) && (a.userId ?? `n:${a.userName || "Someone"}`) === (p.userId ?? `n:${p.userName}`) && dayKey(a.at) >= range.from && dayKey(a.at) <= range.to).sort((x, y) => (x.at < y.at ? 1 : -1))} />
         ))}
@@ -181,30 +190,23 @@ export function DeskOverview({ leads, onOpen }: { leads: DeskLead[]; onOpen: (id
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={ov.byDay.map((d) => ({ label: nice(d.date), touches: d.touches, connected: d.connected }))} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis tick={{ fontSize: 11 }} allowDecimals={false} /><Tooltip />
-                <Bar dataKey="touches" name="Touches" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} /><Bar dataKey="connected" name="Connected" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} interval="preserveStartEnd" /><YAxis tick={{ fontSize: 12 }} allowDecimals={false} /><Tooltip />
+                <Bar dataKey="touches" name="Touches" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} /><Bar dataKey="connected" name="Connected" fill="#22c55e" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
       )}
 
-      {/* Demos: when exactly, who gives them, and which results are missing */}
-      {(() => { const demoSub = (l: DeskLead) => `${l.ownerName || "Unassigned"} · demo by ${l.demoByName || "nobody set"}`; const demoRight = (l: DeskLead) => (l.demoAt ? `${fmtDay(l.demoAt)}, ${fmtTime(l.demoAt)}` : "no time set"); return (<>
-        <LeadList testId="ov-list-demo-result" title="Demo happened: result missing" hint="The demo time has passed. Log how it went and what happens next." items={toLeads(ov.demos.resultPending)} onOpen={onOpen} tone="text-red-500" right={demoRight} sub={demoSub} />
-        <LeadList testId="ov-list-demo-today" title="Demos today" hint="Confirm each one with the lead before it starts." items={toLeads(ov.demos.today)} onOpen={onOpen} tone="text-orange-500" right={demoRight} sub={demoSub} />
-        <LeadList testId="ov-list-demo-tomorrow" title="Demos tomorrow" hint="Coming up." items={toLeads(ov.demos.tomorrow)} onOpen={onOpen} tone="text-primary" right={demoRight} sub={demoSub} />
-        <LeadList testId="ov-list-demo-notime" title="Demo booked, time missing" hint="Open each one and set the exact date, time and who gives it." items={toLeads(ov.demos.noTime)} onOpen={onOpen} tone="text-red-500" right={() => "set the time"} />
-        <LeadList testId="ov-list-notlifting" title="Not lifting" hint="Called several times in a row without getting through. Try WhatsApp, or a different time of day." items={toLeads(ov.notLifting)} onOpen={onOpen} tone="text-red-500" right={(l) => `${l.attemptsSinceConnect} tries`} sub={(l) => `${l.ownerName || "Unassigned"} · ${l.status}`} />
-      </>); })()}
-
-      {/* What is slipping */}
-      <LeadList testId="ov-list-overdue" title="Follow-up overdue" hint="The promised follow-up time has passed. Oldest first." items={toLeads(ov.overdueList)} onOpen={onOpen} tone="text-red-500" />
-      <LeadList testId="ov-list-hot" title="Hot leads going cold" hint="Hot, but not touched for 2 days or more (or never)." items={toLeads(ov.hotUntouched)} onOpen={onOpen} tone="text-orange-500" />
-      <LeadList testId="ov-list-stale" title="No touch for 3+ days" hint="Open leads nobody has worked on lately." items={toLeads(ov.stale)} onOpen={onOpen} tone="text-amber-500" />
+      {/* What else is slipping */}
+      <div className="grid items-start gap-3 xl:grid-cols-2 empty:hidden [&>*]:min-w-0">
+        <LeadList testId="ov-list-notlifting" title="Not lifting" items={toLeads(ov.notLifting)} onOpen={onOpen} tone="text-red-500" right={(l) => `${l.attemptsSinceConnect} tries`} sub={(l) => `${l.ownerName || "Unassigned"} · ${l.status}`} />
+        <LeadList testId="ov-list-hot" title="Hot, untouched 2+ days" items={toLeads(ov.hotUntouched)} onOpen={onOpen} tone="text-orange-500" />
+        <LeadList testId="ov-list-stale" title="No touch for 3+ days" items={toLeads(ov.stale)} onOpen={onOpen} tone="text-amber-500" />
+      </div>
 
       <Card className="macos-card border-none" data-testid="ov-sources">
-        <CardHeader className="pb-1"><CardTitle className="text-base flex items-center gap-2"><Flame className="h-4 w-4 text-primary" />By source</CardTitle></CardHeader>
+        <CardHeader className="pb-1"><CardTitle className="text-base flex items-center gap-2"><Flame className="h-4 w-4 text-muted-foreground" />By source <span className="text-sm font-normal text-muted-foreground">· right now</span></CardTitle></CardHeader>
         <CardContent className="p-2 sm:p-4 pt-1 overflow-x-auto">
           <table className="w-full text-sm min-w-[360px]"><thead className="text-xs text-muted-foreground"><tr><th className="text-left py-1.5">Source</th><th className="text-right">Leads</th><th className="text-right">Contacted</th><th className="text-right">Demos</th><th className="text-right">Won</th></tr></thead>
             <tbody>{ov.bySource.map((s) => <tr key={s.source} className="border-t"><td className="py-1.5">{s.source}</td><td className="text-right tabular-nums">{s.leads}</td><td className="text-right tabular-nums">{s.contacted}</td><td className="text-right tabular-nums">{s.demos}</td><td className="text-right tabular-nums font-semibold">{s.won}</td></tr>)}</tbody></table>

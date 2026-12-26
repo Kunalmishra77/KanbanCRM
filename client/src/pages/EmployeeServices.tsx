@@ -106,18 +106,54 @@ export default function EmployeeServices() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Employee services</h1>
-        <p className="text-muted-foreground">Raise leave, work from home and overtime. A founder, the Chief of Staff or HR approves it, and you are notified when they decide.</p>
-      </div>
+      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Employee services</h1>
 
-      <Card className="macos-card border-none" data-testid="raise-request">
-        <CardHeader className="pb-2"><CardTitle className="text-base">Raise a request</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
+      {/* Approvers see what is waiting on them before the request form */}
+      {canApprove && (
+        <Card data-testid="approvals">
+          <CardHeader className="p-4 pb-2"><CardTitle className="text-base">Waiting for your approval ({pending.length})</CardTitle></CardHeader>
+          <CardContent className="space-y-2 p-4 pt-0">
+            {pending.length === 0 && <p className="text-sm text-muted-foreground">Nothing to approve.</p>}
+            {pending.map((r) => (
+              <div key={r.id} data-req={r.id} className="rounded-xl border p-3" data-testid={`pending-${nameOf(r.userId)}-${r.type}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold truncate">{nameOf(r.userId)} · {KIND_LABEL[r.type]}{r.type === "ot" ? ` · ${Number(r.hours)}h` : ""}</p>
+                    <p className="text-xs text-muted-foreground">{span(r)}</p>
+                    <p className="text-sm mt-1 break-words">{r.reason}</p>
+                  </div>
+                </div>
+                <div className="mt-2 space-y-1">
+                  <Label htmlFor={`note-${r.id}`} className="text-xs">Note for {nameOf(r.userId)} <span className="font-normal text-muted-foreground">(optional when approving, required when rejecting)</span></Label>
+                  <Textarea
+                    id={`note-${r.id}`}
+                    rows={2}
+                    maxLength={500}
+                    value={notes[r.id] || ""}
+                    onChange={(e) => { setNotes((m) => ({ ...m, [r.id]: e.target.value })); if (needReason === r.id) setNeedReason(null); }}
+                    placeholder="e.g. Approved, enjoy the break. / Not possible this week because of the release."
+                    className="text-sm min-h-0"
+                    data-testid={`note-${r.id}`}
+                  />
+                  {needReason === r.id && <p role="alert" className="text-xs text-red-600 dark:text-red-300" data-testid={`note-error-${r.id}`}>Please write a reason so {nameOf(r.userId)} knows why.</p>}
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <Button size="sm" className="h-10 flex-1 gap-1" disabled={decide.isPending || (r.userId === user?.id && !isFounderUser(user))} onClick={() => decideWith(r, "approved")} data-testid={`approve-${r.id}`}><Check className="h-4 w-4" />Approve</Button>
+                  <Button size="sm" variant="outline" className="h-10 flex-1 gap-1" disabled={decide.isPending || (r.userId === user?.id && !isFounderUser(user))} onClick={() => decideWith(r, "rejected")} data-testid={`reject-${r.id}`}><X className="h-4 w-4" />Reject</Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      <Card data-testid="raise-request">
+        <CardHeader className="p-4 pb-2"><CardTitle className="text-base">Raise a request</CardTitle></CardHeader>
+        <CardContent className="space-y-4 p-4 pt-0">
           <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Request type">
             {KINDS.map((k) => (
               <button key={k.id} role="tab" aria-selected={kind === k.id} data-testid={`kind-${k.id}`} onClick={() => { setKind(k.id); setError(""); }}
-                className={cn("min-h-[56px] rounded-xl border px-2 py-2 text-sm font-medium flex flex-col items-center justify-center gap-1", kind === k.id ? "border-primary bg-primary/10 text-primary" : "bg-white/60 dark:bg-white/[0.08]")}>
+                className={cn("min-h-[56px] rounded-xl border px-2 py-2 text-sm font-medium flex flex-col items-center justify-center gap-1 text-center", kind === k.id ? "border-foreground/40 bg-secondary text-foreground" : "text-muted-foreground")}>
                 <k.icon className="h-4 w-4" />{k.label}
               </button>
             ))}
@@ -153,50 +189,12 @@ export default function EmployeeServices() {
       </Card>
 
       {canApprove && (
-        <Card className="macos-card border-none" data-testid="approvals">
-          <CardHeader className="pb-2"><CardTitle className="text-base">Waiting for your approval ({pending.length})</CardTitle></CardHeader>
-          <CardContent className="space-y-2">
-            {pending.length === 0 && <p className="text-sm text-muted-foreground">Nothing to approve.</p>}
-            {pending.map((r) => (
-              <div key={r.id} data-req={r.id} className="rounded-xl border bg-white/60 dark:bg-white/[0.08] p-3" data-testid={`pending-${nameOf(r.userId)}-${r.type}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate">{nameOf(r.userId)} · {KIND_LABEL[r.type]}{r.type === "ot" ? ` · ${Number(r.hours)}h` : ""}</p>
-                    <p className="text-xs text-muted-foreground">{span(r)}</p>
-                    <p className="text-sm mt-1 break-words">{r.reason}</p>
-                  </div>
-                </div>
-                <div className="mt-2 space-y-1">
-                  <Label htmlFor={`note-${r.id}`} className="text-xs">Note for {nameOf(r.userId)} <span className="font-normal text-muted-foreground">(optional when approving, required when rejecting)</span></Label>
-                  <Textarea
-                    id={`note-${r.id}`}
-                    rows={2}
-                    maxLength={500}
-                    value={notes[r.id] || ""}
-                    onChange={(e) => { setNotes((m) => ({ ...m, [r.id]: e.target.value })); if (needReason === r.id) setNeedReason(null); }}
-                    placeholder="e.g. Approved, enjoy the break. / Not possible this week because of the release."
-                    className="macos-input text-sm min-h-0"
-                    data-testid={`note-${r.id}`}
-                  />
-                  {needReason === r.id && <p role="alert" className="text-xs text-red-600 dark:text-red-300" data-testid={`note-error-${r.id}`}>Please write a reason so {nameOf(r.userId)} knows why.</p>}
-                </div>
-                <div className="mt-2 flex gap-2">
-                  <Button size="sm" className="h-10 flex-1 gap-1" disabled={decide.isPending || (r.userId === user?.id && !isFounderUser(user))} onClick={() => decideWith(r, "approved")} data-testid={`approve-${r.id}`}><Check className="h-4 w-4" />Approve</Button>
-                  <Button size="sm" variant="outline" className="h-10 flex-1 gap-1" disabled={decide.isPending || (r.userId === user?.id && !isFounderUser(user))} onClick={() => decideWith(r, "rejected")} data-testid={`reject-${r.id}`}><X className="h-4 w-4" />Reject</Button>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {canApprove && (
-        <Card className="macos-card border-none" data-testid="decision-log">
-          <CardHeader className="pb-2"><CardTitle className="text-base">Recent decisions</CardTitle></CardHeader>
-          <CardContent className="space-y-2">
+        <Card data-testid="decision-log">
+          <CardHeader className="p-4 pb-2"><CardTitle className="text-base">Recent decisions</CardTitle></CardHeader>
+          <CardContent className="space-y-2 p-4 pt-0">
             {decided.length === 0 && <p className="text-sm text-muted-foreground">Nothing has been approved or rejected yet.</p>}
             {decided.map((r) => (
-              <div key={r.id} data-req={r.id} className="rounded-xl border bg-white/60 dark:bg-white/[0.08] p-3 flex items-start justify-between gap-2" data-testid={`logged-${r.id}`}>
+              <div key={r.id} data-req={r.id} className="rounded-xl border p-3 flex items-start justify-between gap-2" data-testid={`logged-${r.id}`}>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{nameOf(r.userId)} · {KIND_LABEL[r.type]}{r.type === "ot" ? ` · ${Number(r.hours)}h` : ""} <span className="font-normal text-muted-foreground">· {span(r)}</span></p>
                   <p className="text-xs text-muted-foreground">{decisionLine(r)}</p>
@@ -209,23 +207,23 @@ export default function EmployeeServices() {
         </Card>
       )}
 
-      <Card className="macos-card border-none" data-testid="my-requests">
-        <CardHeader className="pb-2"><CardTitle className="text-base">My requests</CardTitle></CardHeader>
-        <CardContent className="space-y-2">
+      <Card data-testid="my-requests">
+        <CardHeader className="p-4 pb-2"><CardTitle className="text-base">My requests</CardTitle></CardHeader>
+        <CardContent className="space-y-2 p-4 pt-0">
           {isLoading && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
           {!isLoading && mine.length === 0 && <p className="text-sm text-muted-foreground">You have not raised any requests yet.</p>}
           {(mine as EmployeeRequest[]).map((r) => (
-            <div key={r.id} data-req={r.id} className="rounded-xl border bg-white/60 dark:bg-white/[0.08] p-3 flex items-start justify-between gap-2">
+            <div key={r.id} data-req={r.id} className="rounded-xl border p-3 flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-semibold">{KIND_LABEL[r.type]}{r.type === "ot" ? ` · ${Number(r.hours)}h` : ""} <span className="font-normal text-muted-foreground">· {span(r)}</span></p>
                 <p className="text-xs text-muted-foreground break-words">{r.reason}</p>
                 {r.status === "pending" && <p className="text-xs mt-1 text-amber-700 dark:text-amber-300" data-testid={`waiting-${r.id}`}>Waiting for approval</p>}
                 {r.status !== "pending" && <p className={cn("text-xs mt-1 font-medium", r.status === "approved" ? "text-green-700 dark:text-green-300" : "text-red-700 dark:text-red-300")} data-testid={`decision-${r.id}`}>{decisionLine(r)}</p>}
-                {noteLine(r) && <p className="text-sm mt-1 rounded-md bg-black/5 dark:bg-white/10 px-2 py-1 break-words" data-testid={`decision-note-${r.id}`}>{noteLine(r)}</p>}
+                {noteLine(r) && <p className="text-sm mt-1 rounded-md bg-muted px-2 py-1 break-words" data-testid={`decision-note-${r.id}`}>{noteLine(r)}</p>}
               </div>
               <div className="flex flex-col items-end gap-1 shrink-0">
                 <Badge variant="outline" className={cn("capitalize", STATUS_TONE[r.status])}>{r.status}</Badge>
-                {r.status === "pending" && <button className="text-xs text-primary underline min-h-[32px]" onClick={() => withdraw.mutate(r.id)}>Withdraw</button>}
+                {r.status === "pending" && <button className="text-xs underline min-h-[32px]" onClick={() => withdraw.mutate(r.id)}>Withdraw</button>}
               </div>
             </div>
           ))}
@@ -233,12 +231,12 @@ export default function EmployeeServices() {
       </Card>
 
       {(canApprove || otByPerson.length > 0) && (
-        <Card className="macos-card border-none" data-testid="ot-summary">
-          <CardHeader className="pb-2"><CardTitle className="text-base">Approved overtime this month</CardTitle></CardHeader>
-          <CardContent className="space-y-1">
+        <Card data-testid="ot-summary">
+          <CardHeader className="p-4 pb-2"><CardTitle className="text-base">Approved overtime this month</CardTitle></CardHeader>
+          <CardContent className="space-y-1 p-4 pt-0">
             {otByPerson.length === 0 && <p className="text-sm text-muted-foreground">No approved overtime yet this month.</p>}
             {otByPerson.map(([id, h]) => (
-              <div key={id} className="flex items-center justify-between text-sm min-h-[36px]"><span className="truncate">{nameOf(id)}</span><b>{h} h</b></div>
+              <div key={id} className="flex items-center justify-between text-sm min-h-[36px]"><span className="truncate">{nameOf(id)}</span><span className="font-semibold">{h} h</span></div>
             ))}
           </CardContent>
         </Card>

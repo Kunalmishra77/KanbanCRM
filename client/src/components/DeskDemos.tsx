@@ -44,7 +44,7 @@ function Card({ c, tone, showOwner, onOpen, kind }: { c: DemoCard & { demoConfir
       </div>
       {c.nextStep && kind !== "result" && <p className="text-xs text-muted-foreground">Next: {c.nextStep}</p>}
       <div className="flex flex-wrap gap-1.5">
-        <Button asChild size="sm" className="h-9 gap-1.5"><a href={telLink(c.phone)} data-testid="demo-call"><Phone className="h-3.5 w-3.5" />Call</a></Button>
+        <Button asChild size="sm" variant={kind === "coming" ? "default" : "outline"} className="h-9 gap-1.5"><a href={telLink(c.phone)} data-testid="demo-call"><Phone className="h-3.5 w-3.5" />Call</a></Button>
         <Button asChild size="sm" variant="outline" className="h-9 gap-1.5"><a href={wa(c.phone, kind === "convert" ? followUp : reminder)} target="_blank" rel="noreferrer" data-testid="demo-wa"><MessageCircle className="h-3.5 w-3.5" />{kind === "convert" ? "WhatsApp follow-up" : "WhatsApp reminder"}</a></Button>
         {kind === "coming" && (
           <Button size="sm" variant="outline" className="h-9 gap-1.5" disabled={confirm.isPending} data-testid="demo-confirm-btn"
@@ -52,17 +52,17 @@ function Card({ c, tone, showOwner, onOpen, kind }: { c: DemoCard & { demoConfir
             <CheckCircle2 className="h-3.5 w-3.5" />{c.demoConfirmedAt ? "Undo confirmed" : "Client confirmed"}
           </Button>
         )}
-        <Button size="sm" variant={kind === "coming" ? "ghost" : "default"} className={cn("h-9", kind !== "coming" && "bg-primary")} onClick={() => onOpen(c.id)} data-testid="demo-open">{kind === "result" ? "Log the result" : kind === "convert" ? "Log the follow-up" : "Open"}</Button>
+        <Button size="sm" variant={kind === "coming" ? "ghost" : "default"} className="h-9" onClick={() => onOpen(c.id)} data-testid="demo-open">{kind === "result" ? "Log the result" : kind === "convert" ? "Log the follow-up" : "Open"}</Button>
       </div>
     </li>
   );
 }
 
-function Section({ title, hint, tone, items, empty, ...rest }: { title: string; hint: string; tone: string; items: DemoCard[]; empty?: string; showOwner: boolean; onOpen: (id: string) => void; kind: "result" | "coming" | "convert" }) {
+function Section({ title, tone, items, empty, ...rest }: { title: string; tone: string; items: DemoCard[]; empty?: string; showOwner: boolean; onOpen: (id: string) => void; kind: "result" | "coming" | "convert" }) {
   if (!items.length && !empty) return null;
   return (
     <section className="space-y-2" data-testid={`demo-section-${rest.kind}-${title.replace(/\W+/g, "").toLowerCase()}`}>
-      <div><h3 className="font-semibold text-sm">{title} <span className="text-muted-foreground font-normal">· {items.length}</span></h3><p className="text-xs text-muted-foreground">{hint}</p></div>
+      <h3 className="font-semibold text-sm">{title} <span className="text-muted-foreground font-normal">· {items.length}</span></h3>
       {items.length ? <ul className="grid gap-2 lg:grid-cols-2">{items.map((c) => <Card key={c.id} c={c as any} tone={tone} {...rest} />)}</ul> : <p className="text-sm text-muted-foreground rounded-lg border border-dashed p-3">{empty}</p>}
     </section>
   );
@@ -81,16 +81,14 @@ export function DeskDemos({ leads, users, isManager, onOpen }: { leads: DeskLead
   }, [leads]);
   const showOwner = who === "all";
   const common = { showOwner, onOpen };
-  const stat = (label: string, value: number, tone = "") => <div className="rounded-xl border bg-white/60 dark:bg-white/[0.05] p-3 text-center"><p className={cn("text-2xl font-bold tabular-nums", tone)}>{value}</p><p className="text-[11px] text-muted-foreground leading-tight">{label}</p></div>;
+  const stat = (label: string, value: number, tone = "") => <div className="rounded-xl border bg-card p-3 text-center"><p className={cn("text-2xl font-bold tabular-nums", tone)}>{value}</p><p className="text-xs text-muted-foreground leading-tight">{label}</p></div>;
   return (
     <div className="space-y-5" data-testid="desk-demos">
-      <div className="rounded-xl border bg-primary/5 p-3 text-sm" data-testid="demos-how">
-        <b>How this works:</b> 1) <b>Confirm</b> every coming demo with the client (call or WhatsApp). 2) The moment a demo ends, <b>log the result</b>. 3) After a demo, <b>keep following up</b> until they buy or say no. The system reminds the owner every day until it is done.
-      </div>
+      <p className="text-sm text-muted-foreground" data-testid="demos-how">1) <b>Confirm</b> the demo · 2) <b>Log the result</b> · 3) <b>Follow up</b> until they buy or say no.</p>
       {isManager && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted-foreground">Show:</span>
-          {[{ id: "all", name: "Everyone" }, ...people].map((p: any) => <button key={p.id} type="button" onClick={() => setWho(p.id)} aria-pressed={who === p.id} data-testid={`demos-who-${p.id}`} className={cn("h-9 rounded-lg border px-3 text-sm", who === p.id ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted")}>{p.name}{p.id !== "all" && p.b.attention > 0 && <span className="ml-1.5 rounded-full bg-red-500 px-1.5 text-[10px] text-white">{p.b.attention}</span>}</button>)}
+          {[{ id: "all", name: "Everyone" }, ...people].map((p: any) => <button key={p.id} type="button" onClick={() => setWho(p.id)} aria-pressed={who === p.id} data-testid={`demos-who-${p.id}`} className={cn("h-9 rounded-lg border px-3 text-sm", who === p.id ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")}>{p.name}{p.id !== "all" && p.b.attention > 0 && <span className="ml-1.5 rounded-full bg-red-500 px-1.5 text-xs text-white">{p.b.attention}</span>}</button>)}
         </div>
       )}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -114,12 +112,12 @@ export function DeskDemos({ leads, users, isManager, onOpen }: { leads: DeskLead
               </tr>))}</tbody></table>
         </div>
       )}
-      <Section {...common} kind="result" title="Demo happened: log the result" hint="The demo time has passed. Did it happen? Log what they said and set the next call." tone="border-red-300 bg-red-50/60 dark:bg-red-500/10" items={b.resultPending} />
-      <Section {...common} kind="coming" title="Demos today" hint="Call or WhatsApp to confirm, then tap Client confirmed." tone="border-orange-300 bg-orange-50/60 dark:bg-orange-500/10" items={b.today} empty="No demos left today." />
-      <Section {...common} kind="coming" title="Demos tomorrow" hint="Confirm today so they do not forget." tone="border-border bg-white/60 dark:bg-white/[0.05]" items={b.tomorrow} />
-      <Section {...common} kind="coming" title="Demos later" hint="" tone="border-border bg-white/60 dark:bg-white/[0.05]" items={b.later} />
-      <Section {...common} kind="coming" title="Demo booked but no time set" hint="Open the lead and set the exact date and time." tone="border-red-300 bg-red-50/60 dark:bg-red-500/10" items={b.noTime} />
-      <Section {...common} kind="convert" title="Demo done: follow up and close" hint="Keep calling until they buy or say no. Overdue ones are first." tone="border-amber-300 bg-amber-50/50 dark:bg-amber-500/10" items={b.convert} empty="No finished demos waiting to be closed." />
+      <Section {...common} kind="result" title="Demo happened: log the result" tone="border-red-300 bg-red-50/60 dark:bg-red-500/10" items={b.resultPending} />
+      <Section {...common} kind="coming" title="Demos today" tone="border-orange-300 bg-orange-50/60 dark:bg-orange-500/10" items={b.today} empty="No demos left today." />
+      <Section {...common} kind="coming" title="Demos tomorrow" tone="border-border bg-card" items={b.tomorrow} />
+      <Section {...common} kind="coming" title="Demos later" tone="border-border bg-card" items={b.later} />
+      <Section {...common} kind="coming" title="Demo booked but no time set" tone="border-red-300 bg-red-50/60 dark:bg-red-500/10" items={b.noTime} />
+      <Section {...common} kind="convert" title="Demo done: follow up and close" tone="border-amber-300 bg-amber-50/50 dark:bg-amber-500/10" items={b.convert} empty="No finished demos waiting to be closed." />
     </div>
   );
 }

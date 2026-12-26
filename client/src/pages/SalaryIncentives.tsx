@@ -103,10 +103,6 @@ export default function SalaryIncentives() {
   const [incentiveModal, setIncentiveModal] = useState<{ open: boolean; record?: any }>({ open: false });
   const [incentiveForm, setIncentiveForm] = useState({ amount: "", type: "bonus", description: "", period: getCurrentPeriod(), notes: "" });
 
-  if (!canViewPayroll) {
-    return <RestrictedNotice message="Salary and incentives are available to founders, the Chief of Staff and accountants only." />;
-  }
-
   // --- Add Employee ---
   function saveEmployee() {
     if (!empForm.firstName.trim() || !empForm.email.trim()) return toast({ title: "First name and email are required", variant: "destructive" });
@@ -185,13 +181,15 @@ export default function SalaryIncentives() {
     });
   }, [salaryRecords, incentiveRecords]);
 
+  // After every hook, so the hook order stays the same while permissions load
+  if (!canViewPayroll) {
+    return <RestrictedNotice message="Salary and incentives are available to founders, the Chief of Staff and accountants only." />;
+  }
+
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-6 max-w-6xl mx-auto">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Salary & Incentives</h1>
-          <p className="text-muted-foreground text-sm mt-1">Manage employee compensation records</p>
-        </div>
+    <div className="flex flex-col gap-6 max-w-6xl mx-auto">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Salary & Incentives</h1>
         {canManageTeam && (
           <Button className="gap-2 shrink-0" onClick={() => setAddEmpOpen(true)}>
             <UserPlus className="h-4 w-4" />
@@ -202,31 +200,41 @@ export default function SalaryIncentives() {
 
       {/* Employee card grid */}
       <div>
-        <Label className="text-sm font-medium mb-3 block text-muted-foreground uppercase tracking-wide text-xs">Select Employee</Label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <Label className="mb-2 block text-xs font-medium text-muted-foreground">Select Employee</Label>
+        {/* Phones get a dropdown, so the records are not pushed below a long list of people */}
+        <div className="sm:hidden">
+          <Select value={selectedEmployeeId} onValueChange={setSelectedEmployeeId}>
+            <SelectTrigger className="h-11" aria-label="Select Employee"><SelectValue placeholder="Choose a person" /></SelectTrigger>
+            <SelectContent>
+              {(allUsers as any[]).map((u: any) => {
+                const { name, title } = getEmployeeDisplay(u);
+                return <SelectItem key={u.id} value={u.id}>{name} · {title}</SelectItem>;
+              })}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="hidden sm:grid sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {(allUsers as any[]).map((u: any) => {
             const { name, title, initials } = getEmployeeDisplay(u);
             const isSelected = u.id === selectedEmployeeId;
             return (
               <button
                 key={u.id}
-                onClick={() => setSelectedEmployeeId(u.id)}
-                className={`text-left rounded-xl p-3 border transition-all duration-150 flex items-center gap-3 group ${
-                  isSelected
-                    ? 'bg-primary/10 border-primary/40 shadow-sm'
-                    : 'bg-white/60 dark:bg-white/[0.08] border-black/5 dark:border-white/10 hover:bg-white/90 dark:hover:bg-white/10 hover:border-primary/20 hover:shadow-sm'
+                aria-pressed={isSelected}
+                className={`text-left rounded-xl p-3 border transition-colors flex items-center gap-3 min-w-0 ${
+                  isSelected ? 'bg-muted border-foreground/40' : 'bg-card hover:bg-muted/40'
                 }`}
               >
-                <Avatar className={`h-10 w-10 shrink-0 ${isSelected ? 'ring-2 ring-primary/40' : ''}`}>
-                  <AvatarFallback className={`text-sm font-bold ${isSelected ? 'bg-primary/20 text-primary' : 'bg-secondary text-muted-foreground'}`}>
+                <Avatar className="h-10 w-10 shrink-0">
+                  <AvatarFallback className="text-sm font-semibold bg-secondary text-muted-foreground">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <p className={`text-sm font-semibold truncate ${isSelected ? 'text-primary' : 'text-foreground'}`}>{name}</p>
+                  <p className="text-sm font-semibold truncate text-foreground">{name}</p>
                   <p className="text-xs text-muted-foreground truncate">{title}</p>
                 </div>
-                {isSelected && <ChevronRight className="h-3.5 w-3.5 text-primary shrink-0" />}
+                {isSelected && <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
               </button>
             );
           })}
@@ -237,49 +245,31 @@ export default function SalaryIncentives() {
         <>
           {/* Summary cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Card className="macos-card border-none">
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <IndianRupee className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Total Salary Paid</p>
-                  <p className="text-lg font-bold">₹{totalSalaryPaid.toLocaleString('en-IN')}</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="macos-card border-none">
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center">
-                  <Gift className="h-5 w-5 text-amber-600 dark:text-amber-300" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Total Incentives</p>
-                  <p className="text-lg font-bold">₹{totalIncentivesPaid.toLocaleString('en-IN')}</p>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="macos-card border-none">
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center">
-                  <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Total Compensation</p>
-                  <p className="text-lg font-bold">₹{(totalSalaryPaid + totalIncentivesPaid).toLocaleString('en-IN')}</p>
-                </div>
-              </CardContent>
-            </Card>
+            {[
+              { label: "Total Salary Paid", value: totalSalaryPaid, icon: IndianRupee },
+              { label: "Total Incentives", value: totalIncentivesPaid, icon: Gift },
+              { label: "Total Compensation", value: totalSalaryPaid + totalIncentivesPaid, icon: TrendingUp },
+            ].map((s) => (
+              <Card key={s.label}>
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">{s.label}</p>
+                    <s.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </div>
+                  <p className="mt-1 text-xl font-semibold tabular-nums">₹{s.value.toLocaleString('en-IN')}</p>
+                </CardContent>
+              </Card>
+            ))}
           </div>
 
           {/* 6-month chart */}
-          <Card className="macos-card border-none">
-            <CardHeader className="pb-2">
+          <Card>
+            <CardHeader className="p-4 pb-2">
               <CardTitle className="text-base">
                 6-Month Compensation — {selectedEmployee.firstName} {selectedEmployee.lastName}
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-2 sm:p-4 pt-0 sm:pt-0">
               <div className="h-56">
                 {chartData.every((d) => d.salary === 0 && d.incentive === 0) ? (
                   <div className="h-full flex items-center justify-center text-sm text-muted-foreground" data-testid="compensation-chart-empty">
@@ -287,26 +277,17 @@ export default function SalaryIncentives() {
                   </div>
                 ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 5, right: 20, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="salaryGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.9} />
-                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.5} />
-                      </linearGradient>
-                      <linearGradient id="incentiveGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.9} />
-                        <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.5} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="period" fontSize={11} tickLine={false} axisLine={false} stroke="#888" />
-                    <YAxis fontSize={11} tickLine={false} axisLine={false} stroke="#888" tickFormatter={v => `₹${v >= 1000 ? (v/1000)+'k' : v}`} />
+                  <BarChart data={chartData} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
+                    <XAxis dataKey="period" fontSize={12} tickLine={false} axisLine={false} stroke="hsl(var(--muted-foreground))" />
+                    <YAxis fontSize={12} tickLine={false} axisLine={false} stroke="hsl(var(--muted-foreground))" tickFormatter={v => `₹${v >= 1000 ? (v/1000)+'k' : v}`} />
                     <Tooltip
-                      contentStyle={{ borderRadius: '10px', background: 'hsl(var(--popover))', color: 'hsl(var(--popover-foreground))', border: '1px solid hsl(var(--border))', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
-                      formatter={(value: number) => [`₹${value.toLocaleString('en-IN')}`, '']}
+                      cursor={{ fill: 'hsl(var(--muted-foreground) / 0.12)' }}
+                      contentStyle={{ borderRadius: '8px', background: 'hsl(var(--popover))', color: 'hsl(var(--popover-foreground))', border: '1px solid hsl(var(--border))', fontSize: '12px' }}
+                      formatter={(value: number, name: string) => [`₹${value.toLocaleString('en-IN')}`, name]}
                     />
                     <Legend iconSize={10} wrapperStyle={{ fontSize: '12px' }} />
-                    <Bar dataKey="salary" name="Salary" fill="url(#salaryGrad)" radius={[4,4,0,0]} barSize={18} />
-                    <Bar dataKey="incentive" name="Incentive" fill="url(#incentiveGrad)" radius={[4,4,0,0]} barSize={18} />
+                    <Bar dataKey="salary" name="Salary" fill="hsl(var(--primary))" radius={[4,4,0,0]} maxBarSize={18} />
+                    <Bar dataKey="incentive" name="Incentive" fill="hsl(var(--chart-2))" radius={[4,4,0,0]} maxBarSize={18} />
                   </BarChart>
                 </ResponsiveContainer>
                 )}
@@ -322,9 +303,9 @@ export default function SalaryIncentives() {
 
             {/* Salary Tab */}
             <TabsContent value="salary" className="mt-4">
-              <Card className="macos-card border-none">
-                <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                  <CardTitle className="text-base">Salary History — {selectedEmployee.firstName} {selectedEmployee.lastName}</CardTitle>
+              <Card>
+                <CardHeader className="p-4 pb-3 flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+                  <CardTitle className="text-base">Salary History —{selectedEmployee.firstName} {selectedEmployee.lastName}</CardTitle>
                   <Button size="sm" className="gap-1.5" onClick={openAddSalary}>
                     <Plus className="h-3.5 w-3.5" />
                     Add Record
@@ -360,10 +341,10 @@ export default function SalaryIncentives() {
                                 </TableCell>
                                 <TableCell>
                                   <div className="flex gap-1">
-                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditSalary(record)}>
+                                    <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8" aria-label={`Edit salary record for ${periodLabel(record.period)}`} title="Edit" onClick={() => openEditSalary(record)}>
                                       <Pencil className="h-3.5 w-3.5" />
                                     </Button>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteSalary(record.id, { onSuccess: () => toast({ title: "Record deleted" }) })}>
+                                    <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8 text-destructive hover:text-destructive" aria-label={`Delete salary record for ${periodLabel(record.period)}`} title="Delete" onClick={() => deleteSalary(record.id, { onSuccess: () => toast({ title: "Record deleted" }) })}>
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </Button>
                                   </div>
@@ -380,9 +361,9 @@ export default function SalaryIncentives() {
 
             {/* Incentives Tab */}
             <TabsContent value="incentives" className="mt-4">
-              <Card className="macos-card border-none">
-                <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                  <CardTitle className="text-base">Incentives — {selectedEmployee.firstName} {selectedEmployee.lastName}</CardTitle>
+              <Card>
+                <CardHeader className="p-4 pb-3 flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+                  <CardTitle className="text-base">Incentives —{selectedEmployee.firstName} {selectedEmployee.lastName}</CardTitle>
                   <Button size="sm" className="gap-1.5" onClick={openAddIncentive}>
                     <Plus className="h-3.5 w-3.5" />
                     Add Incentive
@@ -413,7 +394,7 @@ export default function SalaryIncentives() {
                               <TableRow key={record.id}>
                                 <TableCell className="font-medium">{periodLabel(record.period)}</TableCell>
                                 <TableCell>
-                                  <Badge variant="outline" className="capitalize text-[11px]">{record.type}</Badge>
+                                  <Badge variant="outline" className="capitalize text-xs">{record.type}</Badge>
                                 </TableCell>
                                 <TableCell>₹{parseFloat(record.amount).toLocaleString('en-IN')}</TableCell>
                                 <TableCell className="text-muted-foreground text-sm max-w-xs truncate">{record.description || "—"}</TableCell>
@@ -422,10 +403,10 @@ export default function SalaryIncentives() {
                                 </TableCell>
                                 <TableCell>
                                   <div className="flex gap-1">
-                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditIncentive(record)}>
+                                    <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8" aria-label={`Edit incentive for ${periodLabel(record.period)}`} title="Edit" onClick={() => openEditIncentive(record)}>
                                       <Pencil className="h-3.5 w-3.5" />
                                     </Button>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => deleteIncentive(record.id, { onSuccess: () => toast({ title: "Record deleted" }) })}>
+                                    <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8 text-destructive hover:text-destructive" aria-label={`Delete incentive for ${periodLabel(record.period)}`} title="Delete" onClick={() => deleteIncentive(record.id, { onSuccess: () => toast({ title: "Record deleted" }) })}>
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </Button>
                                   </div>
@@ -444,10 +425,10 @@ export default function SalaryIncentives() {
       )}
 
       {!selectedEmployee && (
-        <Card className="macos-card border-none">
-          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-            <IndianRupee className="h-12 w-12 text-muted-foreground/30 mb-3" />
-            <p className="text-muted-foreground">Select an employee above to view their salary and incentive records</p>
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center p-6 sm:py-12 text-center">
+            <IndianRupee className="h-10 w-10 text-muted-foreground/30 mb-3" />
+            <p className="text-sm text-muted-foreground">Select an employee above to view their salary and incentive records</p>
           </CardContent>
         </Card>
       )}

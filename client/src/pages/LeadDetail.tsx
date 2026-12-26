@@ -54,32 +54,33 @@ export default function LeadDetail() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] sm:h-[calc(100vh-8rem)] flex flex-col space-y-4 animate-in fade-in duration-500">
-      <div className="flex flex-col gap-4 border-b border-white/10 pb-4">
+    <div className="flex flex-col space-y-4 animate-in fade-in duration-500">
+      <div className="flex flex-col gap-3 border-b pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/leads">
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full" aria-label="Back to leads">
+            <Button variant="ghost" size="sm" className="h-10 w-10 p-0 rounded-full shrink-0" aria-label="Back to leads">
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight truncate">{lead.name}</h1>
+          <div className="flex flex-1 flex-wrap items-center gap-2 min-w-0">
+            <h1 className="max-w-full text-xl sm:text-2xl font-semibold tracking-tight truncate">{lead.name}</h1>
             <Badge variant="secondary">Lead</Badge>
-            <Badge>{lead.stage}</Badge>
-            {lead.industry && <Badge variant="outline">{lead.industry}</Badge>}
+            <Badge variant="outline">{lead.stage}</Badge>
+            {lead.industry && <Badge variant="outline" className="font-normal">{lead.industry}</Badge>}
           </div>
-          <div className="w-full sm:w-auto sm:ml-auto flex flex-wrap gap-2">
+          {/* Add Story leads; the other actions follow it */}
+          <div className="w-full xl:w-auto xl:ml-auto flex flex-col sm:flex-row sm:flex-wrap gap-2">
+            <Button className="w-full sm:w-auto gap-2" onClick={() => setIsCreateOpen(true)} data-testid="button-add-story">
+              <Plus className="h-4 w-4" />
+              Add Story
+            </Button>
             <Button variant="outline" className="w-full sm:w-auto gap-2" onClick={() => setLocation(`/leads?edit=${lead.id}`)} data-testid="button-edit-lead">
               <Pencil className="h-4 w-4" />
               Edit Lead
             </Button>
-            <Button variant="outline" className="w-full sm:w-auto gap-2 border-primary/20 text-primary hover:bg-primary/5" onClick={() => setIsConvertOpen(true)} data-testid="button-convert-lead">
+            <Button variant="outline" className="w-full sm:w-auto gap-2" onClick={() => setIsConvertOpen(true)} data-testid="button-convert-lead">
               <ArrowRightLeft className="h-4 w-4" />
               Convert to Client
-            </Button>
-            <Button className="w-full sm:w-auto gap-2 shadow-lg shadow-primary/20" onClick={() => setIsCreateOpen(true)} data-testid="button-add-story">
-              <Plus className="h-4 w-4" />
-              Add Story
             </Button>
           </div>
         </div>
@@ -91,26 +92,27 @@ export default function LeadDetail() {
             <span className="font-medium text-foreground">{stories.length - open.length}</span> done
           </span>
           {Number(lead.estimatedValue) > 0 && (
-            <span className="flex items-center gap-1"><IndianRupee className="h-4 w-4 text-green-500" /><span className="font-medium text-foreground">{Number(lead.estimatedValue).toLocaleString("en-IN")}</span> Est. value</span>
+            <span className="flex items-center gap-1"><IndianRupee className="h-4 w-4" /><span className="font-medium text-foreground">{Number(lead.estimatedValue).toLocaleString("en-IN")}</span> Est. value</span>
           )}
           {lead.contactName && <span className="flex items-center gap-1"><User className="h-4 w-4" />{lead.contactName}</span>}
-          {lead.contactEmail && <span className="flex items-center gap-1 min-w-0 break-all"><Mail className="h-4 w-4 shrink-0" />{lead.contactEmail}</span>}
-          {lead.contactPhone && <span className="flex items-center gap-1"><Phone className="h-4 w-4" />{lead.contactPhone}</span>}
+          {lead.contactPhone && <a href={`tel:${String(lead.contactPhone).split(/[,/;|]/)[0].replace(/[^\d+]/g, "")}`} className="flex items-center gap-1 text-foreground hover:underline"><Phone className="h-4 w-4 text-muted-foreground" />{lead.contactPhone}</a>}
+          {lead.contactEmail && <a href={`mailto:${lead.contactEmail}`} className="flex items-center gap-1 min-w-0 break-all text-foreground hover:underline"><Mail className="h-4 w-4 shrink-0 text-muted-foreground" />{lead.contactEmail}</a>}
         </div>
       </div>
 
-      <Tabs defaultValue="tasks" className="flex-1 min-h-0 flex flex-col">
+      <Tabs defaultValue="tasks" className="flex flex-col">
         <TabsList className="w-full sm:w-fit">
           <TabsTrigger value="tasks" data-testid="tab-lead-tasks">Tasks ({stories.length})</TabsTrigger>
           <TabsTrigger value="notes" data-testid="tab-lead-notes">Notes</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="tasks" className="flex-1 min-h-0 mt-4">
+        {/* The board keeps a usable height however tall the header gets; the page scrolls */}
+        <TabsContent value="tasks" className="mt-4 h-[calc(100dvh-13rem)] min-h-[26rem]">
           <KanbanBoard stories={stories} onStoryMove={moveStory} onStoryClick={(s) => setSelectedId(s.id)} />
         </TabsContent>
 
-        <TabsContent value="notes" className="flex-1 min-h-0 mt-4 overflow-auto">
-          <div className="max-w-3xl macos-card p-4 sm:p-6">
+        <TabsContent value="notes" className="mt-4">
+          <div className="max-w-3xl rounded-xl border bg-card p-4 sm:p-6">
             {lead.notes && <p className="text-sm whitespace-pre-line mb-4 pb-4 border-b border-border">{lead.notes}</p>}
             <LeadNotes leadId={lead.id} />
           </div>

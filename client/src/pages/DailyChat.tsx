@@ -1,4 +1,5 @@
 import AlarmEnable from "@/components/AlarmEnable";
+import { lastScreen } from "@/lib/lastScreen";
 import { useEffect, useRef, useState } from "react";
 import { Send, Undo2, Check, CheckCheck, ArrowLeft } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -67,7 +68,7 @@ export default function DailyChat() {
     retryWith.current = { message, history };
     setBusy(true); setError("");
     try {
-      const res = await apiRequest("POST", "/api/buddy/chat", { message, history });
+      const res = await apiRequest("POST", "/api/buddy/chat", { message, history, screen: lastScreen() });
       const d = await res.json();
       setItems((prev) => [...prev.map((x) => (x.role === "user" && x.read === false ? { ...x, read: true } : x)), { role: "assistant", content: d.reply, applied: d.applied?.length ? d.applied : undefined, confirm: d.confirm, choices: d.choices?.length ? d.choices : undefined, at: clock() }]);
       if (d.applied?.length || d.salesSaved) queryClient.invalidateQueries();
@@ -80,10 +81,27 @@ export default function DailyChat() {
   useEffect(() => { try { localStorage.setItem(storeKey, JSON.stringify(items.slice(-60))); } catch { /* storage full: fine */ } }, [items, storeKey]);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "auto" }); }, [items, busy, area.h]);
 
+  // Live sync: when the task Anant is asking about is changed elsewhere in the CRM, move on. The app's live-update stream refetches this.
+  const lastMsg = items[items.length - 1];
+  const asking = lastMsg?.role === "assistant" && !lastMsg.confirm && !lastMsg.choices ? /(?:First|Next): "(.+?)" \(due/.exec(lastMsg.content)?.[1] ?? "" : "";
+  const sync = useQuery<{ reply: string | null }>({
+    queryKey: ["buddy-sync", asking], enabled: !!asking && !busy, staleTime: 0, refetchInterval: 30_000, refetchOnMount: "always",
+    queryFn: async () => (await apiRequest("GET", `/api/buddy/sync?title=${encodeURIComponent(asking)}`)).json(),
+  });
+  useEffect(() => {
+    const reply = sync.data?.reply;
+    if (!reply || busy || !asking) return;
+    setItems((prev) => (prev[prev.length - 1]?.content === reply ? prev : [...prev, { role: "assistant", content: reply, at: clock() }]));
+  }, [sync.data, asking, busy]);
+
   const send = (override?: string) => {
     const m = (override ?? text).trim();
     if (!m || busy) return;
-    const history = items.map(({ role, content }) => ({ role, content }));
+    // Anant must also remember what it proposed and what was changed, not only the words
+    const history = items.map((x) => ({ role: x.role, content: [x.content,
+      x.confirm ? `[Proposed for confirmation: ${x.confirm.lines.join("; ")}${x.settled ? " (answered)" : " (waiting)"}]` : "",
+      x.applied ? `[${x.undone ? "Changed then undone" : "Changed"}: ${x.applied.map((a) => `"${a.title}" to ${a.after.status} ${a.after.progressPercent}%`).join("; ")}]` : "",
+    ].filter(Boolean).join("\n") }));
     setItems((prev) => [...prev.map((x) => (x.confirm ? { ...x, settled: true } : x)), { role: "user", content: m, at: clock(), read: false }]);
     setText("");
     if (inputEl.current) inputEl.current.style.height = "auto";

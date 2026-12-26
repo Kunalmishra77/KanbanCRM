@@ -31,8 +31,8 @@ function Timeline({ items, undoId, onUndo, busy }: { items: DeskActivity[]; undo
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <span className="font-semibold text-foreground">{a.source === "import" ? fmtDay(a.at) : fmtWhen(a.at)}</span>{a.source === "import" && <span className="text-muted-foreground">(time not recorded)</span>}
               <span className="text-muted-foreground">{a.userName}</span>
-              <Badge variant="outline" className="text-[10px] h-5">{a.source === "import" ? "Earlier note" : KIND_LABELS[a.kind] ?? a.kind}</Badge>
-              {a.outcome && <Badge className="text-[10px] h-5 bg-primary/10 text-primary hover:bg-primary/10">{a.outcome}</Badge>}
+              <Badge variant="outline" className="text-xs h-5">{a.source === "import" ? "Earlier note" : KIND_LABELS[a.kind] ?? a.kind}</Badge>
+              {a.outcome && <Badge className="text-xs h-5 bg-muted text-foreground hover:bg-muted">{a.outcome}</Badge>}
               {a.statusAfter && a.source !== "import" && <span className="text-muted-foreground">→ {a.statusAfter}</span>}
             </div>
             {a.note && <p className="text-sm mt-1 whitespace-pre-wrap break-words">{a.note}</p>}
@@ -51,7 +51,7 @@ function Journey({ status }: { status: string }) {
   if (status === "Not Interested") return <p className="text-xs font-medium text-muted-foreground" data-testid="journey">Closed: not interested</p>;
   const at = steps.findIndex(([s]) => s === status);
   return (
-    <ol className="flex items-center gap-0.5 overflow-x-auto text-[11px] sm:text-xs" data-testid="journey" aria-label="Journey" title={STAGE_HELP[status as DeskStatus]}>
+    <ol className="flex items-center gap-0.5 overflow-x-auto text-xs" data-testid="journey" aria-label="Journey" title={STAGE_HELP[status as DeskStatus]}>
       {steps.map(([s, label], i) => (
         <li key={s} className="flex items-center gap-0.5 shrink-0" aria-current={i === at ? "step" : undefined}>
           {i > 0 && <span className="text-muted-foreground/40">›</span>}
@@ -174,7 +174,7 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
       onError: (e: Error) => { setSaving(false); setError(e.message); },
     });
   };
-  const chip = (on: boolean) => cn("min-h-[32px] rounded-lg border px-2.5 text-xs font-medium transition-colors", on ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border");
+  const chip = (on: boolean) => cn("min-h-[32px] rounded-lg border px-2.5 text-xs font-medium transition-colors", on ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted border-border");
   const [more, setMore] = useState(false);
   const REACHED_NOT = ["No answer", "Busy", "Switched off", "Not reachable", "Call cut"];
   const notReached = !!outcome && REACHED_NOT.includes(outcome);
@@ -182,14 +182,14 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
   const when = fromInput(follow);
 
   return (
-    <div className="rounded-2xl border bg-white/70 dark:bg-white/[0.06] p-3 sm:p-4 space-y-4" data-testid="log-panel">
+    <div className="rounded-xl border bg-card p-3 sm:p-4 space-y-4" data-testid="log-panel">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold text-base">Log this call</h3>
-        <span className="text-[11px] text-muted-foreground flex items-center gap-1 shrink-0" data-testid="punch-time"><Clock className="h-3 w-3" />{fmtWhen(now)}</span>
+        <span className="text-xstext-muted-foreground flex items-center gap-1 shrink-0" data-testid="punch-time"><Clock className="h-3 w-3" />{fmtWhen(now)}</span>
       </div>
 
       <section className="space-y-2" aria-label="Step 1">
-        <Label className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">1</span>How did it go?</Label>
+        <Label className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">1</span>How did it go?</Label>
         <div className="flex flex-wrap gap-2" data-testid="outcomes">
           <button type="button" aria-pressed={outcome === "Connected"} onClick={() => pickOutcome("Connected")} className={cn(chip(outcome === "Connected"), "min-h-[44px] px-4 text-sm")} data-testid="outcome-Connected">Spoke to them</button>
           {["No answer", "Busy", "Switched off", "Not reachable", "Call cut"].map((o) => <button key={o} type="button" aria-pressed={outcome === o} onClick={() => pickOutcome(o)} className={cn(chip(outcome === o), "min-h-[44px] px-3 text-sm")} data-testid={`outcome-${o}`}>{o}</button>)}
@@ -203,7 +203,7 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
         </div>
       ) : (
         <section className="space-y-2" aria-label="Step 2">
-          <Label className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">2</span>Where is this lead now?</Label>
+          <Label className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">2</span>Where is this lead now?</Label>
           {demoPassed && (
             <div className="text-xs rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 px-2 py-1.5 flex flex-wrap items-center gap-2" data-testid="demo-passed">
               <span>The demo was set for {fmtWhen(lead.demoAt)}. Did it happen? Keep <b>Demo done</b>, pick <b>Book a demo</b> to set a new time, or cancel it if it was never held.</span>
@@ -244,7 +244,7 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
           {priorContact && (
             <p className="text-xs text-amber-700 dark:text-amber-300 flex items-center gap-1.5" data-testid="still-trying-locked-note">
               <Lock className="h-3.5 w-3.5 shrink-0" />
-              <span><b>Still trying</b> is disabled because this lead was already contacted earlier{priorStage ? ` (earlier stage: ${priorStage})` : ""}. Keep the current stage or pick <b>Callback</b> if they asked for a call back.</span>
+              <span><b>Still trying</b> is locked: already contacted{priorStage ? ` (earlier stage: ${priorStage})` : ""}.</span>
             </p>
           )}
           <p className="text-xs text-muted-foreground" data-testid="stage-help">{STAGE_HELP[status as DeskStatus]}</p>
@@ -265,13 +265,13 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
       )}
 
       <section className="space-y-2" aria-label="Step 3">
-        <Label htmlFor="desk-note" className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">3</span>Note <span className="font-normal text-muted-foreground">(what did they say?{outcome ? " optional" : " needed if you tapped nothing above"})</span></Label>
+        <Label htmlFor="desk-note" className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">3</span>Note <span className="font-normal text-muted-foreground">({outcome ? "optional" : "needed if nothing is tapped above"})</span></Label>
         <Textarea id="desk-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Write a short note" data-testid="desk-note" className="min-h-[56px]" />
       </section>
 
       {!closed ? (
         <section className="space-y-1.5" data-testid="nextstep" aria-label="Step 4">
-          <Label className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs">4</span>Call them again</Label>
+          <Label className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">4</span>Call them again</Label>
           <div className="flex flex-wrap gap-1.5" data-testid="followup">
             {followUpPresets().map((p) => <button key={p.id} type="button" onClick={() => { setFollow(toInput(p.at)); setTouchedFollow(true); }} className={cn(chip(follow === toInput(p.at)), "px-2.5 text-xs")} data-testid={`preset-${p.id}`}>{p.label}</button>)}
           </div>
@@ -306,7 +306,8 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
       </div>
 
       {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300" data-testid="log-error">{error}</p>}
-      <div className="flex flex-wrap gap-2">
+      {/* Phones: Save stays in reach above the bottom bar while the form is on screen */}
+      <div className="flex flex-wrap gap-2 sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-3 border-t bg-card px-3 py-2 sm:static sm:mx-0 sm:border-0 sm:p-0">
         <Button onClick={() => submit(true)} disabled={saving} className="flex-1 sm:flex-none min-h-[48px] gap-2 text-base" data-testid="save-next">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{hasNext ? "Save & next lead" : "Save"}
         </Button>
@@ -383,7 +384,7 @@ export function DeskLeadPanel({ lead, users, onSaved, onDeleted, hasNext }: { le
 
   return (
     <div className="space-y-3" data-testid="lead-panel">
-      <div className="rounded-2xl border bg-white/70 dark:bg-white/[0.06] p-3 sm:p-4 space-y-2.5">
+      <div className="rounded-xl border bg-card p-3 sm:p-4 space-y-2.5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-bold leading-tight break-words" data-testid="lead-name">{lead.name}</h2>
@@ -406,7 +407,7 @@ export function DeskLeadPanel({ lead, users, onSaved, onDeleted, hasNext }: { le
 
         {open && (
           <div className={cn("rounded-lg border px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1", fu.tone === "red" ? "border-red-300 dark:border-red-500/50 bg-red-50/60 dark:bg-red-500/10" : fu.tone === "amber" ? "border-amber-300 dark:border-amber-500/50 bg-amber-50/60 dark:bg-amber-500/10" : "border-border bg-muted/30")} data-testid="next-box">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Next</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next</span>
             <span className="text-sm font-semibold" data-testid="next-step">{lead.nextStep || "Not set yet"}</span>
             <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold", TONE[fu.tone])} data-testid="lead-followup"><Clock className="h-3 w-3" />{fu.label}</span>
             {lead.nextFollowUpAt && <span className="text-xs text-muted-foreground" data-testid="next-when">{fmtWhen(lead.nextFollowUpAt)}</span>}
@@ -439,7 +440,7 @@ export function DeskLeadPanel({ lead, users, onSaved, onDeleted, hasNext }: { le
 
       <LogPanel lead={lead} activities={activities} users={users} onSaved={onSaved} hasNext={hasNext} />
 
-      <div className="rounded-2xl border bg-white/70 dark:bg-white/[0.06] p-3 sm:p-4">
+      <div className="rounded-xl border bg-card p-3 sm:p-4">
         <h3 className="font-semibold mb-2 text-sm">History <span className="font-normal text-muted-foreground">· {activities.length} {activities.length === 1 ? "entry" : "entries"}</span></h3>
         <Timeline items={showAll ? activities : activities.slice(0, 3)} undoId={undoable?.id} busy={undo.isPending} onUndo={() => {
           if (!window.confirm("Undo this entry? The lead goes back to how it was before it (stage, call-again time, demo). The entry is removed from the history.")) return;

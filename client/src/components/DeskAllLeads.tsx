@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search, Trash2, UserPlus, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search, SlidersHorizontal, Trash2,UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +41,7 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
   const [to, setTo] = useState(saved.to ?? "");
   const [sort, setSort] = useState<SortKey>(saved.sort ?? "");
   const [perDay, setPerDay] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false); // phones only: the filters fold away
   useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify({ q, status, temp, owner, source, when, from, to, sort })); } catch { /* private mode */ } }, [q, status, temp, owner, source, when, from, to, sort]);
   useEffect(() => { const y = Number(sessionStorage.getItem(SCROLL) || 0); if (y) requestAnimationFrame(() => { (document.scrollingElement || document.documentElement).scrollTop = y; document.querySelectorAll("main").forEach((m) => { (m as HTMLElement).scrollTop = y; }); }); }, []);
   const open = (id: string) => { try { sessionStorage.setItem(SCROLL, String(Math.max((document.scrollingElement || document.documentElement).scrollTop, ...Array.from(document.querySelectorAll("main")).map((m) => (m as HTMLElement).scrollTop)))); } catch { /* ignore */ } onOpen(id); };
@@ -107,6 +108,9 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
   const anyFilter = !!(q || status || temp || owner || source || when || from || to || sort);
 
   const shown = rows.slice(0, 500);
+  const cardRows = rows.slice(0, 200);
+  const allCardsOn = cardRows.length > 0 && cardRows.every((l) => selected.has(l.id));
+  const filterCount = [status, temp, owner, source, when, sort, from || to].filter(Boolean).length;
   const allOn = shown.length > 0 && shown.every((l) => selected.has(l.id));
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const people = useMemo(() => users.filter((u) => u.team === "Sales" || u.leadDeskAccess || leads.some((l) => l.ownerId === u.id)), [users, leads]);
@@ -144,6 +148,8 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
     <div className="space-y-3" data-testid="desk-all">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[180px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone, company, email" className="pl-9 h-10" data-testid="all-search" /></div>
+        <Button variant="outline" className="h-10 gap-2 sm:hidden" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} data-testid="filters-toggle"><SlidersHorizontal className="h-4 w-4" />Filters{filterCount > 0 && ` (${filterCount})`}</Button>
+        <div className={cn(filtersOpen ? "grid w-full grid-cols-2 gap-2 [&>*]:min-w-0" : "hidden", "sm:contents")}>
         <select className={sel} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status" data-testid="f-status"><option value="">Any status</option>{DESK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
         <select className={sel} value={temp} onChange={(e) => setTemp(e.target.value)} aria-label="Temperature" data-testid="f-temp"><option value="">Any temperature</option>{DESK_TEMPS.map((s) => <option key={s}>{s}</option>)}</select>
         <select className={sel} value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Owner" data-testid="f-owner"><option value="">Everyone</option>{owners.map((s) => <option key={s}>{s}</option>)}</select>
@@ -162,12 +168,13 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
           <option value="name_asc">Name: A → Z</option>
           <option value="name_desc">Name: Z → A</option>
         </select>
+        </div>
         <Button variant="outline" className="h-10 gap-2" onClick={download} data-testid="download"><Download className="h-4 w-4" /><span className="hidden sm:inline">Download</span></Button>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5" data-testid="assigned-filter">
+      <div className={cn("flex-wrap items-center gap-1.5", filtersOpen ? "flex" : "hidden sm:flex")} data-testid="assigned-filter">
         <span className="text-sm text-muted-foreground mr-1">Assigned on:</span>
         {([["Today", today, today], ["Yesterday", addDays(today, -1), addDays(today, -1)], ["Last 7 days", addDays(today, -6), today], ["This month", `${today.slice(0, 7)}-01`, today]] as const).map(([l, a, b]) => (
-          <button key={l} type="button" onClick={() => setRange(a, b)} aria-pressed={from === a && to === b} data-testid={`as-${l.replace(/\s/g, "")}`} className={cn("h-8 rounded-md border px-2.5 text-xs font-medium", from === a && to === b ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted")}>{l}</button>
+          <button key={l} type="button" onClick={() => setRange(a, b)} aria-pressed={from === a && to === b} data-testid={`as-${l.replace(/\s/g, "")}`} className={cn("h-8 rounded-md border px-2.5 text-xs font-medium", from === a && to === b ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")}>{l}</button>
         ))}
         <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-8 rounded-md border bg-background px-2 text-sm" aria-label="Assigned from" data-testid="as-from" />
         <span className="text-xs text-muted-foreground">to</span>
@@ -201,7 +208,7 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
             <div className="space-y-2" data-testid="split-box">
               <p className="text-xs text-muted-foreground">Tick the people. The {selected.size} leads are shared out evenly; change a number to give someone more or fewer.</p>
               <div className="flex flex-wrap gap-1.5">
-                {people.map((u) => <button key={u.id} type="button" aria-pressed={picked.includes(u.id)} onClick={() => togglePerson(u.id)} className={cn("min-h-[40px] rounded-lg border px-3 text-sm font-medium", picked.includes(u.id) ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted")} data-testid={`split-person-${u.id}`}>{nameOf(u)}</button>)}
+                {people.map((u) => <button key={u.id} type="button" aria-pressed={picked.includes(u.id)} onClick={() => togglePerson(u.id)} className={cn("min-h-[40px] rounded-lg border px-3 text-sm font-medium", picked.includes(u.id) ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")} data-testid={`split-person-${u.id}`}>{nameOf(u)}</button>)}
               </div>
               {picked.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -217,17 +224,20 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
         </div>
       )}
 
-      {/* Phones: cards. Larger screens: a table. */}
-      <div className="grid gap-2 md:hidden" data-testid="all-cards">
-        {rows.slice(0, 200).map((l) => { const fu = followUpState(l, now); return (
+      {/* Up to xl (the sidebar takes width): cards. Wide screens: a table. */}
+      {(canAssign || canDelete) && cardRows.length > 0 && (
+        <label className="flex min-h-[40px] items-center gap-2 pl-1 text-sm xl:hidden"><input type="checkbox" className="h-5 w-5 accent-[hsl(var(--primary))] cursor-pointer" checked={allCardsOn} onChange={() => setSelected(allCardsOn ? new Set() : new Set(cardRows.map((l) => l.id)))} data-testid="pick-all-cards" />Select all shown</label>
+      )}
+      <div className="grid gap-2 md:grid-cols-2 xl:hidden" data-testid="all-cards">
+        {cardRows.map((l) => { const fu = followUpState(l, now); return (
           <div key={l.id} className="flex items-start gap-2">{(canAssign || canDelete) && <span className="pt-4 pl-1">{box(l.id, l.name)}</span>}
-          <button type="button" onClick={() => open(l.id)} className="flex-1 min-w-0 text-left rounded-xl border bg-white/70 dark:bg-white/[0.05] p-3 min-h-[64px]" data-testid={`all-row-${l.id}`}>
+          <button type="button" onClick={() => open(l.id)} className="flex-1 min-w-0 text-left rounded-xl border bg-card p-3 min-h-[64px]" data-testid={`all-row-${l.id}`}>
             <div className="flex items-center gap-2">{l.temperature && <span className={cn("h-2.5 w-2.5 rounded-full", TEMP_TONE[l.temperature])} />}<span className="font-semibold truncate">{l.name}</span><span className="ml-auto text-xs text-muted-foreground">×{l.frequency}</span></div>
-            <div className="flex flex-wrap items-center gap-1.5 mt-1.5"><span className={cn("rounded-full px-2 py-0.5 text-[11px]", STATUS_TONE[l.status])}>{l.status}</span><span className={cn("rounded-full border px-2 py-0.5 text-[11px]", TONE[fu.tone])}>{fu.label}</span><span className="text-[11px] text-muted-foreground">{l.ownerName || "Unassigned"}</span>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <span className="rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 text-[11px]">Not lifting ×{l.attemptsSinceConnect}</span>}</div>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1">{l.nextStep}</p>}
-            {l.assignedAt && <p className="mt-1 text-[11px] text-muted-foreground">Assigned {fmtDay(l.assignedAt)} · {relative(l.assignedAt)}</p>}
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5"><span className={cn("rounded-full px-2 py-0.5 text-xs", STATUS_TONE[l.status])}>{l.status}</span><span className={cn("rounded-full border px-2 py-0.5 text-xs", TONE[fu.tone])}>{fu.label}</span><span className="text-xs text-muted-foreground">{l.ownerName || "Unassigned"}</span>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <span className="rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 text-xs">Not lifting ×{l.attemptsSinceConnect}</span>}</div>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1">{l.nextStep}</p>}
+            {l.assignedAt && <p className="mt-1 text-xs text-muted-foreground">Assigned {fmtDay(l.assignedAt)} · {relative(l.assignedAt)}</p>}
           </button></div>); })}
       </div>
-      <div className="hidden md:block rounded-xl border overflow-hidden bg-white/60 dark:bg-white/[0.04]">
+      <div className="hidden xl:block rounded-xl border overflow-x-auto bg-card">
         <table className="w-full text-sm" data-testid="all-table">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground"><tr>
             {(canAssign || canDelete) && <th className="px-3 py-2 w-8"><input type="checkbox" className="h-5 w-5 accent-[hsl(var(--primary))] cursor-pointer" checked={allOn} onChange={() => setSelected(allOn ? new Set() : new Set(shown.map((l) => l.id)))} aria-label="Select all shown" data-testid="pick-all" /></th>}
@@ -243,17 +253,18 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
               <tr key={l.id} onClick={() => open(l.id)} className="border-t cursor-pointer hover:bg-muted/40" data-testid={`all-row-${l.id}`}>
                 {(canAssign || canDelete) && <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>{box(l.id, l.name)}</td>}
                 <td className="px-3 py-2"><div className="flex items-center gap-2">{l.temperature && <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", TEMP_TONE[l.temperature])} />}<div className="min-w-0"><p className="font-medium truncate max-w-[260px]">{l.name}</p><p className="text-xs text-muted-foreground">{l.phone}{l.company ? ` · ${l.company}` : ""}</p></div></div></td>
-                <td className="px-3 py-2"><Badge className={cn("text-[11px] hover:opacity-100", STATUS_TONE[l.status])}>{l.status}</Badge>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <p className="text-[11px] text-red-600 dark:text-red-300 mt-0.5">Not lifting ×{l.attemptsSinceConnect}</p>}</td>
+                <td className="px-3 py-2"><Badge className={cn("text-xs hover:opacity-100", STATUS_TONE[l.status])}>{l.status}</Badge>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <p className="text-xs text-red-600 dark:text-red-300 mt-0.5">Not lifting ×{l.attemptsSinceConnect}</p>}</td>
                 <td className="px-3 py-2 text-muted-foreground">{l.ownerName || "Unassigned"}</td>
                 <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap" data-testid="assigned-cell">{l.assignedAt ? <>{fmtDay(l.assignedAt)}<br />{relative(l.assignedAt)}</> : "–"}</td>
                 <td className="px-3 py-2 text-right tabular-nums font-semibold">{l.frequency}</td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">{l.lastTouchAt ? <>{relative(l.lastTouchAt)}<br />{fmtWhen(l.lastTouchAt)}</> : "never"}</td>
-                <td className="px-3 py-2"><span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", TONE[fu.tone])}>{fu.label}</span>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1 max-w-[220px]">{l.nextStep}</p>}</td>
+                <td className="px-3 py-2"><span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", TONE[fu.tone])}>{fu.label}</span>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1 max-w-[220px]">{l.nextStep}</p>}</td>
               </tr>); })}
           </tbody>
         </table>
       </div>
-      {rows.length > 200 && <p className="text-xs text-muted-foreground">Showing the first {Math.min(rows.length, 500)}. Use the filters to narrow down.</p>}
+      {rows.length > 200 && <p className="text-xs text-muted-foreground xl:hidden" data-testid="cards-capped">Showing the first 200 of {rows.length}. Filter to narrow down.</p>}
+      {rows.length > 500 && <p className="hidden text-xs text-muted-foreground xl:block" data-testid="table-capped">Showing the first 500 of {rows.length}. Filter to narrow down.</p>}
     </div>
   );
 }

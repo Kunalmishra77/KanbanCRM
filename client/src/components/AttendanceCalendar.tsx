@@ -44,8 +44,8 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
 
   return (
     <Card data-testid="attendance-card">
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between gap-2">
+      <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-base">{mineOnly ? "My attendance" : "Present / absent"}</CardTitle>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Previous month" onClick={() => shift(-1)} data-testid="att-prev"><ChevronLeft className="h-4 w-4" /></Button>
@@ -53,9 +53,9 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
             <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Next month" onClick={() => shift(1)} disabled={ym >= today.slice(0, 7)} data-testid="att-next"><ChevronRight className="h-4 w-4" /></Button>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">Green day = everyone updated. Red day = someone did not. <b>Tap a day</b> to see exactly who was present and who was absent.</p>
+        <p className="text-xs text-muted-foreground">Tap a day to see who was present and absent.</p>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
         {isLoading ? <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
           : isError ? <p className="text-sm text-red-600">Could not load attendance.</p> : (
           <>
@@ -64,8 +64,8 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
               <span className="rounded-full bg-red-500/15 px-3 py-1 text-xs font-medium text-red-700 dark:text-red-300">Absent: {totals.absent}</span>
               <span className="text-xs text-muted-foreground self-center">{mineOnly ? "days in " : "person-days in "}{MONTHS[m - 1]}</span>
             </div>
-            <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-muted-foreground mb-1">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d}>{d}</div>)}</div>
-            <div className="grid grid-cols-7 gap-1.5" data-testid="att-grid">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-xs font-medium text-muted-foreground mb-1">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d}>{d}</div>)}</div>
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5" data-testid="att-grid">
               {cells.map((d, i) => {
                 if (!d) return <div key={`b${i}`} />;
                 const c = counts.get(d);
@@ -73,13 +73,14 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
                 const tone = !c || future ? "bg-muted/20 border-border/50" : c.absent > 0 ? "bg-red-500/10 border-red-300/60 dark:border-red-500/40" : c.pending > 0 ? "bg-amber-500/10 border-amber-300/60 dark:border-amber-500/40" : c.present > 0 ? "bg-emerald-500/10 border-emerald-300/60 dark:border-emerald-500/40" : "bg-muted/20 border-border/50";
                 return (
                   <button key={d} type="button" onClick={() => setPicked(picked === d ? null : d)} data-testid={`att-day-${d}`} aria-pressed={picked === d}
-                    className={cn("min-h-[4.5rem] rounded-lg border p-1.5 text-left transition-colors hover:brightness-95", tone, picked === d && "ring-2 ring-primary", d === today && "outline outline-2 -outline-offset-2 outline-primary/60", future && "opacity-50")}>
-                    <div className={cn("text-sm font-semibold", d === today && "text-primary")}>{+d.slice(8)}{d === today && <span className="ml-1 hidden text-[10px] font-medium sm:inline">today</span>}</div>
+                    className={cn("min-w-0 overflow-hidden min-h-[4.5rem] rounded-lg border p-1 sm:p-1.5 text-center sm:text-left transition-colors hover:brightness-95", tone, picked === d && "ring-2 ring-primary", d === today && "outline outline-2 -outline-offset-2 outline-foreground/50", future && "opacity-50")}>
+                    <div className="text-sm font-semibold">{+d.slice(8)}{d === today && <span className="ml-1 hidden text-xs font-medium sm:inline">today</span>}</div>
                     {c && !future ? (
-                      <div className="mt-1 space-y-0.5 text-xs leading-tight">
-                        {c.absent > 0 && <div className="font-semibold text-red-600 dark:text-red-300" data-testid={`att-absent-${d}`}>✗ {c.absent} absent</div>}
-                        {c.present > 0 && <div className="text-emerald-700 dark:text-emerald-300" data-testid={`att-present-${d}`}>✓ {c.present} present</div>}
-                        {c.pending > 0 && <div className="text-amber-700 dark:text-amber-300">… {c.pending} not yet</div>}
+                      // Phones show the counts only (✗ 2); the words stay for screen readers and wider screens
+                      <div className="mt-1 space-y-0.5 text-xs leading-tight whitespace-nowrap">
+                        {c.absent > 0 && <div className="font-semibold text-red-600 dark:text-red-300" data-testid={`att-absent-${d}`}>✗ {c.absent}<span className="sr-only sm:not-sr-only"> absent</span></div>}
+                        {c.present > 0 && <div className="text-emerald-700 dark:text-emerald-300" data-testid={`att-present-${d}`}>✓ {c.present}<span className="sr-only sm:not-sr-only"> present</span></div>}
+                        {c.pending > 0 && <div className="text-amber-700 dark:text-amber-300">… {c.pending}<span className="sr-only sm:not-sr-only"> not yet</span></div>}
                       </div>
                     ) : null}
                   </button>
@@ -87,9 +88,9 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
               })}
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-emerald-500/30" /><b className="text-emerald-600">✓ present</b> (updated a daily story)</span>
-              <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-red-500/30" /><b className="text-red-600">✗ absent</b> (nobody updated by end of day)</span>
-              <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-amber-500/30" /><b className="text-amber-600">… not yet</b> (today, still time)</span>
+              <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-emerald-500/30" /><span className="font-medium text-emerald-700 dark:text-emerald-300">✓ present</span> (updated a daily story)</span>
+              <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-red-500/30" /><span className="font-medium text-red-700 dark:text-red-300">✗ absent</span> (nobody updated by end of day)</span>
+              <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-amber-500/30" /><span className="font-medium text-amber-700 dark:text-amber-300">… not yet</span> (today, still time)</span>
             </div>
             {picked && (
               <div className="mt-4 space-y-3" data-testid="att-detail">
@@ -108,8 +109,8 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
                             {r.team && <span className="text-xs text-muted-foreground">{r.team}</span>}
                             <span className="text-xs text-muted-foreground">{r.stories ? `${r.updated} of ${r.stories} daily ${r.stories === 1 ? "story" : "stories"} updated` : "no daily story"}</span>
                             {r.mark && (r.markedByName?.startsWith("Office check-in")
-                              ? <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] text-emerald-700" data-testid={`att-auto-${r.userId}`}>{r.markedByName}</span>
-                              : <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]" data-testid={`att-manual-${r.userId}`}>marked {r.mark} by hand{r.markedByName ? ` · ${r.markedByName}` : ""}</span>)}
+                              ? <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-xs text-emerald-700 dark:text-emerald-300" data-testid={`att-auto-${r.userId}`}>{r.markedByName}</span>
+                              : <span className="rounded bg-muted px-1.5 py-0.5 text-xs" data-testid={`att-manual-${r.userId}`}>marked {r.mark} by hand{r.markedByName ? ` · ${r.markedByName}` : ""}</span>)}
                             {canMark.has(r.userId) && (
                               <span className="ml-auto flex gap-1">
                                 {r.mark ? (

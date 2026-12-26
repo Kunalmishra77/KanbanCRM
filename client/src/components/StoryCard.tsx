@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { Draggable } from "@hello-pangea/dnd";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Clock, AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { Story } from "@shared/schema";
@@ -34,66 +33,46 @@ function getDeadlineStatus(story: Story): DeadlineStatus {
 
 const DEADLINE_STYLES: Record<DeadlineStatus, {
   cardClass: string;
-  borderColor?: string; // inline style to override macos-card
-  strip: string;
   badge?: { className: string; icon: React.ReactNode; label: string };
   dateClass: string;
   titleClass: string;
 }> = {
   done: {
     cardClass: "opacity-70",
-    strip: "bg-gray-300",
     dateClass: "text-muted-foreground",
     titleClass: "line-through text-muted-foreground",
   },
-  none: {
-    cardClass: "",
-    strip: "bg-transparent",
-    dateClass: "text-muted-foreground",
-    titleClass: "",
-  },
-  safe: {
-    cardClass: "",
-    borderColor: "#6ee7b7", // emerald-300
-    strip: "bg-emerald-400",
-    dateClass: "text-emerald-600 dark:text-emerald-300",
-    titleClass: "",
-  },
+  none: { cardClass: "", dateClass: "text-muted-foreground", titleClass: "" },
+  safe: { cardClass: "", dateClass: "text-muted-foreground", titleClass: "" },
   warning: {
-    cardClass: "animate-deadline-blink-orange",
-    borderColor: "#fb923c", // orange-400
-    strip: "bg-orange-400",
+    cardClass: "border-l-4 border-l-amber-500",
     badge: {
-      className: "bg-orange-100 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-500/40",
-      icon: <Clock className="h-2.5 w-2.5 mr-1" />,
+      className: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+      icon: <Clock className="h-3 w-3 mr-1" />,
       label: "Due Soon",
     },
-    dateClass: "text-orange-600 dark:text-orange-300 font-semibold",
+    dateClass: "text-amber-700 dark:text-amber-300 font-medium",
     titleClass: "",
   },
   critical: {
-    cardClass: "animate-deadline-blink-red",
-    borderColor: "#f87171", // red-400
-    strip: "bg-red-500",
+    cardClass: "border-l-4 border-l-destructive",
     badge: {
-      className: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 border-red-200 dark:border-red-500/40",
-      icon: <AlertTriangle className="h-2.5 w-2.5 mr-1" />,
+      className: "border-destructive/30 bg-destructive/10 text-destructive",
+      icon: <AlertTriangle className="h-3 w-3 mr-1" />,
       label: "<24h",
     },
-    dateClass: "text-red-600 dark:text-red-300 font-bold",
+    dateClass: "text-destructive font-medium",
     titleClass: "",
   },
   overdue: {
-    cardClass: "bg-red-50/40 dark:bg-red-500/20",
-    borderColor: "#f87171", // red-400 solid
-    strip: "bg-red-600",
+    cardClass: "border-l-4 border-l-destructive",
     badge: {
-      className: "bg-red-200 dark:bg-red-500/25 text-red-800 dark:text-red-300 border-red-300 dark:border-red-500/40",
-      icon: <AlertTriangle className="h-2.5 w-2.5 mr-1" />,
+      className: "border-destructive/30 bg-destructive/10 text-destructive",
+      icon: <AlertTriangle className="h-3 w-3 mr-1" />,
       label: "Overdue",
     },
-    dateClass: "text-red-700 dark:text-red-300 font-bold",
-    titleClass: "text-red-900 dark:text-red-300",
+    dateClass: "text-destructive font-medium",
+    titleClass: "",
   },
 };
 
@@ -106,17 +85,8 @@ export function StoryCard({ story, index, onClick, clientName }: StoryCardProps)
   const status = getDeadlineStatus(story);
   const styles = DEADLINE_STYLES[status];
 
-  const priorityConfig = {
-    Low: { color: "bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40", label: "Low" },
-    Medium: { color: "bg-yellow-100 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-500/40", label: "Med" },
-    High: { color: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 border-red-200 dark:border-red-500/40", label: "High" },
-  }[story.priority as 'Low' | 'Medium' | 'High'] ?? { color: "bg-muted text-foreground/80 border-border", label: story.priority || "—" };
-  
+  const priorityLabel = story.priority === 'Medium' ? 'Med' : story.priority || "—";
   const bottleneck = getStoryBottleneck(story);
-  const bottleneckBorderColor = bottleneck ? 
-    bottleneck.color.includes('red') ? '#ef4444' : 
-    bottleneck.color.includes('orange') ? '#f97316' : 
-    bottleneck.color.includes('yellow') ? '#eab308' : undefined : undefined;
 
   const clickStart = useRef({ x: 0, y: 0, time: 0 });
   const isMouseDownOnCard = useRef(false);
@@ -171,91 +141,68 @@ export function StoryCard({ story, index, onClick, clientName }: StoryCardProps)
         >
           <Card
             className={cn(
-              "macos-card cursor-grab group-active:cursor-grabbing overflow-hidden hover:shadow-md",
-              snapshot.isDragging
-                ? "shadow-xl ring-2 ring-primary/30 bg-white dark:bg-card"
+              "rounded-xl border-border bg-card shadow-none cursor-grab group-active:cursor-grabbing",
+              // Status stripe: the bottleneck wins over the deadline
+              bottleneck
+                ? bottleneck.color.includes('red') ? "border-l-4 border-l-destructive"
+                  : bottleneck.color.includes('orange') || bottleneck.color.includes('yellow') ? "border-l-4 border-l-amber-500" : ""
                 : styles.cardClass,
-              bottleneck && "border-l-4" // thick left border for bottlenecks
+              snapshot.isDragging && "ring-2 ring-ring"
             )}
-            style={!snapshot.isDragging ? {
-              borderColor: bottleneckBorderColor || styles.borderColor,
-              borderWidth: bottleneck ? '0 0 0 4px' : styles.borderColor ? '1.5px' : undefined
-            } : undefined}
           >
-            {/* Colour strip at top */}
-            {status !== 'none' && (
-              <div className={cn("h-1 w-full", styles.strip)} />
-            )}
-
-            <CardContent className="p-4 space-y-3">
-              {/* Company + deadline badge row */}
-              <div className="flex items-center justify-between gap-2">
-                {clientName && (
-                  <Badge className="bg-primary/10 text-primary border-primary/20 text-[11px] px-2 py-0.5 font-semibold hover:bg-primary/10 shrink-0 truncate max-w-[130px]" title={clientName}>
-                    {clientName}
-                  </Badge>
-                )}
-                <div className="flex items-center gap-1 ml-auto shrink-0">
-                  {status === 'done' && (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
-                  )}
-                  {bottleneck && (
-                    <Badge className={cn("text-[10px] px-1.5 py-0 h-5 font-semibold flex items-center whitespace-nowrap", bottleneck.color)}>
-                      <AlertTriangle className="h-2.5 w-2.5 mr-1" />
-                      {bottleneck.type}
-                    </Badge>
-                  )}
-                  {!bottleneck && styles.badge && (
-                    <Badge className={cn("text-[10px] px-1.5 py-0 h-5 font-semibold flex items-center whitespace-nowrap", styles.badge.className)}>
-                      {styles.badge.icon}
-                      {styles.badge.label}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-
-              {/* Priority + tags */}
-              <div className="flex gap-1.5 flex-wrap">
-                <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0 h-5 border font-medium shadow-none shrink-0", priorityConfig.color)}>
-                  {priorityConfig.label}
-                </Badge>
-                {story.tags.map(tag => (
-                  <span key={tag} className="text-[10px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded-[4px] border border-black/5 dark:border-white/10 shrink-0 truncate max-w-[100px]" title={tag}>
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              {/* Title */}
+            <CardContent className="p-3 space-y-2">
               <h4 className={cn(
-                "text-sm font-semibold leading-snug transition-colors line-clamp-2",
-                styles.titleClass || "text-foreground group-hover:text-primary"
+                "text-sm font-semibold leading-snug line-clamp-3 break-words",
+                styles.titleClass || "text-foreground"
               )} title={story.title}>
                 {story.title}
               </h4>
 
-              {/* Footer */}
-              <div className="flex items-center justify-between pt-2 border-t border-black/[0.03] dark:border-white/10">
-                <div className="flex items-center gap-1 text-xs">
-                  {story.dueDate && (
-                    <div className={cn("flex items-center gap-1 px-1.5 py-0.5 rounded-md", styles.dateClass)}>
-                      <Clock className="h-3 w-3" />
-                      <span>{format(new Date(story.dueDate), "MMM d")}</span>
-                    </div>
-                  )}
-                </div>
-                {assignee && (
-                  <div className="flex items-center gap-1.5 min-w-0" title={`Assigned to ${assignee.name}${byLong ? ` · ${byLong}` : ""}`}>
-                    {by && <span className="text-[10px] text-muted-foreground truncate max-w-[80px]" data-testid="card-assigned-by">{by}</span>}
-                    <Avatar className="h-6 w-6 ring-2 ring-white shadow-sm shrink-0">
-                      <AvatarImage src={assignee.avatarUrl} />
-                      <AvatarFallback className="text-[10px] bg-primary/10 text-primary font-bold">
-                        {assignee.name.charAt(0)}
-                      </AvatarFallback>
-                    </Avatar>
-                  </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                {status === 'done' && (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
                 )}
+                {story.dueDate && (
+                  <span className={cn("inline-flex items-center gap-1", styles.dateClass)}>
+                    <Clock className="h-3 w-3" />
+                    {format(new Date(story.dueDate), "MMM d")}
+                  </span>
+                )}
+                {bottleneck && (
+                  <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 font-medium whitespace-nowrap", bottleneck.color)}>
+                    <AlertTriangle className="h-3 w-3" />
+                    {bottleneck.type}
+                  </span>
+                )}
+                {!bottleneck && styles.badge && (
+                  <span className={cn("inline-flex items-center rounded-md border px-1.5 font-medium whitespace-nowrap", styles.badge.className)}>
+                    {styles.badge.icon}
+                    {styles.badge.label}
+                  </span>
+                )}
+                <span className={cn(story.priority === 'High' && "font-medium text-foreground")}>{priorityLabel}</span>
               </div>
+
+              {(clientName || story.tags.length > 0) && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  {clientName && <span className="max-w-full truncate font-medium text-foreground/80" title={clientName}>{clientName}</span>}
+                  {story.tags.map(tag => (
+                    <span key={tag} className="max-w-[140px] truncate rounded bg-muted px-1.5" title={tag}>{tag}</span>
+                  ))}
+                </div>
+              )}
+
+              {assignee && (
+                <div className="flex items-center justify-end gap-1.5 min-w-0" title={`Assigned to ${assignee.name}${byLong ? ` · ${byLong}` : ""}`}>
+                  {by && <span className="text-xs text-muted-foreground truncate" data-testid="card-assigned-by">{by}</span>}
+                  <Avatar className="h-6 w-6 shrink-0">
+                    <AvatarImage src={assignee.avatarUrl} />
+                    <AvatarFallback className="text-xs bg-muted text-foreground">
+                      {assignee.name.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

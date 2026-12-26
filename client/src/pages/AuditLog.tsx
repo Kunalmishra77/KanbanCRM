@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { Activity, Search, Filter, Loader2, Download } from "lucide-react";
+import { Loader2, Search, FileText, Building2, Receipt, Target, User, MessageSquare, Paperclip } from "lucide-react";
 import { activityAPI } from "@/lib/api";
 import { useUsers } from "@/lib/queries";
 
@@ -41,30 +41,24 @@ function AuditLogContent() {
 
   const getEntityIcon = (type: string) => {
     switch (type) {
-      case 'story': return '📝';
-      case 'client': return '🏢';
-      case 'invoice': return '💰';
-      case 'lead': return '🎯';
-      case 'user': return '👤';
-      case 'comment': return '💬';
-      default: return '📎';
+      case 'story': return FileText;
+      case 'client': return Building2;
+      case 'invoice': return Receipt;
+      case 'lead': return Target;
+      case 'user': return User;
+      case 'comment': return MessageSquare;
+      default: return Paperclip;
     }
   };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold">Audit Log</h1>
-        <p className="text-muted-foreground mt-1">Complete trail of all actions and changes across the system.</p>
-      </div>
+      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Audit Log</h1>
 
-      <Card className="glass-panel border-white/20 dark:border-white/10">
-        <CardHeader className="border-b border-black/5 dark:border-white/10 bg-white/40 dark:bg-white/[0.05] pb-4">
+      <Card>
+        <CardHeader className="border-b p-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <CardTitle className="text-xl flex items-center gap-2">
-              <Activity className="h-5 w-5 text-primary" />
-              System Activity
-            </CardTitle>
+            <CardTitle className="text-base">System Activity</CardTitle>
             <div className="flex gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:w-64">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -72,7 +66,8 @@ function AuditLogContent() {
                   placeholder="Search details..." 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9 bg-white/60 dark:bg-white/[0.08]"
+                  className="pl-9"
+                  aria-label="Search details"
                 />
               </div>
             </div>
@@ -82,7 +77,7 @@ function AuditLogContent() {
             <div className="space-y-1.5 flex-1 max-w-[200px]">
               <Label className="text-xs text-muted-foreground">User</Label>
               <Select value={filterUser} onValueChange={setFilterUser}>
-                <SelectTrigger className="bg-white/60 dark:bg-white/[0.08] h-8">
+                <SelectTrigger className="h-9">
                   <SelectValue placeholder="All Users" />
                 </SelectTrigger>
                 <SelectContent>
@@ -98,7 +93,7 @@ function AuditLogContent() {
             <div className="space-y-1.5 flex-1 max-w-[200px]">
               <Label className="text-xs text-muted-foreground">Entity Type</Label>
               <Select value={filterType} onValueChange={setFilterType}>
-                <SelectTrigger className="bg-white/60 dark:bg-white/[0.08] h-8">
+                <SelectTrigger className="h-9">
                   <SelectValue placeholder="All Types" />
                 </SelectTrigger>
                 <SelectContent>
@@ -124,26 +119,27 @@ function AuditLogContent() {
               No matching activity found.
             </div>
           ) : (
-            <div className="divide-y divide-black/5 dark:divide-white/10">
-              {filteredLogs.map((log: any) => (
-                <div key={log.id} className="p-4 hover:bg-white/40 dark:hover:bg-white/10 transition-colors flex gap-4">
-                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-lg flex-shrink-0">
-                    {getEntityIcon(log.entityType)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground/80">
-                      {log.details}
-                    </p>
-                    <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                      <span className="font-medium text-primary/80">{getUserName(log.userId)}</span>
-                      <span>•</span>
-                      <span>{format(new Date(log.createdAt), "MMM d, yyyy h:mm a")}</span>
-                      <span>•</span>
-                      <span className="uppercase tracking-wider">{log.action} {log.entityType}</span>
+            <div className="divide-y divide-border">
+              {filteredLogs.map((log: any) => {
+                const Icon = getEntityIcon(log.entityType);
+                return (
+                  <div key={log.id} className="p-4 hover:bg-muted/40 transition-colors flex gap-3">
+                    <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                      <Icon className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium break-words">{log.details}</p>
+                      <div className="flex flex-wrap items-center gap-x-2 mt-1 text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">{getUserName(log.userId)}</span>
+                        <span>•</span>
+                        <span>{format(new Date(log.createdAt), "MMM d, yyyy h:mm a")}</span>
+                        <span>•</span>
+                        <span className="capitalize">{log.action} {log.entityType}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>

@@ -3,7 +3,7 @@ import { useAuth, useIsFounder, useCanViewFinance, useCanManageTeam } from "@/li
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Briefcase, MoreHorizontal, Loader2, Trash2, Receipt, X, Pencil, ArrowRightLeft } from "lucide-react";
+import { Plus, MoreHorizontal, Loader2, Trash2, Receipt, X, Pencil, ArrowRightLeft } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import { cn } from "@/lib/utils";
 import { useState, useMemo } from "react";
@@ -110,15 +110,12 @@ export default function Clients() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Clients</h1>
-          <p className="text-muted-foreground mt-1">
-            Manage your client relationships, expected revenues, and project workloads.
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Clients</h1>
         </div>
         <div className="flex w-full sm:w-auto flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
           {(
             <Button
-              className="w-full sm:w-auto gap-2 shadow-lg shadow-primary/20"
+              className="w-full sm:w-auto gap-2"
               onClick={() => setIsCreateOpen(true)}
               data-testid="button-new-client"
             >
@@ -132,13 +129,13 @@ export default function Clients() {
       {/* Tabs System */}
       <Tabs value={activeTab} onValueChange={(val) => setLocation(`/clients?stage=${val}`)} className="w-full space-y-6">
         <div className="flex items-center justify-between border-b pb-2">
-          <TabsList className="bg-white/40 dark:bg-black/20">
+          <TabsList className="h-auto max-w-full justify-start overflow-x-auto">
             {CLIENT_STAGES.map((s) => {
               const count = clients.filter((c: any) => c.stage === s).length;
               return (
-                <TabsTrigger key={s} value={s} className="gap-2 text-xs sm:text-sm font-medium">
+                <TabsTrigger key={s} value={s} className="shrink-0 gap-1.5 px-2 sm:px-3 text-xs sm:text-sm font-medium">
                   {s}
-                  <Badge variant="secondary" className="h-5 px-1.5 py-0 text-[10px] bg-secondary/80 text-muted-foreground font-semibold">
+                  <Badge variant="secondary" className="h-5 px-1.5 py-0 text-xs text-muted-foreground font-normal">
                     {count}
                   </Badge>
                 </TabsTrigger>
@@ -150,11 +147,12 @@ export default function Clients() {
         {CLIENT_STAGES.map((s) => (
           <TabsContent key={s} value={s} className="space-y-4 outline-none">
             {filteredClients.length === 0 ? (
-              <div className="text-center py-16 bg-white/10 dark:bg-black/10 rounded-2xl border border-dashed border-white/10">
+              <div className="text-center py-16 rounded-xl border border-dashed">
                 <p className="text-muted-foreground">No {s.toLowerCase()} clients found.</p>
               </div>
             ) : (
-              <div className="flex flex-col gap-4 w-full">
+              // Container queries: the row follows the space left beside the sidebar, not the window
+              <div className="@container flex flex-col gap-3 w-full">
                 {filteredClients.map((client: ClientData) => {
                   const progress = getClientProgress(client, stories);
                   const health = getHealthScore(client, stories);
@@ -167,30 +165,26 @@ export default function Clients() {
                     progress.counts.todo ? `${progress.counts.todo} To Do` : "",
                   ].filter(Boolean);
                   return (
-                    <div key={client.id} className="relative group/card w-full">
-                      <Card className="glass-card border-none hover:scale-[1.008] transition-all duration-200 w-full overflow-hidden">
-                        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between p-4 gap-6">
-                          
+                    <div key={client.id} className="w-full">
+                      <Card className="w-full shadow-none">
+                        {/* Phone: name, revenue, progress, then badges and actions */}
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 p-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @2xl:gap-y-3 @5xl:grid-cols-[minmax(0,1.3fr)_10rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
+
                           {/* Client Identity & Industry */}
-                          <div className="flex items-center gap-4 min-w-0 w-full lg:w-auto lg:min-w-[240px] lg:max-w-[340px] lg:shrink-0">
-                            <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-orange-500/20 flex items-center justify-center border border-white/20 dark:border-white/10 shrink-0">
-                              <Briefcase className="h-5 w-5 text-primary" />
-                            </div>
-                            <div className="space-y-0.5 min-w-0 flex-1">
-                              <h3 className="font-semibold text-base sm:text-lg text-foreground truncate hover:text-primary transition-colors">
-                                <Link href={`/clients/${client.id}`} className="block truncate py-2 -my-2">{client.name}</Link>
-                              </h3>
-                              <p className="text-xs text-muted-foreground truncate">{client.industry}</p>
-                            </div>
+                          <div className="col-span-2 min-w-0 @2xl:row-start-1 @5xl:col-span-1 @5xl:col-start-1">
+                            <h3 className="font-semibold text-base text-foreground truncate">
+                              <Link href={`/clients/${client.id}`} className="block truncate py-1 -my-1">{client.name}</Link>
+                            </h3>
+                            <p className="text-xs text-muted-foreground truncate">{client.industry}</p>
                           </div>
 
                           {/* Stage & Health Badges */}
-                          <div className="flex items-center gap-2 shrink-0">
-                            <Badge variant="outline" className={cn("border-0 text-[10px] px-2.5 py-1 rounded-full", health.color)}>
+                          <div className="col-start-1 flex flex-wrap items-center gap-2 @max-2xl:order-1 @2xl:col-start-3 @2xl:row-start-2 @2xl:justify-end @5xl:col-start-2 @5xl:row-start-1 @5xl:justify-start">
+                            <Badge variant="outline" className={cn("border-0 text-xs px-2 py-0.5 rounded-full", health.color)}>
                               {health.label}
                             </Badge>
                             <Badge variant="outline" className={cn(
-                              "border-0 text-[10px] px-2.5 py-1 rounded-full",
+                              "border-0 text-xs px-2 py-0.5 rounded-full",
                               client.stage === 'Hot' ? "bg-red-500/10 text-red-600 dark:text-red-300" :
                               client.stage === 'Warm' ? "bg-orange-500/10 text-orange-600 dark:text-orange-300" :
                               client.stage === 'Dropped' ? "bg-gray-500/10 text-foreground/80" :
@@ -202,70 +196,71 @@ export default function Clients() {
 
                           {/* Commercials Section (Collected vs Expected) */}
                           {canViewFinance && (
-                            <div className="flex-1 min-w-0 lg:min-w-[200px] max-w-[320px] space-y-2 lg:shrink-0">
-                              <div className="flex items-center justify-between text-xs">
+                            <div className="col-span-2 min-w-0 space-y-1 @2xl:col-span-1 @2xl:col-start-1 @2xl:row-start-2 @5xl:col-start-3 @5xl:row-start-1">
+                              <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs">
                                 <span className="text-muted-foreground flex items-center gap-1">
-                                  <Receipt className="h-3.5 w-3.5 text-primary/70" />
+                                  <Receipt className="h-3.5 w-3.5" />
                                   Revenue Collected
                                 </span>
-                                <span className="font-semibold">
+                                <span className="font-semibold tabular-nums">
                                   ₹{Number(client.revenueTotal).toLocaleString('en-IN')}
                                   {Number(client.expectedRevenue) > 0 && (
-                                    <span className="text-muted-foreground font-normal text-[10px]"> / ₹{Number(client.expectedRevenue).toLocaleString('en-IN')}</span>
+                                    <span className="text-muted-foreground font-normal"> / ₹{Number(client.expectedRevenue).toLocaleString('en-IN')}</span>
                                   )}
                                 </span>
                               </div>
                               {Number(client.expectedRevenue) > 0 ? (
-                                <div className="space-y-1">
-                                  <div className="h-1.5 w-full bg-secondary rounded-full overflow-hidden">
+                                <div className="flex items-center gap-2">
+                                  <div className="h-1.5 flex-1 bg-muted rounded-full overflow-hidden">
                                     <div
                                       className="h-full bg-green-500 transition-all duration-500"
                                       style={{ width: `${Math.min((Number(client.revenueTotal) / Number(client.expectedRevenue)) * 100, 100)}%` }}
                                     />
                                   </div>
-                                  <div className="text-[10px] text-right text-muted-foreground">
+                                  <span className="text-xs text-muted-foreground tabular-nums">
                                     {((Number(client.revenueTotal) / Number(client.expectedRevenue)) * 100).toFixed(0)}%
-                                  </div>
+                                  </span>
                                 </div>
                               ) : (
-                                <div className="text-[10px] text-muted-foreground italic">No target set</div>
+                                <div className="text-xs text-muted-foreground">No target set</div>
                               )}
                             </div>
                           )}
 
                           {/* Project Progress */}
-                          <div className="flex-1 min-w-0 lg:min-w-[200px] max-w-[320px] space-y-1.5 lg:shrink-0" data-testid={`client-progress-${client.id}`}>
+                          <div className={cn(
+                            "col-span-2 min-w-0 space-y-1 @2xl:row-start-2 @5xl:row-start-1",
+                            canViewFinance ? "@2xl:col-span-1 @2xl:col-start-2 @5xl:col-start-4" : "@2xl:col-start-1 @5xl:col-start-3"
+                          )} data-testid={`client-progress-${client.id}`}>
                             <div className="flex justify-between text-xs text-muted-foreground">
                               <span>Project Progress</span>
-                              <span className={cn("font-semibold tabular-nums", progress.percent >= 80 ? "text-emerald-600 dark:text-emerald-400" : progress.percent >= 40 ? "text-primary" : "text-foreground")}>
+                              <span className={cn("font-semibold tabular-nums", progress.percent >= 80 ? "text-emerald-600 dark:text-emerald-400" : "text-foreground")}>
                                 {progress.percent}%
                               </span>
                             </div>
-                            <div className="h-2 w-full bg-secondary rounded-full overflow-hidden flex" title={breakdownParts.length ? breakdownParts.join(" · ") : "No stories yet"}>
+                            <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden flex" title={breakdownParts.length ? breakdownParts.join(" · ") : "No stories yet"}>
                               {progress.counts.done > 0 && <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: seg(progress.counts.done) }} />}
                               {progress.counts.review > 0 && <div className="h-full bg-violet-500 transition-all duration-500" style={{ width: seg(progress.counts.review) }} />}
                               {progress.counts.inProgress > 0 && <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: seg(progress.counts.inProgress) }} />}
                               {progress.counts.blocked > 0 && <div className="h-full bg-red-500 transition-all duration-500" style={{ width: seg(progress.counts.blocked) }} />}
                             </div>
-                            <p className="text-[10px] text-muted-foreground truncate">
+                            <p className="text-xs text-muted-foreground truncate">
                               {progress.total > 0 ? breakdownParts.join(" · ") : "No stories yet"}
                             </p>
                           </div>
 
                           {/* Quick details action & dropdown */}
-                          <div className="flex items-center justify-end gap-2 shrink-0 lg:ml-auto">
-                            <Link href={`/clients/${client.id}`}>
-                              <Button variant="ghost" size="sm" className="text-xs hover:bg-primary/5 hover:text-primary rounded-lg">
-                                View Details
-                              </Button>
-                            </Link>
+                          <div className="col-start-2 flex items-center justify-end gap-1 @max-2xl:order-1 @2xl:col-start-3 @2xl:row-start-1 @5xl:col-start-5">
+                            <Button asChild variant="ghost" size="sm" className="h-10 sm:h-9 text-xs">
+                              <Link href={`/clients/${client.id}`}>View Details</Link>
+                            </Button>
                             {(
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 hover:bg-muted/80"
+                                    className="h-10 w-10 shrink-0"
                                     onClick={(e) => e.stopPropagation()}
                                     data-testid={`button-client-menu-${client.id}`}
                                     aria-label={`Actions for ${client.name}`}
@@ -276,7 +271,7 @@ export default function Clients() {
                                 <DropdownMenuContent align="end" className="macos-panel">
                                   {(
                                     <DropdownMenuItem
-                                      className="cursor-pointer text-orange-600 dark:text-orange-300 focus:text-orange-700"
+                                      className="cursor-pointer"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setClientToConvert(client.id);

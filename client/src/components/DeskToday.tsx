@@ -36,7 +36,7 @@ export function DeskToday() {
       <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
         <div className="grid grid-cols-4 gap-2 text-center">
           {([["Overdue", s.overdue, s.overdue ? "text-red-600 dark:text-red-300" : ""], ["Due today", s.today, ""], ["Never called", s.never, s.never ? "text-amber-600 dark:text-amber-300" : ""], ["Done today", s.touches, "text-green-600 dark:text-green-300"]] as const).map(([l, v, tone]) => (
-            <div key={l} className="rounded-xl border bg-white/60 dark:bg-white/[0.05] py-2"><p className={`text-xl font-bold tabular-nums ${tone}`}>{v}</p><p className="text-[11px] text-muted-foreground leading-tight">{l}</p></div>
+            <div key={l} className="min-w-0 rounded-xl border bg-card py-2"><p className={`text-xl font-bold tabular-nums ${tone}`}>{v}</p><p className="text-xs text-muted-foreground leading-tight">{l}</p></div>
           ))}
         </div>
         <Button className="w-full h-11 gap-2" onClick={() => setLocation("/desk")} data-testid="desk-open">{waiting ? `Start calling · ${waiting} waiting` : "Open the Lead Desk"}</Button>

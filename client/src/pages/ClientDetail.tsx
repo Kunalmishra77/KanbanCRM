@@ -2,7 +2,8 @@ import { useRoute, useLocation, Link } from "wouter";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, ArrowLeft, TrendingUp, IndianRupee, Loader2, FileText, Trash2, Pencil, Upload, X, Receipt, Phone, Video, Mail, MessageSquare, AlertTriangle, ArrowRightLeft } from "lucide-react";
+import { Plus, ArrowLeft, TrendingUp, IndianRupee, Loader2, FileText, Trash2, Pencil, Upload, X, Receipt, Phone, Video, Mail, MessageSquare, AlertTriangle, ArrowRightLeft, User } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { ProposalAnalyzer } from "@/components/ProposalAnalyzer";
@@ -283,33 +284,44 @@ export default function ClientDetail() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] sm:h-[calc(100vh-8rem)] flex flex-col space-y-4 animate-in fade-in duration-500">
-      <div className="flex flex-col gap-4 border-b border-white/10 dark:border-white/10 pb-4">
+    <div className="flex flex-col space-y-4 animate-in fade-in duration-500">
+      <div className="flex flex-col gap-3 border-b pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/clients">
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full">
+            <Button variant="ghost" size="sm" className="h-10 w-10 p-0 rounded-full shrink-0" aria-label="Back to clients">
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight truncate">{client.name}</h1>
-            <Badge variant="outline">{client.industry}</Badge>
-            <Badge className={
-              client.stage === 'Hot' ? "bg-red-500 hover:bg-red-600" :
-                client.stage === 'Warm' ? "bg-orange-500 hover:bg-orange-600" :
-                  client.stage === 'Hold' ? "bg-amber-500 hover:bg-amber-600" :
-                    client.stage === 'Dropped' ? "bg-gray-500 hover:bg-gray-600" :
-                      "bg-blue-500 hover:bg-blue-600"
-            }>
+          <div className="flex flex-1 flex-wrap items-center gap-2 min-w-0">
+            <h1 className="max-w-full text-xl sm:text-2xl font-semibold tracking-tight truncate">{client.name}</h1>
+            <Badge variant="outline" className="font-normal">{client.industry}</Badge>
+            <Badge variant="outline" className={cn(
+              "border-0",
+              client.stage === 'Hot' ? "bg-red-500/10 text-red-700 dark:text-red-300" :
+                client.stage === 'Warm' ? "bg-orange-500/10 text-orange-700 dark:text-orange-300" :
+                  client.stage === 'Hold' ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" :
+                    client.stage === 'Dropped' ? "bg-muted text-foreground/80" :
+                      "bg-blue-500/10 text-blue-700 dark:text-blue-300"
+            )}>
               {client.stage}
             </Badge>
             {getContractEndDateBadge()}
           </div>
-          <div className="w-full sm:w-auto sm:ml-auto flex flex-wrap gap-2">
+          {/* Add Story leads; the other actions follow it */}
+          <div className="w-full xl:w-auto xl:ml-auto flex flex-col sm:flex-row sm:flex-wrap gap-2">
+            <Button
+              className="w-full sm:w-auto gap-2"
+              onClick={() => setIsCreateStoryOpen(true)}
+              data-testid="button-add-story"
+            >
+              <Plus className="h-4 w-4" />
+              Add Story
+            </Button>
+            <ProposalAnalyzer clientId={client.id} clientName={client.name} />
             {(
               <Button
                 variant="outline"
-                className="w-full sm:w-auto gap-2 border-primary/20 text-primary hover:bg-primary/5"
+                className="w-full sm:w-auto gap-2"
                 onClick={() => setIsConvertLeadOpen(true)}
                 disabled={isConvertingToLead}
                 data-testid="button-convert-client"
@@ -318,33 +330,42 @@ export default function ClientDetail() {
                 Convert to Lead
               </Button>
             )}
-            <ProposalAnalyzer clientId={client.id} clientName={client.name} />
-            <Button
-              className="w-full sm:w-auto gap-2 shadow-lg shadow-primary/20"
-              onClick={() => setIsCreateStoryOpen(true)}
-              data-testid="button-add-story"
-            >
-              <Plus className="h-4 w-4" />
-              Add Story
-            </Button>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-4 text-sm">
+        {(client.contactName || client.contactPhone || client.contactEmail) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            {client.contactName && (
+              <span className="flex items-center gap-1.5"><User className="h-4 w-4 text-muted-foreground" />{client.contactName}</span>
+            )}
+            {client.contactPhone && (
+              <a href={`tel:${client.contactPhone.split(/[,/;|]/)[0].replace(/[^\d+]/g, '')}`} className="flex items-center gap-1.5 py-1 hover:underline">
+                <Phone className="h-4 w-4 text-muted-foreground" />{client.contactPhone}
+              </a>
+            )}
+            {client.contactEmail && (
+              <a href={`mailto:${client.contactEmail}`} className="flex min-w-0 items-center gap-1.5 py-1 break-all hover:underline">
+                <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />{client.contactEmail}
+              </a>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
           {canViewFinance && (
             <>
               <div className="flex items-center gap-2 text-muted-foreground">
-                <IndianRupee className="h-4 w-4 text-green-500" />
+                <IndianRupee className="h-4 w-4" />
                 <span className="font-medium text-foreground">₹{expectedRevenue.toLocaleString('en-IN')}</span> Expected
               </div>
               <div className="flex items-center gap-2 text-muted-foreground">
-                <IndianRupee className="h-4 w-4 text-primary" />
+                <IndianRupee className="h-4 w-4" />
                 <span className="font-medium text-foreground">₹{receivedRevenue.toLocaleString('en-IN')}</span> Received
               </div>
             </>
           )}
-          <div className="flex items-center gap-2 text-muted-foreground" data-testid="client-detail-progress">
-            <TrendingUp className="h-4 w-4 text-primary" />
+          <div className="flex flex-wrap items-center gap-2 text-muted-foreground" data-testid="client-detail-progress">
+            <TrendingUp className="h-4 w-4" />
             <span className="font-medium text-foreground">{Number(client.averageProgress).toFixed(0)}%</span> Avg Progress
             {(client as any).progressBreakdown?.total > 0 && (
               <span className="text-xs text-muted-foreground">
@@ -357,8 +378,8 @@ export default function ClientDetail() {
         </div>
       </div>
 
-      <Tabs defaultValue="kanban" className="flex-1 min-h-0 flex flex-col">
-        <TabsList className="w-full sm:w-fit overflow-x-auto">
+      <Tabs defaultValue="kanban" className="flex flex-col">
+        <TabsList className="h-auto w-full sm:w-fit justify-start overflow-x-auto">
           <TabsTrigger value="kanban" data-testid="tab-kanban">Kanban Board</TabsTrigger>
           {canViewFinance && (
             <TabsTrigger value="invoices" data-testid="tab-invoices">
@@ -373,14 +394,14 @@ export default function ClientDetail() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="timeline" className="flex-1 min-h-0 mt-4 overflow-auto">
-          <div className="max-w-3xl mx-auto macos-card p-4 sm:p-6 min-h-[360px] sm:min-h-[500px]">
-            <h2 className="text-xl font-bold mb-4">Complete Client History</h2>
+        <TabsContent value="timeline" className="mt-4">
+          <div className="max-w-3xl mx-auto rounded-xl border bg-card p-4 sm:p-6">
             <EntityTimeline clientId={client.id} />
           </div>
         </TabsContent>
 
-        <TabsContent value="kanban" className="flex-1 min-h-0 mt-4">
+        {/* The board keeps a usable height however tall the header gets; the page scrolls */}
+        <TabsContent value="kanban" className="mt-4 h-[calc(100dvh-13rem)] min-h-[26rem]">
           <KanbanBoard
             stories={allStories}
             onStoryMove={handleStoryMove}
@@ -388,7 +409,7 @@ export default function ClientDetail() {
           />
         </TabsContent>
 
-        <TabsContent value="communications" className="flex-1 min-h-0 mt-4 overflow-auto">
+        <TabsContent value="communications" className="mt-4">
           {(() => {
             const COMM_TYPES = [
               { value: 'call', label: 'Phone Call', icon: Phone },
@@ -414,8 +435,7 @@ export default function ClientDetail() {
 
             return (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <h3 className="font-semibold">Communication Logs</h3>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
                   <Button
                     size="sm"
                     className="gap-2"
@@ -435,17 +455,16 @@ export default function ClientDetail() {
                     <Loader2 className="h-6 w-6 animate-spin text-primary" />
                   </div>
                 ) : sortedComms.length === 0 ? (
-                  <div className="macos-card p-6 sm:p-8 text-center">
+                  <div className="rounded-xl border bg-card p-6 sm:p-8 text-center">
                     <Phone className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
                     <p className="text-muted-foreground">No communication logs yet</p>
-                    <p className="text-sm text-muted-foreground">Log calls, meetings, emails and more.</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     {sortedComms.map((comm: any) => (
-                      <div key={comm.id} className="macos-card p-4 flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-3">
-                          <div className="p-2 rounded-lg bg-primary/10 flex-shrink-0 mt-0.5">
+                      <div key={comm.id} className="rounded-xl border bg-card p-4 flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div className="p-2 rounded-lg bg-muted flex-shrink-0 mt-0.5">
                             {getCommIcon(comm.type)}
                           </div>
                           <div className="min-w-0">
@@ -455,13 +474,13 @@ export default function ClientDetail() {
                                 {comm.loggedAt ? format(new Date(comm.loggedAt), 'MMM d, yyyy') : ''}
                               </span>
                             </div>
-                            <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed">{comm.summary}</p>
+                            <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed break-words">{comm.summary}</p>
                           </div>
                         </div>
                         {canManageTeam && (
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive flex-shrink-0">
+                              <Button variant="ghost" size="sm" className="h-10 w-10 p-0 text-destructive hover:text-destructive flex-shrink-0" aria-label="Delete log" title="Delete log">
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </AlertDialogTrigger>
@@ -494,9 +513,9 @@ export default function ClientDetail() {
         </TabsContent>
 
         {canViewFinance && (
-          <TabsContent value="invoices" className="flex-1 min-h-0 mt-4 overflow-auto">
+          <TabsContent value="invoices" className="mt-4">
             <div className="space-y-4">
-              <div className="macos-card p-4">
+              <div className="rounded-xl border bg-card p-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                   <div>
                     <h3 className="font-semibold">Revenue Tracking</h3>
@@ -505,15 +524,14 @@ export default function ClientDetail() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="text-2xl font-bold text-primary">{revenueProgress.toFixed(0)}%</span>
+                    <span className="text-2xl font-semibold">{revenueProgress.toFixed(0)}%</span>
                     <p className="text-xs text-muted-foreground">collected</p>
                   </div>
                 </div>
                 <Progress value={revenueProgress} className="h-2" />
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h3 className="font-semibold">Invoices</h3>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
                 <Button onClick={openAddInvoiceModal} size="sm" className="gap-2" data-testid="button-add-invoice">
                   <Plus className="h-4 w-4" />
                   Add Invoice
@@ -525,21 +543,20 @@ export default function ClientDetail() {
                   <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
               ) : invoices.length === 0 ? (
-                <div className="macos-card p-6 sm:p-8 text-center">
+                <div className="rounded-xl border bg-card p-6 sm:p-8 text-center">
                   <Receipt className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
                   <p className="text-muted-foreground">No invoices yet</p>
-                  <p className="text-sm text-muted-foreground">Add invoices to track your revenue collection</p>
                 </div>
               ) : (
                 <div className="space-y-2">
                   {invoices.map((invoice: Invoice) => (
-                    <div key={invoice.id} className="macos-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-testid={`invoice-${invoice.id}`}>
-                      <div className="flex items-center gap-4 min-w-0">
-                        <div className="p-2 rounded-lg bg-primary/10">
-                          <FileText className="h-5 w-5 text-primary" />
+                    <div key={invoice.id} className="rounded-xl border bg-card p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3" data-testid={`invoice-${invoice.id}`}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="p-2 rounded-lg bg-muted">
+                          <FileText className="h-5 w-5 text-muted-foreground" />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-medium">{invoice.label}</p>
+                          <p className="font-medium break-words">{invoice.label}</p>
                           <p className="text-sm text-muted-foreground">
                             {format(new Date(invoice.issuedOn), 'MMM d, yyyy')}
                             {invoice.notes && ` • ${invoice.notes}`}
@@ -555,12 +572,12 @@ export default function ClientDetail() {
                           <span className="text-xs bg-yellow-100 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded-full font-medium">Pending</span>
                         )}
                         <span className="font-semibold text-lg">₹{parseFloat(invoice.amount).toLocaleString('en-IN')}</span>
-                        <div className="flex gap-1">
+                        <div className="flex flex-wrap gap-1">
                           {invoice.status !== 'paid' && (
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="text-green-600 dark:text-green-300 hover:text-green-700 hover:bg-green-50 text-xs px-2"
+                              className="text-xs px-2"
                               onClick={() => updateInvoice({ id: invoice.id, data: { status: 'paid' } })}
                               data-testid={`mark-paid-${invoice.id}`}
                             >
@@ -568,16 +585,16 @@ export default function ClientDetail() {
                             </Button>
                           )}
                           {invoice.fileData && (
-                            <Button variant="ghost" size="sm" onClick={() => downloadInvoiceFile(invoice)} data-testid={`download-invoice-${invoice.id}`}>
+                            <Button variant="ghost" size="sm" onClick={() => downloadInvoiceFile(invoice)} data-testid={`download-invoice-${invoice.id}`} aria-label="Download attachment" title="Download attachment">
                               <FileText className="h-4 w-4" />
                             </Button>
                           )}
-                          <Button variant="ghost" size="sm" onClick={() => openEditInvoiceModal(invoice)} data-testid={`edit-invoice-${invoice.id}`}>
+                          <Button variant="ghost" size="sm" onClick={() => openEditInvoiceModal(invoice)} data-testid={`edit-invoice-${invoice.id}`} aria-label="Edit invoice" title="Edit invoice">
                             <Pencil className="h-4 w-4" />
                           </Button>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" data-testid={`delete-invoice-${invoice.id}`}>
+                              <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" data-testid={`delete-invoice-${invoice.id}`} aria-label="Delete invoice" title="Delete invoice">
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </AlertDialogTrigger>
@@ -676,7 +693,7 @@ export default function ClientDetail() {
                 <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
                   <FileText className="h-4 w-4 text-primary" />
                   <span className="text-sm flex-1 truncate">{invoiceForm.fileName}</span>
-                  <Button variant="ghost" size="sm" onClick={() => {
+                  <Button variant="ghost" size="sm" aria-label="Remove attachment" title="Remove attachment" onClick={() => {
                     setInvoiceForm(prev => ({ ...prev, fileName: '', fileData: '', fileType: '' }));
                     setInvoiceFile(null);
                   }}>

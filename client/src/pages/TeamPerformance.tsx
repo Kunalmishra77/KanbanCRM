@@ -12,7 +12,7 @@ function TeamPerformanceContent() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-50/30">
+      <div className="flex items-center justify-center h-[50vh]">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -24,87 +24,64 @@ function TeamPerformanceContent() {
   const totalOverdue = teamStats?.reduce((acc: number, stat: any) => acc + stat.overdue, 0) || 0;
 
   return (
-    <div className="max-w-[1400px] mx-auto p-3 sm:p-6 md:p-8 lg:p-12 space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
-          
-          <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-foreground/80">
-                Team Performance
-              </h1>
-              <p className="text-muted-foreground text-lg">
-                Track workload and completion metrics across your team
-              </p>
-            </div>
-          </header>
+    <div className="max-w-[1400px] mx-auto space-y-6">
 
-          <div className="grid grid-cols-1 [&>*]:min-w-0 gap-6 md:grid-cols-3">
-            <Card className="macos-card border-none bg-white/60 dark:bg-white/[0.08]">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Total Assigned Tasks</CardTitle>
-                <Users className="h-4 w-4 text-blue-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold">{totalAssigned}</div>
-              </CardContent>
-            </Card>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Team Performance</h1>
 
-            <Card className="macos-card border-none bg-white/60 dark:bg-white/[0.08]">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Total Completed</CardTitle>
-                <CheckCircle2 className="h-4 w-4 text-green-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold">{totalCompleted}</div>
-              </CardContent>
-            </Card>
-
-            <Card className="macos-card border-none bg-white/60 dark:bg-white/[0.08]">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Total Overdue</CardTitle>
-                <AlertCircle className="h-4 w-4 text-red-500" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold">{totalOverdue}</div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 [&>*]:min-w-0 gap-3 sm:grid-cols-3">
+            {[
+              { label: "Total Assigned Tasks", value: totalAssigned, icon: Users },
+              { label: "Total Completed", value: totalCompleted, icon: CheckCircle2 },
+              { label: "Total Overdue", value: totalOverdue, icon: AlertCircle },
+            ].map((k) => (
+              <Card key={k.label}>
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-4 pb-1">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">{k.label}</CardTitle>
+                  <k.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </CardHeader>
+                <CardContent className="p-4 pt-0">
+                  <div className="text-2xl font-semibold tabular-nums">{k.value}</div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
 
-          <div className="grid grid-cols-1 [&>*]:min-w-0 gap-6 md:grid-cols-2 xl:grid-cols-3 mt-8">
+          <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {teamStats?.map((stat: any) => (
-              <Card key={stat.user.id} className="macos-card border-none bg-white/80 dark:bg-white/[0.1] hover:bg-white dark:hover:bg-white/10 transition-colors duration-200">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="flex items-center gap-4 mb-6">
-                    <Avatar className="h-12 w-12 rounded-full border-2 border-primary/10">
+              <Card key={stat.user.id}>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3 mb-4">
+                    <Avatar className="h-10 w-10 rounded-full">
                       <AvatarImage src={stat.user.profileImageUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${stat.user.firstName}`} />
                       <AvatarFallback>{(stat.user.firstName || 'U').charAt(0)}</AvatarFallback>
                     </Avatar>
-                    <div>
-                      <h3 className="text-lg font-semibold">{stat.user.firstName} {stat.user.lastName}</h3>
-                      <p className="text-sm text-muted-foreground capitalize">{ROLE_LABELS[roleOf(stat.user)]}</p>
+                    <div className="min-w-0">
+                      <h3 className="text-base font-semibold truncate">{stat.user.firstName} {stat.user.lastName}</h3>
+                      <p className="text-xs text-muted-foreground capitalize">{ROLE_LABELS[roleOf(stat.user)]}</p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Assigned</p>
-                      <p className="text-2xl font-semibold">{stat.totalAssigned}</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Assigned</p>
+                      <p className="text-xl font-semibold tabular-nums">{stat.totalAssigned}</p>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Completed</p>
-                      <p className="text-2xl font-semibold text-green-600 dark:text-green-300">{stat.completed}</p>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Completed</p>
+                      <p className="text-xl font-semibold tabular-nums">{stat.completed}</p>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Overdue</p>
-                      <p className="text-2xl font-semibold text-red-500">{stat.overdue}</p>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Overdue</p>
+                      <p className={`text-xl font-semibold tabular-nums ${stat.overdue > 0 ? "text-red-600 dark:text-red-300" : ""}`}>{stat.overdue}</p>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Est. Hours</p>
-                      <p className="text-2xl font-semibold text-blue-600 dark:text-blue-300">{stat.totalEstimatedHours}h</p>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Est. Hours</p>
+                      <p className="text-xl font-semibold tabular-nums">{stat.totalEstimatedHours}h</p>
                     </div>
                   </div>
-                  
+
                   {/* Progress bar */}
-                  <div className="mt-6 space-y-2">
+                  <div className="mt-4 space-y-2">
                     <div className="flex justify-between text-xs font-medium">
                       <span>Completion Rate</span>
                       <span>{stat.totalAssigned > 0 ? Math.round((stat.completed / stat.totalAssigned) * 100) : 0}%</span>

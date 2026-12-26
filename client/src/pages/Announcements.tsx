@@ -117,14 +117,9 @@ export default function Announcements() {
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Announcements</h1>
-          <p className="text-muted-foreground mt-1">
-            Company-wide notices and updates for the team.
-          </p>
-        </div>
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Announcements</h1>
         {isFounder && (
-          <Button className="gap-2 shadow-lg shadow-primary/20" onClick={openAddModal}>
+          <Button className="gap-2" onClick={openAddModal}>
             <Plus className="h-4 w-4" />
             Post Announcement
           </Button>
@@ -133,14 +128,9 @@ export default function Announcements() {
 
       {/* Announcements List */}
       {sorted.length === 0 ? (
-        <div className="macos-card p-8 sm:p-16 text-center">
-          <Megaphone className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+        <div className="rounded-xl border bg-card p-8 sm:p-12 text-center">
+          <Megaphone className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
           <p className="text-muted-foreground font-medium">No announcements yet</p>
-          {isFounder && (
-            <p className="text-sm text-muted-foreground mt-1">
-              Post an announcement to notify your team.
-            </p>
-          )}
         </div>
       ) : (
         <div className="space-y-4">
@@ -148,12 +138,12 @@ export default function Announcements() {
             <div
               key={ann.id}
               data-ann={ann.id}
-              className={`macos-card p-5 space-y-3 transition-shadow ${ann.isPinned ? "border border-primary/20 ring-1 ring-primary/10" : ""}`}
+              className={`rounded-xl border bg-card p-4 sm:p-5 space-y-3 ${ann.isPinned ? "border-foreground/30" : ""}`}
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap min-w-0">
                   {ann.isPinned && (
-                    <Badge className="bg-primary/10 text-primary border-0 gap-1 text-xs">
+                    <Badge variant="secondary" className="gap-1 text-xs">
                       <Pin className="h-3 w-3" />
                       Pinned
                     </Badge>
@@ -166,7 +156,7 @@ export default function Announcements() {
                       variant="ghost"
                       size="icon"
                       aria-label={ann.isPinned ? "Unpin announcement" : "Pin announcement"}
-                      className={`h-9 w-9 sm:h-7 sm:w-7 ${ann.isPinned ? "text-primary" : "text-muted-foreground"}`}
+                      className={`h-9 w-9 sm:h-7 sm:w-7 ${ann.isPinned ? "text-foreground" : "text-muted-foreground"}`}
                       onClick={() => handleTogglePin(ann)}
                       title={ann.isPinned ? "Unpin" : "Pin"}
                     >
@@ -194,7 +184,7 @@ export default function Announcements() {
                 )}
               </div>
 
-              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
+              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">
                 {ann.body}
               </p>
 
@@ -244,7 +234,7 @@ export default function Announcements() {
                 onChange={(e) => setForm((p) => ({ ...p, isPinned: e.target.checked }))}
               />
               <Label htmlFor="ann-pinned" className="cursor-pointer flex items-center gap-1.5">
-                <Pin className="h-3.5 w-3.5 text-primary" />
+                <Pin className="h-3.5 w-3.5 text-muted-foreground" />
                 Pin this announcement
               </Label>
             </div>

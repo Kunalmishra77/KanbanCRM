@@ -58,23 +58,20 @@ export default function LeadDesk() {
   if (isLoading) return <div className="flex items-center justify-center h-[50vh]"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-500" data-testid="lead-desk">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Lead Desk</h1>
-        <p className="text-muted-foreground">Call, log what happened, set the next follow-up. Every touch is stamped with the time and counted.</p>
-      </div>
+    <div className="space-y-3 animate-in fade-in duration-500" data-testid="lead-desk">
+      <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Lead Desk</h1>
       {mine.attention > 0 && tab !== "demos" && (
-        <button type="button" onClick={() => go({ tab: "demos" })} className="w-full text-left rounded-xl border border-red-300 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm hover:brightness-95" data-testid="demo-strip">
+        <button type="button" onClick={() => go({ tab: "demos" })} className="w-full text-left rounded-xl border border-red-300 dark:border-red-500/50 bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm hover:brightness-95" data-testid="demo-strip">
           <b className="text-red-700 dark:text-red-300">Needs you now:</b>{" "}
           {[mine.resultPending.length && `${mine.resultPending.length} demo result${mine.resultPending.length === 1 ? "" : "s"} not logged`, mine.unconfirmedSoon && `${mine.unconfirmedSoon} coming demo${mine.unconfirmedSoon === 1 ? "" : "s"} not confirmed`, mine.noTime.length && `${mine.noTime.length} demo without a time`, mine.convert.filter((c) => c.followUpOverdue).length && `${mine.convert.filter((c) => c.followUpOverdue).length} post-demo follow-up${mine.convert.filter((c) => c.followUpOverdue).length === 1 ? "" : "s"} overdue`].filter(Boolean).join(" · ")}
-          <span className="ml-2 text-primary underline">Open Demos</span>
+          <span className="ml-2 underline">Open Demos</span>
         </button>
       )}
       <div className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/30 p-1 w-full sm:w-fit" role="tablist" aria-label="Lead Desk" data-testid="desk-tabs">
         {(isManager ? ORDER_MANAGER : ORDER_CALLER).map((id) => TABS.find(([t]) => t === id)!).filter(([id]) => id !== "bin" || perms.deleteDeskLeads(user as any)).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => go({ tab: id })} data-testid={`desk-tab-${id}`}
             className={cn("shrink-0 rounded-lg px-4 h-10 text-sm transition-colors", tab === id ? "bg-background shadow font-medium" : "text-muted-foreground hover:text-foreground")}>
-            {label}{id === "all" && <span className="ml-1.5 text-xs text-muted-foreground">{leads.length}</span>}{id === "demos" && mine.attention > 0 && <span className="ml-1.5 rounded-full bg-red-500 px-1.5 text-[10px] text-white" data-testid="demos-badge">{mine.attention}</span>}
+            {label}{id === "all" && <span className="ml-1.5 text-xs text-muted-foreground">{leads.length}</span>}{id === "demos" && mine.attention > 0 && <span className="ml-1.5 rounded-full bg-red-500 px-1.5 text-xs text-white" data-testid="demos-badge">{mine.attention}</span>}
           </button>
         ))}
       </div>
