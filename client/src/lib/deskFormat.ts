@@ -81,6 +81,11 @@ export const STATUS_TONE: Record<string, string> = {
   "Demo Done": "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300", Won: "bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300",
   "Not Interested": "bg-muted text-foreground/70",
 };
+/** The solid colour of each stage, for bars and dots; STATUS_TONE is the soft version of the same colour. */
+export const STATUS_BAR: Record<string, string> = {
+  New: "bg-sky-500", "Trying to Connect": "bg-slate-400", Callback: "bg-cyan-500", Interested: "bg-violet-500",
+  "Demo Booked": "bg-orange-500", "Demo Done": "bg-amber-500", Won: "bg-green-500", "Not Interested": "bg-gray-400",
+};
 export const TEMP_TONE: Record<string, string> = { Hot: "bg-red-500", Warm: "bg-amber-400", Cold: "bg-sky-400" };
 export const waLink = (phone: string) => { const d = phone.replace(/\D/g, ""); return `https://wa.me/${d.length === 10 ? "91" + d : d}`; };
 export const telLink = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;

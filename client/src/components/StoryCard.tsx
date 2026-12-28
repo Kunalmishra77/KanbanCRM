@@ -5,6 +5,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Clock, AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { Story } from "@shared/schema";
 import { cn } from "@/lib/utils";
+import { ClientTag } from "./ClientTag";
+import { partyId } from "@shared/party";
 import { format, differenceInHours } from "date-fns";
 import { getStoryBottleneck } from "@/lib/bottleneck";
 import { useUsers } from "@/lib/queries";
@@ -151,8 +153,9 @@ export function StoryCard({ story, index, onClick, clientName }: StoryCardProps)
             )}
           >
             <CardContent className="p-3 space-y-2">
+              {clientName && <ClientTag id={partyId(story)} name={clientName} />}
               <h4 className={cn(
-                "text-sm font-semibold leading-snug line-clamp-3 break-words",
+                "text-sm leading-snug line-clamp-2 break-words",
                 styles.titleClass || "text-foreground"
               )} title={story.title}>
                 {story.title}
@@ -183,9 +186,8 @@ export function StoryCard({ story, index, onClick, clientName }: StoryCardProps)
                 <span className={cn(story.priority === 'High' && "font-medium text-foreground")}>{priorityLabel}</span>
               </div>
 
-              {(clientName || story.tags.length > 0) && (
+              {story.tags.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  {clientName && <span className="max-w-full truncate font-medium text-foreground/80" title={clientName}>{clientName}</span>}
                   {story.tags.map(tag => (
                     <span key={tag} className="max-w-[140px] truncate rounded bg-muted px-1.5" title={tag}>{tag}</span>
                   ))}

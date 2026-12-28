@@ -243,7 +243,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const [, setLocation] = useLocation();
 
   return (
-    <header className="h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] sticky top-0 z-40 shrink-0 flex items-center justify-between gap-2 px-3 sm:px-6 lg:px-8 bg-background border-b">
+    <header className="h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] sticky top-0 z-40 shrink-0 flex items-center justify-between gap-2 px-3 sm:px-6 lg:px-8 glass-bar border-b">
       <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-xl">
         {/* Tablets have neither the sidebar column nor the phone bottom bar */}
         <Button variant="ghost" size="icon" onClick={onMenuClick} aria-label="Open menu" className="hidden sm:inline-flex lg:hidden shrink-0">
@@ -333,7 +333,7 @@ export function MobileNav({ onMore, onAdd }: { onMore: () => void; onAdd: () => 
     </Link>
   );
   return (
-    <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)]" aria-label="Main" data-testid="mobile-nav">
+    <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t glass-bar pb-[env(safe-area-inset-bottom)]" aria-label="Main" data-testid="mobile-nav">
       <div className="grid grid-cols-5 items-center">
         {items.map(tab)}
         <div className="flex justify-center">

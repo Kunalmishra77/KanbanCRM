@@ -8,6 +8,8 @@ import { useIsFounder, useAuth } from "@/lib/auth";
 import { perms } from "@shared/roles";
 import { useUsers } from "@/lib/queries";
 import { useParties } from "@/lib/parties";
+import { ClientTag } from "@/components/ClientTag";
+import { partyId } from "@shared/party";
 import { useRecurringTasks, useToggleRecurringTask, useDeleteRecurringTask } from "@/lib/serviceQueries";
 import { RestrictedNotice } from "@/components/RestrictedNotice";
 import { fullName } from "@/lib/assignee";
@@ -51,9 +53,9 @@ export function RepeatingTaskList() {
           <Card key={t.id} className={cn("rounded-xl border-border bg-card shadow-none", !t.active && "opacity-70")} data-testid={`rule-${t.title}`}>
             <CardContent className="p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-semibold break-words flex items-center gap-2"><Repeat className="h-4 w-4 text-muted-foreground shrink-0" />{t.title}</p>
-                  <p className="text-xs text-muted-foreground">{labelOf(t)}</p>
+                <div className="min-w-0 space-y-1">
+                  <ClientTag id={partyId(t)} name={labelOf(t)} />
+                  <p className="text-sm break-words flex items-center gap-2"><Repeat className="h-4 w-4 text-muted-foreground shrink-0" />{t.title}</p>
                 </div>
                 <Badge variant="outline" className={cn("shrink-0", t.active ? "border-green-300 dark:border-green-500/40 text-green-700 dark:text-green-300" : "border-border text-foreground/80")}>{t.active ? "Active" : "Paused"}</Badge>
               </div>

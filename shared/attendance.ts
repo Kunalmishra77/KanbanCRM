@@ -1,19 +1,22 @@
-// Present / absent for a person on a day, worked out from their daily (repeating) stories, unless someone marked it by hand.
+// Present / absent for a person on a day, worked out from their daily (repeating) stories and the comments they wrote, unless someone marked it by hand.
 export type AttStatus = "present" | "absent" | "pending";
 export type AttMark = "present" | "absent" | null;
 
+/** Comments count towards attendance from the day that rule went live. Earlier days are judged by the rule of their time. */
+export const COMMENT_COUNTS_FROM = "2026-12-26";
+
 /**
  * - A hand mark always wins (it can be taken off again).
- * - Otherwise: updated at least one daily story -> present (even if it was done late);
- *   nothing updated and the day is over -> absent; nothing updated yet today -> pending.
+ * - Otherwise: updated at least one daily story (even if it was done late), or wrote a comment on any story that day -> present;
+ *   neither and the day is over -> absent; neither yet today -> pending.
  */
-export function attendanceStatus(a: { date: string; today: string; updated: number; mark: AttMark }): AttStatus {
+export function attendanceStatus(a: { date: string; today: string; updated: number; commented?: boolean; mark: AttMark }): AttStatus {
   if (a.mark) return a.mark;
-  if (a.updated > 0) return "present";
+  if (a.updated > 0 || a.commented) return "present";
   return a.date < a.today ? "absent" : "pending";
 }
 
-export type AttRow = { userId: string; userName: string; team: string | null; date: string; stories: number; updated: number; mark: AttMark; markedByName?: string | null; status: AttStatus };
+export type AttRow = { userId: string; userName: string; team: string | null; date: string; stories: number; updated: number; commented?: boolean; mark: AttMark; markedByName?: string | null; status: AttStatus };
 
 /** Counts per day for the calendar. */
 export function dayCounts(rows: AttRow[]): Map<string, { present: number; absent: number; pending: number }> {

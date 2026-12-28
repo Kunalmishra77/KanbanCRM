@@ -50,8 +50,9 @@ export const perms = {
   viewSales: (u: (U & { team?: string | null }) | null | undefined) => ["founder", "chief_of_staff", "accountant"].includes(roleOf(u)) || (roleOf(u) === "team_lead" && u?.team === "Sales"),
   // The Lead Desk (the Sales calling workspace): founders, chief of staff, the Sales team lead, and anyone a manager switched it on for.
   leadDeskAccess: (u: (U & { team?: string | null; leadDeskAccess?: boolean | null }) | null | undefined) => ["founder", "chief_of_staff"].includes(roleOf(u)) || (roleOf(u) === "team_lead" && u?.team === "Sales") || u?.leadDeskAccess === true,
-  // Hand Lead Desk leads to someone on the team (one or many at once): founders, chief of staff and team leads.
-  assignDeskLeads: (u: (U & { team?: string | null; leadDeskAccess?: boolean | null }) | null | undefined) => ["founder", "chief_of_staff", "team_lead"].includes(roleOf(u)) || (u?.team === "MIS" && u?.leadDeskAccess === true),
+  // Hand Lead Desk leads to someone on the team (one or many at once): founders, chief of staff, team leads, and the
+  // MIS desk and Marketing team members who have Lead Desk access.
+  assignDeskLeads: (u: (U & { team?: string | null; leadDeskAccess?: boolean | null }) | null | undefined) => ["founder", "chief_of_staff", "team_lead"].includes(roleOf(u)) || (["MIS", "Marketing"].includes(u?.team ?? "") && u?.leadDeskAccess === true),
   /** Move leads to the Bin (and bring them back). */
   deleteDeskLeads: (u: (U & { team?: string | null; leadDeskAccess?: boolean | null }) | null | undefined) => ["founder", "chief_of_staff"].includes(roleOf(u)) || (u?.team === "MIS" && u?.leadDeskAccess === true),
   /** Empty the Bin for good. */

@@ -1,4 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { ClientTag } from "@/components/ClientTag";
+import { partyId } from "@shared/party";
 import { AssigneePicker } from "@/components/AssigneePicker";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -531,14 +533,20 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
             <div className="flex-1 flex flex-col min-w-0 min-h-0">
               <div className="p-3 sm:p-6 border-b border-border">
                 <DialogHeader className="text-left">
+                  <DialogDescription asChild>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                      <ClientTag id={partyId(story)} name={client?.name ? (story.leadId ? `Lead: ${client.name}` : client.name) : story.leadId ? 'Unknown Lead' : 'Unknown Client'} className="text-base max-w-full" />
+                      {client?.contactName && <span className="text-sm text-muted-foreground">({client.contactName})</span>}
+                    </div>
+                  </DialogDescription>
                   {/* Phones: the icons get their own row, so the title has the full width */}
                   <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                    <DialogTitle className="min-w-0 sm:flex-1 text-lg sm:text-2xl font-semibold leading-tight break-words">
+                    <DialogTitle className="min-w-0 sm:flex-1 text-base sm:text-lg font-semibold leading-tight break-words">
                       {isEditing ? (
                         <Input
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
-                          className="text-lg sm:text-2xl font-semibold bg-background h-auto py-1"
+                          className="text-base sm:text-lg font-semibold bg-background h-auto py-1"
                           data-testid="input-edit-title"
                         />
                       ) : story.title}
@@ -621,12 +629,6 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                       )}
                     </div>
                   </div>
-                  <DialogDescription className="mt-1 sm:mt-2 text-sm sm:text-base break-words">
-                    {story.leadId ? 'Lead' : 'Client'}: <span className="font-medium text-foreground">{client?.name || (story.leadId ? 'Unknown Lead' : 'Unknown Client')}</span>
-                    {client?.contactName && (
-                      <span className="text-muted-foreground"> ({client.contactName})</span>
-                    )}
-                  </DialogDescription>
                 </DialogHeader>
 
                 {/* Phones: the sidebar is folded away, so due date, priority and Accept / Decline sit here */}

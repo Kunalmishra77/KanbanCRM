@@ -14,6 +14,8 @@ export function MultiPicker({
   selected,
   onChange,
   testId,
+  plural,
+  className,
 }: {
   allLabel: string;
   noun: string;
@@ -21,15 +23,18 @@ export function MultiPicker({
   selected: string[];
   onChange: (values: string[]) => void;
   testId?: string;
+  plural?: string;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const toggle = (v: string) => onChange(selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v]);
+  const many = plural ?? `${noun}s`;
   const label =
     selected.length === 0
       ? allLabel
       : selected.length === 1
         ? options.find((o) => o.value === selected[0])?.label ?? `1 ${noun}`
-        : `${selected.length} ${noun}s`;
+        : `${selected.length} ${many}`;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -42,6 +47,7 @@ export function MultiPicker({
             selected.length > 0
               ? "border-primary/50 bg-primary/10 text-primary font-medium"
               : "border-border bg-white/50 dark:bg-white/[0.08] text-foreground hover:bg-muted/50",
+            className,
           )}
         >
           <span className="truncate">{label}</span>
@@ -61,16 +67,16 @@ export function MultiPicker({
       </PopoverTrigger>
       <PopoverContent className="w-[260px] p-0" align="start">
         <Command>
-          <CommandInput placeholder={`Search ${noun}s...`} />
+          <CommandInput placeholder={`Search ${many}...`} />
           <CommandList className="max-h-72 overflow-y-auto visible-scrollbar">
-            <CommandEmpty>No {noun}s found.</CommandEmpty>
+            <CommandEmpty>No {many} found.</CommandEmpty>
             <CommandGroup>
               <CommandItem value={`__all__ ${allLabel}`} onSelect={() => onChange([])}>
                 <Check className={cn("mr-2 h-4 w-4", selected.length === 0 ? "opacity-100" : "opacity-0")} />
                 {allLabel}
               </CommandItem>
               {options.map((o) => (
-                <CommandItem key={o.value} value={`${o.label} ${o.value}`} onSelect={() => toggle(o.value)}>
+                <CommandItem key={o.value} value={`${o.label} ${o.value}`} onSelect={() => toggle(o.value)} data-testid={testId ? `${testId}-opt-${o.value}` : undefined} aria-checked={selected.includes(o.value)}>
                   <Check className={cn("mr-2 h-4 w-4", selected.includes(o.value) ? "opacity-100" : "opacity-0")} />
                   <span className="flex-1 truncate">{o.label}</span>
                   {o.count !== undefined && <span className="ml-2 text-xs text-muted-foreground">{o.count}</span>}

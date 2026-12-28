@@ -13,6 +13,7 @@ import { useSearch, useLocation } from "wouter";
 import { inBoard, isWaiting, boardOf, BOARDS, type Board } from "@/lib/boards";
 import { isAssignedByOther, canDeleteStory } from "@shared/roles";
 import { WaitingForYou } from "@/components/WaitingForYou";
+import { ClientTag } from "@/components/ClientTag";
 import { useIsFounder, useAuth } from "@/lib/auth";
 import { perms } from "@shared/roles";
 import { MultiPicker } from "@/components/MultiPicker";
@@ -29,6 +30,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { format, differenceInHours, startOfDay, addDays, endOfWeek } from "date-fns";
 import { getStoryBottleneck } from "@/lib/bottleneck";
 import type { Client, Story } from "@shared/schema";
+import { sortStories } from "@/lib/storyOrder";
 import { partyId } from "@shared/party";
 import { useParties } from "@/lib/parties";
 
@@ -733,7 +735,7 @@ export default function GlobalKanban() {
           </TabsList>
 
           {BOARD_COLUMNS.map(col => {
-            const statusStories = filteredStories.filter(s => s.status === col);
+            const statusStories = sortStories(filteredStories.filter(s => s.status === col), col);
             const deletableStories = statusStories.filter((s) => canDeleteStory(me as any, s));
             const allSelected = deletableStories.length > 0 && deletableStories.every((s) => selectedIds.has(s.id));
             const selectedInTab = deletableStories.filter((s) => selectedIds.has(s.id));
@@ -756,15 +758,15 @@ export default function GlobalKanban() {
                   </button>
                 )}
                 {deletableStories.length > 0 && (
-                  <div className="flex justify-end sm:hidden">
+                  <div className="flex justify-end">
                     <Button variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground" aria-pressed={selecting}
                       onClick={() => { if (selecting) setSelectedIds(new Set()); setSelecting(!selecting); }}>
                       {selecting ? "Done selecting" : "Select"}
                     </Button>
                   </div>
                 )}
-                {deletableStories.length > 0 && (
-                  <div className={cn("flex-wrap items-center justify-between gap-2 px-3 py-1", selecting ? "flex" : "hidden sm:flex")} data-testid={`select-bar-${col}`}>
+                {selecting && deletableStories.length > 0 && (
+                  <div className={cn("flex flex-wrap items-center justify-between gap-2 px-3 py-1")} data-testid={`select-bar-${col}`}>
                     <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
                       <Checkbox
                         checked={allSelected}
@@ -836,38 +838,39 @@ export default function GlobalKanban() {
                     return (
                       <Card
                         key={story.id}
+                        onClick={() => handleStoryClick(story)}
                         className={cn(
-                          "rounded-xl border-border bg-card shadow-none",
+                          "rounded-xl border-border bg-card shadow-none cursor-pointer transition-colors hover:bg-muted/30",
                           deadlineStyle.cardClass,
                           isPicked && "ring-2 ring-ring"
                         )}
+                        data-testid="story-row"
                       >
                         <CardContent className="p-3 sm:p-4 flex items-start gap-3">
-                          {/* Multi-select Checkbox (on phones only while selecting) */}
-                          <div className={cn("pt-1 shrink-0", selecting ? "block" : "hidden sm:block")} onClick={(e) => e.stopPropagation()}>
-                            <Checkbox
-                              checked={isPicked}
-                              disabled={!canDel}
-                              onCheckedChange={() => canDel && toggleSelectStory(story.id)}
-                              aria-label={canDel ? `Select ${story.title}` : `Cannot delete ${story.title}`}
-                              title={canDel ? "Select to bulk delete" : "Only the assigner or a founder can delete this story"}
-                              data-testid={`select-story-${story.id}`}
-                            />
-                          </div>
+                          {selecting && (
+                            <div className="pt-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                              <Checkbox
+                                checked={isPicked}
+                                disabled={!canDel}
+                                onCheckedChange={() => canDel && toggleSelectStory(story.id)}
+                                aria-label={canDel ? `Select ${story.title}` : `Cannot delete ${story.title}`}
+                                title={canDel ? "Select to bulk delete" : "Only the assigner or a founder can delete this story"}
+                                data-testid={`select-story-${story.id}`}
+                              />
+                            </div>
+                          )}
 
                           <div className="flex-1 min-w-0 flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
                             <div className="flex-1 min-w-0 space-y-1.5">
-                              <h3
-                                onClick={() => handleStoryClick(story)}
-                                className={cn("text-sm sm:text-base font-semibold text-foreground break-words hover:underline cursor-pointer", deadlineStyle.titleClass)}
-                              >
+                              <ClientTag id={partyId(story)} name={clientName} />
+                              <h3 className={cn("text-sm text-foreground/90 break-words line-clamp-2", deadlineStyle.titleClass)} title={story.title}>
                                 {story.title}
                               </h3>
 
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                                 <span className={cn("inline-flex items-center gap-1", story.dueDate && deadlineStyle.dateClass)}>
                                   <Clock className="h-3.5 w-3.5" />
-                                  {story.dueDate ? `Due ${format(new Date(story.dueDate), "MMM dd, yyyy")}` : "No due date"}
+                                  {story.dueDate ? `Due ${format(new Date(story.dueDate), "d MMM")}` : "No due date"}
                                 </span>
                                 {deadlineStyle.badge && (
                                   <span className={cn("inline-flex items-center rounded-md border px-1.5 py-0.5 font-medium", deadlineStyle.badge.className)}>
@@ -894,51 +897,32 @@ export default function GlobalKanban() {
                                     {story.occurrenceDate === todayYmd ? "Today's copy" : `${format(new Date(story.occurrenceDate + 'T12:00:00'), 'd MMM')} copy`}
                                   </span>
                                 )}
-                                <span className="font-medium text-foreground/80 break-words min-w-0">{clientName}</span>
-                                <span className={cn(story.priority === 'High' && "font-medium text-foreground")}>{story.priority} priority</span>
-                                {story.progressPercent !== undefined && story.progressPercent !== null && (
-                                  <span className="hidden sm:inline-flex items-center gap-1.5">
-                                    Progress {story.progressPercent}%
-                                    <span className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
-                                      <span className="block h-full bg-foreground/60 rounded-full" style={{ width: `${story.progressPercent}%` }} />
-                                    </span>
-                                  </span>
-                                )}
-                                {story.tags && story.tags.map(tag => (
-                                  <span key={tag} className="hidden sm:inline rounded bg-muted px-1.5 py-0.5">{tag}</span>
-                                ))}
+                                {story.priority === 'High' && <span className="font-medium text-destructive">High priority</span>}
+                                {!!story.progressPercent && <span>{story.progressPercent}% done</span>}
+                                <span className="inline-flex items-center gap-1.5 min-w-0">
+                                  {matchedUser ? (
+                                    <>
+                                      <Avatar className="h-5 w-5">
+                                        <AvatarImage src={matchedUser.avatarUrl || undefined} alt={`${matchedUser.firstName} ${matchedUser.lastName}`} />
+                                        <AvatarFallback className="bg-muted text-foreground text-xs">
+                                          {matchedUser.firstName?.[0]}
+                                        </AvatarFallback>
+                                      </Avatar>
+                                      <span className="font-medium text-foreground">{matchedUser.firstName} {matchedUser.lastName}</span>
+                                      <span data-testid="assigned-by">{assignedByLabel(story, users)}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <User className="h-4 w-4" />
+                                      <span>{assigneeName(story, users)}</span>
+                                    </>
+                                  )}
+                                </span>
                               </div>
-
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                                {matchedUser ? (
-                                  <>
-                                    <Avatar className="h-5 w-5">
-                                      <AvatarImage src={matchedUser.avatarUrl || undefined} alt={`${matchedUser.firstName} ${matchedUser.lastName}`} />
-                                      <AvatarFallback className="bg-muted text-foreground text-xs">
-                                        {matchedUser.firstName?.[0]}
-                                      </AvatarFallback>
-                                    </Avatar>
-                                    <span className="font-medium text-foreground">{matchedUser.firstName} {matchedUser.lastName}</span>
-                                    <span data-testid="assigned-by">{assignedByLabel(story, users)}</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <User className="h-4 w-4" />
-                                    <span className="font-medium">{assigneeName(story, users)}</span>
-                                    <span>Legacy Name</span>
-                                  </>
-                                )}
-                              </div>
-
-                              {story.description && (
-                                <p className="hidden sm:block text-xs text-muted-foreground line-clamp-1 max-w-4xl">
-                                  {story.description}
-                                </p>
-                              )}
                             </div>
 
                             {/* Status and details */}
-                            <div className="flex items-center justify-between gap-2 shrink-0 lg:justify-end">
+                            <div className="flex items-center justify-between gap-2 shrink-0 lg:justify-end" onClick={(e) => e.stopPropagation()}>
                               <select
                                 value={story.status}
                                 onChange={(e) => handleStoryMove(story.id, e.target.value as KanbanStatus)}
@@ -980,7 +964,6 @@ export default function GlobalKanban() {
               stories={filteredStories}
               onStoryMove={handleStoryMove}
               onStoryClick={handleStoryClick}
-              clients={clients}
             />
           </div>
         </div>

@@ -19,10 +19,10 @@
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
 
-  --color-card: hsl(var(--card));
+  --color-card: hsl(var(--card) / var(--glass-card));
   --color-card-foreground: hsl(var(--card-foreground));
 
-  --color-popover: hsl(var(--popover));
+  --color-popover: hsl(var(--popover) / var(--glass-pop));
   --color-popover-foreground: hsl(var(--popover-foreground));
 
   --color-primary: hsl(var(--primary));
@@ -107,6 +107,16 @@
 
   --radius: 0.625rem;
 
+  /* Glass: how solid each surface is, its bright edge, and the soft colour behind the app that shows through */
+  --glass-card: 0.62;
+  --glass-pop: 0.84;
+  --glass-bar: 0.62;
+  --glass-edge: 0 0% 100% / 0.75;
+  --glass-shadow: 0 8px 28px -18px rgb(31 41 75 / 0.35);
+  --glow-1: 21 96% 58% / 0.20;
+  --glow-2: 217 90% 62% / 0.17;
+  --glow-3: 265 80% 66% / 0.13;
+
   --sidebar: 0 0% 100%;
   --sidebar-foreground: 220 9% 36%;
   --sidebar-primary: 21 96% 41%;
@@ -128,6 +138,15 @@
 
   /* Stepped neutral surfaces: page < card < overlay */
   --background: 224 18% 7%;
+
+  --glass-card: 0.58;
+  --glass-pop: 0.86;
+  --glass-bar: 0.55;
+  --glass-edge: 0 0% 100% / 0.09;
+  --glass-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.7);
+  --glow-1: 21 90% 54% / 0.17;
+  --glow-2: 217 80% 56% / 0.18;
+  --glow-3: 265 70% 60% / 0.14;
   --foreground: 220 20% 95%;
 
   --card: 223 16% 10%;
@@ -234,23 +253,26 @@
 /* Surfaces. In the components layer so that a utility on the element (colour, padding, shadow) still wins. */
 @layer components {
   .macos-sidebar {
-    background: hsl(var(--sidebar));
+    background: hsl(var(--sidebar) / var(--glass-bar));
+    backdrop-filter: blur(18px) saturate(160%);
     border-right: 1px solid hsl(var(--sidebar-border));
   }
   /* Overlay: menus and dialogs */
   .macos-panel {
-    background: hsl(var(--popover));
+    background: hsl(var(--popover) / var(--glass-pop));
+    backdrop-filter: blur(20px) saturate(170%);
     border: 1px solid hsl(var(--border));
     box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.22);
   }
-  /* Card: 1px border, no blur, no glass, no shadow. (glass-* are the same surfaces under older names.) */
+  /* Card: see-through with a bright edge. No blur here: there can be hundreds on a page, and blurring the
+     soft backdrop would look the same while making phones stutter. */
   .macos-card, .glass-card {
-    background: hsl(var(--card));
+    background: hsl(var(--card) / var(--glass-card));
     border: 1px solid hsl(var(--border));
     border-radius: var(--radius-xl);
   }
   .glass-panel {
-    background: hsl(var(--card));
+    background: hsl(var(--card) / var(--glass-card));
     border: 1px solid hsl(var(--border));
   }
   .macos-input {
@@ -295,6 +317,34 @@
 }
 
 /* Unlayered on purpose: these must beat utilities written on individual pages */
+
+/* ---- Glass ---- */
+.app-backdrop {
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(55rem 40rem at 8% -5%, hsl(var(--glow-1)), transparent 70%),
+    radial-gradient(60rem 45rem at 100% 12%, hsl(var(--glow-2)), transparent 70%),
+    radial-gradient(55rem 45rem at 55% 108%, hsl(var(--glow-3)), transparent 70%);
+}
+/* Bars that sit over the page or over scrolling content */
+.glass-bar {
+  background-color: hsl(var(--card) / var(--glass-bar));
+  backdrop-filter: blur(18px) saturate(160%);
+}
+/* Menus, pickers and windows float over content, so they blur what is behind them */
+.bg-popover {
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .macos-card, .glass-card {
+  box-shadow: inset 0 1px 0 hsl(var(--glass-edge)), var(--glass-shadow);
+}
+/* For people who ask their device for less transparency, and browsers that cannot blur: solid surfaces */
+@media (prefers-reduced-transparency: reduce) {
+  :root, .dark { --glass-card: 1; --glass-pop: 1; --glass-bar: 1; }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root, .dark { --glass-pop: 1; --glass-bar: 0.96; }
+}
 
 /* One page-title style everywhere: 22/28 bold */
 :where(main) h1:not([class*="text-["]) {

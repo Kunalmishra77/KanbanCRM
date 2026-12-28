@@ -661,6 +661,19 @@ export async function registerRoutes(
   const deskOwnerName = async (id: string | null) => (id ? (() => { const u = (allUsersCache ?? []).find((x) => x.id === id); return u ? fullNameOf(u) : null; })() : null);
   let allUsersCache: Awaited<ReturnType<typeof storage.getAllUsers>> | null = null;
   const withUsers = async () => { allUsersCache = await storage.getAllUsers(); return allUsersCache; };
+  const WHO_ASSIGNS = "Only founders, the Chief of Staff, team leads, the MIS desk and Marketing can assign leads.";
+  /** One note to the new owner for the whole batch, not one per lead. Never stops the assigning itself. */
+  const tellNewOwner = async (ownerId: string | null, count: number, leadIds: string[], by: { id: string; name: string }) => {
+    if (!ownerId || !count || ownerId === by.id) return;
+    try {
+      const owner = (allUsersCache ?? []).find((u) => u.id === ownerId);
+      const one = leadIds.length === 1 ? await storage.getDeskLead(leadIds[0]) : undefined;
+      await storage.createNotifications([{ userId: ownerId, type: 'desk_assigned', entityType: 'desk_lead', entityId: one?.id ?? leadIds[0],
+        link: owner && perms.leadDeskAccess(owner) ? (one ? `/desk?lead=${one.id}` : '/desk') : null,
+        title: one ? `Lead given to you: ${one.name}` : `${count} lead${count === 1 ? '' : 's'} given to you`,
+        message: `${by.name} assigned ${one ? 'this lead' : count === 1 ? 'a lead' : 'these leads'} to you.` }]);
+    } catch (e: any) { console.warn('Lead assignment notice failed:', e?.message || e); }
+  };
 
   app.get("/api/desk/leads", isAuthenticated, requireDesk, async (_req: any, res) => {
     try { res.json(await storage.getDeskLeads()); } catch (e) { console.error('Desk leads error:', e); res.status(500).json({ error: "Failed to fetch leads" }); }
@@ -708,14 +721,18 @@ export async function registerRoutes(
         patch.phone = data.phone; patch.phoneKey = key;
       }
       if (data.ownerId !== undefined) {
-        await withUsers();
-        if (data.ownerId && !(allUsersCache ?? []).some((u) => u.id === data.ownerId)) return res.status(400).json({ error: "Choose someone from the team." });
-        patch.ownerId = data.ownerId; patch.ownerName = await deskOwnerName(data.ownerId);
-      }
-      if (data.ownerId !== undefined) {
-        // an owner change goes through the same path as assigning, so it shows in the history
-        await storage.assignDeskLeads([req.params.deskId], { id: patch.ownerId ?? null, name: patch.ownerName ?? null }, { id: req.user.id, name: fullNameOf(req.user) });
-        delete patch.ownerId; delete patch.ownerName;
+        const current = await storage.getDeskLead(req.params.deskId);
+        if (!current) return res.status(404).json({ error: "Lead not found" });
+        // The edit window sends the owner every time; only an actual change needs the right to assign
+        if ((data.ownerId || null) !== (current.ownerId || null)) {
+          if (!perms.assignDeskLeads(req.user)) return res.status(403).json({ error: WHO_ASSIGNS });
+          await withUsers();
+          if (data.ownerId && !(allUsersCache ?? []).some((u) => u.id === data.ownerId)) return res.status(400).json({ error: "Choose someone from the team." });
+          // an owner change goes through the same path as assigning, so it shows in the history
+          const by = { id: req.user.id, name: fullNameOf(req.user) };
+          const moved = await storage.assignDeskLeads([req.params.deskId], { id: data.ownerId || null, name: await deskOwnerName(data.ownerId || null) }, by);
+          await tellNewOwner(data.ownerId || null, moved, [req.params.deskId], by);
+        }
       }
       const lead = Object.keys(patch).length ? await storage.updateDeskLead(req.params.deskId, patch) : await storage.getDeskLead(req.params.deskId);
       if (!lead) return res.status(404).json({ error: "Lead not found" });
@@ -731,7 +748,7 @@ export async function registerRoutes(
   // Hand one or many leads to a person on the team. Each lead gets an "Assigned to" line in its history (not counted as a touch).
   app.post("/api/desk/assign", isAuthenticated, requireDesk, async (req: any, res) => {
     try {
-      if (!perms.assignDeskLeads(req.user)) return res.status(403).json({ error: "Only founders, the Chief of Staff, team leads and the MIS desk can assign leads." });
+      if (!perms.assignDeskLeads(req.user)) return res.status(403).json({ error: WHO_ASSIGNS });
       const ids = Array.isArray(req.body?.ids) ? Array.from(new Set(req.body.ids.filter((x: unknown) => typeof x === 'string'))).slice(0, 500) as string[] : [];
       if (!ids.length) return res.status(400).json({ error: "Choose at least one lead." });
       const by = { id: req.user.id, name: fullNameOf(req.user) };
@@ -746,7 +763,11 @@ export async function registerRoutes(
         let at = 0, changed = 0; const per: { ownerId: string; count: number }[] = [];
         for (let i = 0; i < ownerIds.length; i++) {
           const chunk = ids.slice(at, at + plan.counts[i]); at += plan.counts[i];
-          if (chunk.length) changed += await storage.assignDeskLeads(chunk, { id: ownerIds[i], name: await deskOwnerName(ownerIds[i]) }, by);
+          if (chunk.length) {
+            const moved = await storage.assignDeskLeads(chunk, { id: ownerIds[i], name: await deskOwnerName(ownerIds[i]) }, by);
+            changed += moved;
+            await tellNewOwner(ownerIds[i], moved, chunk, by);
+          }
           per.push({ ownerId: ownerIds[i], count: chunk.length });
         }
         return res.json({ changed, per });
@@ -754,7 +775,8 @@ export async function registerRoutes(
       const ownerId = typeof req.body?.ownerId === 'string' && req.body.ownerId ? req.body.ownerId : null;
       await withUsers();
       if (ownerId && !(allUsersCache ?? []).some((u) => u.id === ownerId)) return res.status(400).json({ error: "Choose someone from the team." });
-      const changed = await storage.assignDeskLeads(ids, { id: ownerId, name: await deskOwnerName(ownerId) }, { id: req.user.id, name: fullNameOf(req.user) });
+      const changed = await storage.assignDeskLeads(ids, { id: ownerId, name: await deskOwnerName(ownerId) }, by);
+      await tellNewOwner(ownerId, changed, ids, by);
       res.json({ changed });
     } catch (e) { console.error('Assign desk leads error:', e); res.status(500).json({ error: "Failed to assign the leads" }); }
   });
@@ -2822,8 +2844,8 @@ export async function registerRoutes(
       for (const d of days) {
         const u = byId.get(d.userId); if (!u) continue;
         const m = markOf.get(`${d.userId}|${d.date}`);
-        rows.set(`${d.userId}|${d.date}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: d.date, stories: d.stories, updated: d.updated, mark: (m?.mark as AttMark) ?? null, markedByName: m?.markedByName ?? null,
-          status: attendanceStatus({ date: d.date, today, updated: d.updated, mark: (m?.mark as AttMark) ?? null }) });
+        rows.set(`${d.userId}|${d.date}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: d.date, stories: d.stories, updated: d.updated, commented: d.commented, mark: (m?.mark as AttMark) ?? null, markedByName: m?.markedByName ?? null,
+          status: attendanceStatus({ date: d.date, today, updated: d.updated, commented: d.commented, mark: (m?.mark as AttMark) ?? null }) });
       }
       // a hand mark on a day without daily stories still counts
       for (const m of marks) {

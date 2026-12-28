@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { useDeskLead, useLogActivity, useUndoActivity, useCalendarStatus, useUpdateDeskLead, useDeleteDeskLead, type DeskLead, type DeskActivity } from "@/lib/deskQueries";
-import { fmtWhen, fmtDay, fmtTime, relative, toInput, fromInput, followUpPresets, suggestFollowUp, followUpState, TONE, STATUS_TONE, TEMP_TONE, waLink, telLink } from "@/lib/deskFormat";
+import { fmtWhen, fmtDay, fmtTime, relative, toInput, fromInput, followUpPresets, suggestFollowUp, followUpState, TONE, STATUS_TONE, STATUS_BAR, TEMP_TONE, waLink, telLink } from "@/lib/deskFormat";
 import { deskActivityInputSchema, stageProblem, followUpProblem, DESK_STATUSES, DESK_TEMPS, DESK_OUTCOMES, DESK_KINDS, DESK_SOURCES, KIND_LABELS, STAGE_HELP, countsAsTouch, isClosed, isDemoHost, defaultNextStep, nextStepsFor, hasPriorContact, lastContactedStage, type DeskStatus } from "@shared/leadDesk";
 import { perms } from "@shared/roles";
 import { serverNow } from "@/lib/serverTime";
@@ -228,14 +228,15 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
                   aria-pressed={status === s}
                   onClick={() => chooseStatus(s)}
                   className={cn(
-                    chip(status === s),
+                    chip(false),
+                    status === s && cn(STATUS_TONE[s], "border-current ring-2 ring-current font-semibold"),
                     "min-h-[44px] px-3.5 text-sm inline-flex items-center gap-1.5",
                     locked && "opacity-45 cursor-not-allowed hover:bg-background line-through decoration-muted-foreground/70",
                   )}
                   title={locked ? "Already spoken to earlier — cannot move back to Still trying." : STAGE_HELP[s]}
                   data-testid={`status-${s}`}
                 >
-                  {locked && <Lock className="h-3.5 w-3.5 shrink-0" />}
+                  {locked ? <Lock className="h-3.5 w-3.5 shrink-0" /> : <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", STATUS_BAR[s])} aria-hidden />}
                   {STAGE_LABEL[s] ?? s}
                 </button>
               );
@@ -307,7 +308,7 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
 
       {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300" data-testid="log-error">{error}</p>}
       {/* Phones: Save stays in reach above the bottom bar while the form is on screen */}
-      <div className="flex flex-wrap gap-2 sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-3 border-t bg-card px-3 py-2 sm:static sm:mx-0 sm:border-0 sm:p-0">
+      <div className="flex flex-wrap gap-2 sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-3 border-t glass-bar px-3 py-2 sm:[backdrop-filter:none] sm:bg-transparent sm:static sm:mx-0 sm:border-0 sm:p-0">
         <Button onClick={() => submit(true)} disabled={saving} className="flex-1 sm:flex-none min-h-[48px] gap-2 text-base" data-testid="save-next">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{hasNext ? "Save & next lead" : "Save"}
         </Button>
@@ -326,6 +327,7 @@ function EditDialog({ lead, users, open, onOpenChange, onDeleted }: { lead: Desk
   const [error, setError] = useState("");
   useEffect(() => { if (open) { setF({ name: lead.name, phone: lead.phone, altPhone: lead.altPhone || "", email: lead.email || "", company: lead.company || "", source: lead.source, campaign: lead.campaign || "", formAnswers: lead.formAnswers || "", ownerId: lead.ownerId || "" }); setError(""); } }, [open, lead.id]);
   const owners = users.filter((u) => perms.leadDeskAccess(u) || u.team === "Sales" || u.team === "MIS");
+  const canAssign = perms.assignDeskLeads(user as any);
   const set = (k: string) => (e: any) => setF((p) => ({ ...p, [k]: e.target.value }));
   const sources = Array.from(new Set([...DESK_SOURCES, f.source].filter(Boolean)));
   return (
@@ -346,8 +348,8 @@ function EditDialog({ lead, users, open, onOpenChange, onDeleted }: { lead: Desk
             <div className="space-y-1.5"><Label htmlFor="e-campaign">Ad / campaign</Label><Input id="e-campaign" value={f.campaign} onChange={set("campaign")} /></div>
           </div>
           <div className="space-y-1.5"><Label htmlFor="e-owner">Owner</Label>
-            <select id="e-owner" value={f.ownerId} onChange={set("ownerId")} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm" data-testid="edit-owner">
-              <option value="">Nobody yet</option>{owners.map((u) => <option key={u.id} value={u.id}>{`${u.firstName || ""} ${u.lastName || ""}`.trim()}</option>)}</select></div>
+            <select id="e-owner" value={f.ownerId} onChange={set("ownerId")} disabled={!canAssign} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm disabled:opacity-60" data-testid="edit-owner">
+              <option value="">Nobody yet</option>{owners.map((u) => <option key={u.id} value={u.id}>{`${u.firstName || ""} ${u.lastName || ""}`.trim()}</option>)}</select>{!canAssign && <p className="text-xs text-muted-foreground">A manager can give this lead to someone else.</p>}</div>
           <div className="space-y-1.5"><Label htmlFor="e-form">What they filled in the form</Label><Textarea id="e-form" rows={2} value={f.formAnswers} onChange={set("formAnswers")} /></div>
         </div>
         {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300">{error}</p>}

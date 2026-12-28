@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { serverNow } from "@/lib/serverTime";
 import { useDeskActivity, type DeskLead } from "@/lib/deskQueries";
-import { fmtWhen, relative, fmtDay, fmtTime } from "@/lib/deskFormat";
+import { fmtWhen, relative, fmtDay, fmtTime, STATUS_BAR } from "@/lib/deskFormat";
 import { deskOverview, countsAsTouch, KIND_LABELS } from "@shared/leadDesk";
 import { SALES_PERIODS, salesRange, daysIn, type SalesPeriod } from "@shared/sales";
 
@@ -144,16 +144,6 @@ export function DeskOverview({ leads, onOpen }: { leads: DeskLead[]; onOpen: (id
         <Tile testId="ov-touches" label="Touches in period" icon={PhoneCall} value={ov.totals.touches} sub={`${ov.totals.connected} connected · ${ov.totals.demosBooked} demos booked`} />
       </div>
 
-      {/* Demos and overdue follow-ups first: they need action today */}
-      {(() => { const demoSub = (l: DeskLead) => `${l.ownerName || "Unassigned"} · demo by ${l.demoByName || "nobody set"}`; const demoRight = (l: DeskLead) => (l.demoAt ? `${fmtDay(l.demoAt)}, ${fmtTime(l.demoAt)}` : "no time set"); return (
-        <div className="grid items-start gap-3 xl:grid-cols-2 empty:hidden [&>*]:min-w-0">
-          <LeadList testId="ov-list-demo-result" title="Demo happened: result missing" items={toLeads(ov.demos.resultPending)} onOpen={onOpen} tone="text-red-500" right={demoRight} sub={demoSub} />
-          <LeadList testId="ov-list-demo-today" title="Demos today" items={toLeads(ov.demos.today)} onOpen={onOpen} tone="text-orange-500" right={demoRight} sub={demoSub} />
-          <LeadList testId="ov-list-demo-tomorrow" title="Demos tomorrow" items={toLeads(ov.demos.tomorrow)} onOpen={onOpen} tone="text-muted-foreground" right={demoRight} sub={demoSub} />
-          <LeadList testId="ov-list-demo-notime" title="Demo booked, time missing" items={toLeads(ov.demos.noTime)} onOpen={onOpen} tone="text-red-500" right={() => "set the time"} />
-          <LeadList testId="ov-list-overdue" title="Follow-up overdue" items={toLeads(ov.overdueList)} onOpen={onOpen} tone="text-red-500" />
-        </div>); })()}
-
       {/* Where every lead stands */}
       <Card className="macos-card border-none" data-testid="ov-funnel">
         <CardHeader className="pb-2 flex-row flex-wrap items-center justify-between gap-2 space-y-0">
@@ -167,13 +157,23 @@ export function DeskOverview({ leads, onOpen }: { leads: DeskLead[]; onOpen: (id
         <CardContent className="space-y-2 p-3 sm:p-6 pt-0 sm:pt-0">
           {funnel.map((f) => (
             <div key={f.status} className="flex items-center gap-3" data-testid={`funnel-${f.status}`}>
-              <span className="w-32 sm:w-40 text-sm shrink-0"><span className="block">{f.status}</span>{ov.stageNotes[f.status] && <span className="block text-xs leading-tight text-muted-foreground" data-testid={`note-${f.status}`}>{ov.stageNotes[f.status]}</span>}</span>
-              <div className="flex-1 h-5 rounded bg-muted/50 overflow-hidden"><div className={cn("h-full rounded", f.status === "Won" ? "bg-green-500" : f.status === "Not Interested" ? "bg-muted-foreground/40" : "bg-foreground/60")} style={{ width: `${(f.count / maxFunnel) * 100}%` }} /></div>
+              <span className="w-32 sm:w-40 text-sm shrink-0"><span className="flex items-center gap-1.5"><span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", STATUS_BAR[f.status])} aria-hidden />{f.status}</span>{ov.stageNotes[f.status] && <span className="block text-xs leading-tight text-muted-foreground" data-testid={`note-${f.status}`}>{ov.stageNotes[f.status]}</span>}</span>
+              <div className="flex-1 h-5 rounded bg-muted/50 overflow-hidden"><div className={cn("h-full rounded", STATUS_BAR[f.status])} style={{ width: `${(f.count / maxFunnel) * 100}%` }} /></div>
               <span className="w-10 text-right text-sm font-semibold tabular-nums">{f.count}</span>
             </div>
           ))}
         </CardContent>
       </Card>
+
+      {/* Demos and overdue follow-ups: they need action today */}
+      {(() => { const demoSub = (l: DeskLead) => `${l.ownerName || "Unassigned"} · demo by ${l.demoByName || "nobody set"}`; const demoRight = (l: DeskLead) => (l.demoAt ? `${fmtDay(l.demoAt)}, ${fmtTime(l.demoAt)}` : "no time set"); return (
+        <div className="grid items-start gap-3 xl:grid-cols-2 empty:hidden [&>*]:min-w-0">
+          <LeadList testId="ov-list-demo-result" title="Demo happened: result missing" items={toLeads(ov.demos.resultPending)} onOpen={onOpen} tone="text-red-500" right={demoRight} sub={demoSub} />
+          <LeadList testId="ov-list-demo-today" title="Demos today" items={toLeads(ov.demos.today)} onOpen={onOpen} tone="text-orange-500" right={demoRight} sub={demoSub} />
+          <LeadList testId="ov-list-demo-tomorrow" title="Demos tomorrow" items={toLeads(ov.demos.tomorrow)} onOpen={onOpen} tone="text-muted-foreground" right={demoRight} sub={demoSub} />
+          <LeadList testId="ov-list-demo-notime" title="Demo booked, time missing" items={toLeads(ov.demos.noTime)} onOpen={onOpen} tone="text-red-500" right={() => "set the time"} />
+          <LeadList testId="ov-list-overdue" title="Follow-up overdue" items={toLeads(ov.overdueList)} onOpen={onOpen} tone="text-red-500" />
+        </div>); })()}
 
       {/* Who is working, and how much */}
       <section className="space-y-2" data-testid="ov-people">
@@ -191,7 +191,7 @@ export function DeskOverview({ leads, onOpen }: { leads: DeskLead[]; onOpen: (id
               <BarChart data={ov.byDay.map((d) => ({ label: nice(d.date), touches: d.touches, connected: d.connected }))} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
                 <XAxis dataKey="label" tick={{ fontSize: 12 }} interval="preserveStartEnd" /><YAxis tick={{ fontSize: 12 }} allowDecimals={false} /><Tooltip />
-                <Bar dataKey="touches" name="Touches" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} /><Bar dataKey="connected" name="Connected" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="touches" name="Touches" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} /><Bar dataKey="connected" name="Connected" fill="#22c55e" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

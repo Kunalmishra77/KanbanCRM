@@ -1,3 +1,4 @@
+import { COMMENT_COUNTS_FROM } from "../shared/attendance.js";
 import {
   type User, type InsertUser, type UpsertUser, type UpdateUserProfile,
   type Client, type InsertClient, type UpdateClient,
@@ -24,7 +25,8 @@ import {
 } from "../shared/schema.js";
 import { memo } from "./lib/readCache.js";
 import { db } from "../db/index.js";
-import { eq, desc, and, sql, inArray, gte, lt, lte, ne, isNotNull, isNull } from "drizzle-orm";
+import { eq, desc, and, sql, inArray, gte, lt, lte, ne, isNotNull, isNull, getTableColumns } from 'drizzle-orm';
+import { syncedTable } from "./lib/rowSync.js";
 
 export interface IStorage {
   // Users
@@ -101,7 +103,7 @@ export interface IStorage {
   deleteSalesReportByStory(storyId: string): Promise<boolean>;
   getDeskDayActs(userId: string, from: Date, to: Date): Promise<{ leadId: string; kind: string; outcome: string | null; statusAfter: string | null; repeat: boolean }[]>;
   getAgentixReportStory(userId: string, date: string): Promise<Story | undefined>;
-  getAttendanceDays(from: string, to: string, userIds?: string[]): Promise<{ days: { userId: string; date: string; stories: number; updated: number }[]; marks: (typeof attendanceMarks.$inferSelect)[] }>;
+  getAttendanceDays(from: string, to: string, userIds?: string[]): Promise<{ days: { userId: string; date: string; stories: number; updated: number; commented: boolean }[]; marks: (typeof attendanceMarks.$inferSelect)[] }>;
   setAttendanceMark(userId: string, date: string, mark: 'absent' | 'present' | null, by: { id: string; name: string }): Promise<void>;
   getSalesReports(from: string, to: string): Promise<(SalesReport & { storyTitle: string | null })[]>;
   getSalesPending(from: string, to: string): Promise<{ storyId: string; title: string; userId: string | null; occurrenceDate: string | null; status: string }[]>;
@@ -214,6 +216,22 @@ export interface IStorage {
   // Deadline queries (for notification service)
   getStoriesWithUpcomingDeadlines(hoursAhead: number): Promise<Story[]>;
 }
+
+const storyRow = { row: getTableColumns(stories), v: sql<string>`${stories}.xmin::text` };
+/** All stories, kept in memory; only changed rows are downloaded (see lib/rowSync.ts). */
+const loadAllStories = syncedTable<Story>({
+  fingerprint: async () => {
+    const [f] = await db.select({
+      n: sql<string>`count(*)::text`,
+      total: sql<string>`coalesce(sum(${stories}.xmin::text::bigint), 0)::text`,
+      top: sql<string>`coalesce(max(${stories}.xmin::text::bigint), 0)::text`,
+    }).from(stories);
+    return `${f.n}:${f.total}:${f.top}`;
+  },
+  versions: () => db.select({ id: stories.id, v: storyRow.v }).from(stories),
+  all: () => db.select(storyRow).from(stories),
+  byIds: (ids) => db.select(storyRow).from(stories).where(inArray(stories.id, ids)),
+});
 
 export class DatabaseStorage implements IStorage {
   // Users
@@ -394,16 +412,16 @@ export class DatabaseStorage implements IStorage {
 
   // Stories
   async getStories(): Promise<Story[]> {
-    return db.select().from(stories).orderBy(desc(stories.updatedAt));
+    const rows = await loadAllStories();
+    return rows.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   }
 
   /** For read-only list requests only: shared for a few seconds between everyone (a handler that writes and then reads must use the plain methods). */
   getStoriesShared(): Promise<Story[]> { return memo("stories", () => this.getStories()); }
   /** The boards' list: leaves out finished repeating-task copies older than a week (the boards hide them anyway), which is nearly half of all rows. */
-  getBoardStoriesShared(): Promise<Story[]> {
-    return memo("stories-board", () => db.select().from(stories)
-      .where(sql`not (${stories.recurringTaskId} is not null and ${stories.status} = 'Done' and ${stories.updatedAt} < now() - interval '7 days')`)
-      .orderBy(desc(stories.updatedAt)));
+  async getBoardStoriesShared(): Promise<Story[]> {
+    const weekAgo = Date.now() - 7 * 86400000;
+    return (await this.getStoriesShared()).filter((s) => !(s.recurringTaskId && s.status === 'Done' && new Date(s.updatedAt).getTime() < weekAgo));
   }
   getAllUsersShared(): Promise<User[]> { return memo("users", () => this.getAllUsers()); }
   getClientsShared(): Promise<Client[]> { return memo("clients", () => this.getClients()); }
@@ -717,19 +735,31 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(salesLeadActivities).where(eq(salesLeadActivities.leadId, leadId)).orderBy(desc(salesLeadActivities.at));
   }
 
-  /** Per person and day: how many daily (repeating) stories there were and how many were updated (moved on, commented by the owner, or numbers filed). */
+  /** Per person and day: how many daily (repeating) stories there were and how many were updated (moved on, commented by the owner, or numbers filed),
+   *  and whether the person wrote a comment on any story that day (India time). */
   async getAttendanceDays(from: string, to: string, userIds?: string[]) {
+    const commentsFrom = from > COMMENT_COUNTS_FROM ? from : COMMENT_COUNTS_FROM;
+    const only = (col: ReturnType<typeof sql>) => userIds ? sql`and ${col} in (${sql.join(userIds.map((i) => sql`${i}`), sql`, `)})` : sql``;
     const rows = await db.execute(sql`
-      select s.assigned_to as user_id, s.occurrence_date as date, count(*)::int as stories,
-        count(*) filter (where s.status <> 'To Do'
-          or exists (select 1 from comments c where c.story_id = s.id and c.author_id = s.assigned_to and not c.is_system)
-          or exists (select 1 from sales_reports r where r.story_id = s.id))::int as updated
-      from stories s
-      where s.recurring_task_id is not null and s.assigned_to is not null and s.occurrence_date >= ${from} and s.occurrence_date <= ${to}
-        ${userIds ? sql`and s.assigned_to in (${sql.join(userIds.map((i) => sql`${i}`), sql`, `)})` : sql``}
-      group by s.assigned_to, s.occurrence_date`);
+      with daily as (
+        select s.assigned_to as user_id, s.occurrence_date as date, count(*)::int as stories,
+          count(*) filter (where s.status <> 'To Do'
+            or exists (select 1 from comments c where c.story_id = s.id and c.author_id = s.assigned_to and not c.is_system)
+            or exists (select 1 from sales_reports r where r.story_id = s.id))::int as updated
+        from stories s
+        where s.recurring_task_id is not null and s.assigned_to is not null and s.occurrence_date >= ${from} and s.occurrence_date <= ${to} ${only(sql`s.assigned_to`)}
+        group by s.assigned_to, s.occurrence_date
+      ), commented as (
+        select c.author_id as user_id, to_char(c.created_at::timestamptz at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as date
+        from comments c
+        where not c.is_system and to_char(c.created_at::timestamptz at time zone 'Asia/Kolkata', 'YYYY-MM-DD') between ${commentsFrom} and ${to} ${only(sql`c.author_id`)}
+        group by 1, 2
+      )
+      select coalesce(d.user_id, k.user_id) as user_id, coalesce(d.date::text, k.date) as date, coalesce(d.stories, 0) as stories,
+        coalesce(d.updated, 0) as updated, (k.user_id is not null) as commented
+      from daily d full outer join commented k on k.user_id = d.user_id and k.date = d.date::text`);
     const marks = await db.select().from(attendanceMarks).where(and(gte(attendanceMarks.markDate, from), lte(attendanceMarks.markDate, to)));
-    return { days: (rows as any as { user_id: string; date: string; stories: number; updated: number }[]).map((r) => ({ userId: r.user_id, date: r.date, stories: Number(r.stories), updated: Number(r.updated) })), marks };
+    return { days: (rows as any as { user_id: string; date: string; stories: number; updated: number; commented: boolean }[]).map((r) => ({ userId: r.user_id, date: r.date, stories: Number(r.stories), updated: Number(r.updated), commented: !!r.commented })), marks };
   }
 
   async getCheckin(userId: string, date: string): Promise<Checkin | undefined> {

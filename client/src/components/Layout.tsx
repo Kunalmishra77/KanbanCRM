@@ -12,7 +12,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const onLead = location.match(/^\/leads\/([^/]+)$/)?.[1];
 
   return (
-    <div className="flex min-h-dvh bg-background overflow-hidden relative font-sans selection:bg-primary/20">
+    <div className="flex min-h-dvh app-backdrop overflow-hidden relative font-sans selection:bg-primary/20">
       <Sidebar mobileOpen={mobileMenuOpen} onMobileClose={() => setMobileMenuOpen(false)} />
 
       <div className="flex-1 min-w-0 flex flex-col h-dvh overflow-hidden relative z-10">

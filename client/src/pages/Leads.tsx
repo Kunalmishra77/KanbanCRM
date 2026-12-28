@@ -26,6 +26,10 @@ type LeadStage = typeof LEAD_STAGES[number];
 /** A tappable number; if the field holds several, the first one is dialled. */
 const telHref = (phone: string) => `tel:${phone.split(/[,/;|]/)[0].replace(/[^\d+]/g, "")}`;
 
+const STAGE_DOT: Record<LeadStage, string> = {
+  New: "bg-blue-500", Contacted: "bg-purple-500", "Proposal Sent": "bg-orange-500", Negotiation: "bg-yellow-500", Hold: "bg-amber-500", Won: "bg-green-500", Lost: "bg-gray-400",
+};
+
 const STAGE_HEADER_COLORS: Record<LeadStage, string> = {
   New: "border-t-blue-500",
   Contacted: "border-t-purple-500",
@@ -291,6 +295,7 @@ export default function Leads() {
               const count = leadsByStage[stage]?.length || 0;
               return (
                 <TabsTrigger key={stage} value={stage} className="data-[state=active]:bg-background py-1.5 px-3 text-xs sm:text-sm font-medium rounded-md gap-2 shrink-0">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STAGE_DOT[stage]}`} aria-hidden />
                   {stage}
                   <Badge variant="secondary" className="h-5 px-1.5 text-xs bg-muted text-muted-foreground font-normal rounded-full">
                     {count}
@@ -314,7 +319,8 @@ export default function Leads() {
                   <div className="@container flex flex-col gap-3 w-full">
                     {stageLeads.map(lead => {
                       return (
-                        <Card key={lead.id} className="shadow-none">
+                        <Card key={lead.id} className="shadow-none relative overflow-hidden">
+                          <span className={`absolute inset-y-0 left-0 w-1 ${STAGE_DOT[stage]}`} aria-hidden />
                           <CardContent className="p-4 grid grid-cols-1 gap-3 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,0.8fr)] @2xl:items-center @2xl:gap-x-4 @6xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,0.7fr)_25rem]">
 
                             {/* Lead Identity & Industry */}

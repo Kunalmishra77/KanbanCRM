@@ -29,6 +29,13 @@ async function open(role, route, { width = 1366, height = 850, writes = [], skew
   await page.waitForTimeout(700);
   return { page, ctx, writes };
 }
+// tick one value in a tick-several filter (the list stays open, so close it); '' clears the filter
+const choose = async (page, id, value) => {
+  await page.getByTestId(id).click();
+  if (value) await page.getByTestId(`${id}-opt-${value}`).click();
+  else await page.getByRole('option', { name: /^(Any |Everyone)/ }).click();
+  await page.keyboard.press('Escape');
+};
 const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 
 // ---- 1. who may open it ----
@@ -186,7 +193,7 @@ for (const [role, expected] of [['founder', true], ['chief', true], ['lead', tru
   await page.getByTestId('all-table').waitFor();
   ok((await page.getByTestId('all-table').innerText()).includes('Unowned Uma'), '"See leads" opens All leads filtered to that person, including the newly assigned lead');
   // pick several in All leads and hand them to someone else
-  await page.getByTestId('f-owner').selectOption('');
+  await choose(page, 'f-owner', '');
   await page.getByTestId('all-table').getByTestId('pick-dl3').check(); await page.getByTestId('all-table').getByTestId('pick-dl4').check();
   ok((await page.getByTestId('assign-bar').innerText()).includes('2 selected'), 'ticking leads shows how many are selected');
   await page.getByTestId('assign-to').selectOption({ label: 'Lena' });
@@ -246,20 +253,32 @@ for (const [role, expected] of [['founder', true], ['chief', true], ['lead', tru
   await f.ctx.close();
 }
 
+// ---- 2d. who may change a lead's owner: managers, the MIS desk and Marketing; not a salesperson ----
+for (const [who, user, allowed] of [['a salesperson', P.pooja, false], ['Marketing with desk access', { ...P.pooja, team: 'Marketing' }, true], ['Marketing without desk access', { ...P.pooja, team: 'Marketing', leadDeskAccess: false }, null], ['the team lead', P.lead, true]]) {
+  P.tmp = user;
+  const { page, ctx } = await open('tmp', '/desk?lead=dl1&tab=calling');
+  if (allowed === null) ok((await page.getByTestId('restricted-notice').count()) === 1, `${who}: no Lead Desk`);
+  else {
+    await page.getByTestId('edit-lead').click();
+    ok((await page.getByTestId('edit-owner').isEnabled()) === allowed, `${who}: owner can ${allowed ? '' : 'not '}be changed in the edit window`);
+  }
+  await ctx.close();
+}
+
 // ---- 3. all leads ----
 {
   const { page, ctx } = await open('lead', '/desk?tab=all');
   await page.getByTestId('all-table').waitFor();
   ok((await page.getByTestId('all-count').innerText()).includes('9 of 9'), 'all leads listed');
-  await page.getByTestId('f-status').selectOption('Won');
+  await choose(page, 'f-status', 'Won');
   ok((await page.getByTestId('all-count').innerText()).includes('1 of 9'), 'filter by status');
-  await page.getByTestId('f-status').selectOption('');
-  await page.getByTestId('f-when').selectOption('overdue');
+  await choose(page, 'f-status', '');
+  await choose(page, 'f-when', 'overdue');
   ok((await page.getByTestId('all-count').innerText()).includes('3 of 9'), 'filter: overdue follow-ups and missing demo results (both owners)');
-  await page.getByTestId('f-when').selectOption('');
-  await page.getByTestId('f-owner').selectOption('Lena');
+  await choose(page, 'f-when', '');
+  await choose(page, 'f-owner', 'Lena');
   ok((await page.getByTestId('all-count').innerText()).includes('1 of 9'), 'filter by owner');
-  await page.getByTestId('f-owner').selectOption('');
+  await choose(page, 'f-owner', '');
   // when each lead was given out: a column, a date filter and leads per day
   ok((await page.getByTestId('assigned-cell').count()) >= 9, 'every lead shows the day it was assigned');
   await page.getByTestId('as-Today').click();
@@ -268,6 +287,19 @@ for (const [role, expected] of [['founder', true], ['chief', true], ['lead', tru
   ok((await page.getByTestId(`day-${ist(0)}`).innerText()).includes('2') && (await page.getByTestId(`day-${ist(-2)}`).innerText()).includes('7'), 'leads per day: 2 today, 7 two days ago');
   await page.getByTestId(`day-${ist(-2)}`).click();
   ok((await page.getByTestId('all-count').innerText()).includes('7 of 9'), 'tapping a day filters to that day');
+  // several at once
+  await choose(page, 'f-owner', 'Lena');
+  await choose(page, 'f-owner', 'Pooja');
+  ok((await page.getByTestId('f-owner').innerText()).includes('2 people'), 'two owners ticked, the button says how many');
+  const both = Number((await page.getByTestId('all-count').innerText()).match(/^\d+/)[0]);
+  await choose(page, 'f-owner', 'Pooja');
+  const lena = Number((await page.getByTestId('all-count').innerText()).match(/^\d+/)[0]);
+  ok(lena === 1 && both > lena, 'ticking two shows the leads of both; unticking one takes them away', `${both} ${lena}`);
+  await choose(page, 'f-owner', '');
+  await choose(page, 'f-status', 'Won');
+  await choose(page, 'f-status', 'Demo Booked');
+  ok((await page.getByTestId('f-status').innerText()).includes('2 statuses'), 'several statuses at once');
+  await choose(page, 'f-status', '');
   // open a lead and come back: Back returns to the same filtered list
   await page.locator('tr[data-testid=all-row-dl1]').click();
   await page.getByTestId('log-panel').waitFor();

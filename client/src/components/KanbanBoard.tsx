@@ -1,6 +1,8 @@
 import { DragDropContext, Droppable, DropResult } from "@hello-pangea/dnd";
 import type { Story } from "@shared/schema";
 import { partyId } from "@shared/party";
+import { useParties } from "@/lib/parties";
+import { sortStories } from "@/lib/storyOrder";
 
 export type KanbanStatus = 'To Do' | 'In Progress' | 'Blocked' | 'Review' | 'Done';
 import { StoryCard } from "./StoryCard";
@@ -12,12 +14,11 @@ interface KanbanBoardProps {
   stories: Story[];
   onStoryMove: (storyId: string, newStatus: KanbanStatus) => void;
   onStoryClick: (story: Story) => void;
-  clients?: { id: string; name: string }[];
 }
 
 const COLUMNS: KanbanStatus[] = ['To Do', 'In Progress', 'Blocked', 'Review', 'Done'];
 
-export function KanbanBoard({ stories, onStoryMove, onStoryClick, clients = [] }: KanbanBoardProps) {
+export function KanbanBoard({ stories, onStoryMove, onStoryClick }: KanbanBoardProps) {
   const [localStories, setLocalStories] = useState(stories);
   const pendingMoves = useRef<Set<string>>(new Set());
 
@@ -41,10 +42,9 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick, clients = [] }
   }, []);
   const scrollColumns = (dir: 1 | -1) => scroller.current?.scrollBy({ left: dir * scroller.current.clientWidth * 0.8, behavior: 'smooth' });
 
-  // Create a client lookup map for fast access
-  const clientMap = useMemo(() => {
-    return new Map(clients.map(c => [c.id, c.name]));
-  }, [clients]);
+  // Clients and leads, so every card can name who it is for
+  const { parties } = useParties();
+  const clientMap = useMemo(() => new Map(parties.map((p) => [p.id, p.label])), [parties]);
 
   // Sync with props, but preserve pending optimistic updates
   useEffect(() => {
@@ -96,7 +96,7 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick, clients = [] }
       <div className="relative h-full min-w-0">
         <div ref={scroller} onScroll={measure} className="flex h-full gap-3 2xl:gap-4 overflow-x-auto pb-3 snap-x snap-mandatory sm:snap-none visible-scrollbar items-start">
           {COLUMNS.map((status) => {
-            const columnStories = localStories.filter((s: Story) => s.status === status);
+            const columnStories = sortStories(localStories.filter((s: Story) => s.status === status), status);
 
             return (
               // Phones: one column at a time with the next one peeking. Wider: the five share the width.

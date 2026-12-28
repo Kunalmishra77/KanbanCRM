@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { MultiPicker } from "@/components/MultiPicker";
 import { serverNow } from "@/lib/serverTime";
 import { useToast } from "@/hooks/use-toast";
 import { followUpState, fmtDay, fmtWhen, relative, TONE, STATUS_TONE, TEMP_TONE } from "@/lib/deskFormat";
@@ -13,10 +14,16 @@ import { DESK_STATUSES, DESK_TEMPS, isClosed, queueRank, RANK, splitCounts } fro
 
 const KEY = "desk-all-filters", SCROLL = "desk-all-scroll";
 type SortKey = "" | "touches_asc" | "touches_desc" | "owner_asc" | "owner_desc" | "last_touch_desc" | "last_touch_asc" | "assigned_desc" | "assigned_asc" | "name_asc" | "name_desc";
-type Saved = { q: string; status: string; temp: string; owner: string; source: string; when: string; from: string; to: string; sort: SortKey };
+type Saved = { q: string; status: string[]; temp: string[]; owner: string[]; source: string[]; when: string[]; from: string; to: string; sort: SortKey };
 const readSaved = (): Partial<Saved> => { try { return JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const dayOf = (l: DeskLead) => (l.assignedAt ? istDate(new Date(l.assignedAt)) : null);
 
+/** A saved filter from before several could be ticked was a single word. */
+const asList = (v: unknown): string[] => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []);
+const WHEN = [["open", "Open only"], ["overdue", "Overdue"], ["today", "Due today"], ["never", "Never contacted"], ["notlifting", "Not lifting"], ["nodemo", "Demo time missing"]] as const;
+const opts = (values: readonly string[]) => values.map((v) => ({ value: v, label: v }));
+
+const FILTER = "h-10 w-full justify-between sm:w-auto";
 const sel = "h-10 rounded-lg border border-border bg-background px-2 text-sm cursor-pointer";
 
 /** Every lead in one list with filters; click one to work on it. Managers can download what they see. */
@@ -32,11 +39,11 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
   // Filters survive opening a lead and coming back (kept for this browser tab)
   const saved = useMemo(() => (initialOwnerId ? {} : readSaved()), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState(saved.q ?? "");
-  const [status, setStatus] = useState(saved.status ?? "");
-  const [temp, setTemp] = useState(saved.temp ?? "");
-  const [owner, setOwner] = useState(() => (initialOwnerId ? leads.find((l) => l.ownerId === initialOwnerId)?.ownerName ?? "" : saved.owner ?? ""));
-  const [source, setSource] = useState(saved.source ?? "");
-  const [when, setWhen] = useState(saved.when ?? "");
+  const [status, setStatus] = useState(() => asList(saved.status));
+  const [temp, setTemp] = useState(() => asList(saved.temp));
+  const [owner, setOwner] = useState(() => (initialOwnerId ? asList(leads.find((l) => l.ownerId === initialOwnerId)?.ownerName) : asList(saved.owner)));
+  const [source, setSource] = useState(() => asList(saved.source));
+  const [when, setWhen] = useState(() => asList(saved.when));
   const [from, setFrom] = useState(saved.from ?? "");
   const [to, setTo] = useState(saved.to ?? "");
   const [sort, setSort] = useState<SortKey>(saved.sort ?? "");
@@ -54,17 +61,23 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
     const s = q.trim().toLowerCase();
     return leads.filter((l) => {
       if (s && !`${l.name} ${l.phone} ${l.company ?? ""} ${l.email ?? ""}`.toLowerCase().includes(s)) return false;
-      if (status && l.status !== status) return false;
-      if (temp && l.temperature !== temp) return false;
-      if (owner && (l.ownerName || "Unassigned") !== owner) return false;
-      if (source && l.source !== source) return false;
-      const r = queueRank(l, now);
-      if (when === "overdue" && r !== RANK.DEMO_RESULT && r !== RANK.OVERDUE) return false;
-      if (when === "today" && r !== RANK.DEMO_TODAY && r !== RANK.LATER_TODAY) return false;
-      if (when === "never" && (isClosed(l.status) || !!l.frequency)) return false;
-      if (when === "notlifting" && (isClosed(l.status) || (l.attemptsSinceConnect ?? 0) < 2)) return false;
-      if (when === "nodemo" && !(l.status === "Demo Booked" && !l.demoAt)) return false;
-      if (when === "open" && isClosed(l.status)) return false;
+      // Within one filter any ticked value matches; different filters all have to match
+      if (status.length && !status.includes(l.status)) return false;
+      if (temp.length && !temp.includes(l.temperature ?? "")) return false;
+      if (owner.length && !owner.includes(l.ownerName || "Unassigned")) return false;
+      if (source.length && !source.includes(l.source)) return false;
+      if (when.length) {
+        const r = queueRank(l, now);
+        const is: Record<string, () => boolean> = {
+          open: () => !isClosed(l.status),
+          overdue: () => r === RANK.DEMO_RESULT || r === RANK.OVERDUE,
+          today: () => r === RANK.DEMO_TODAY || r === RANK.LATER_TODAY,
+          never: () => !isClosed(l.status) && !l.frequency,
+          notlifting: () => !isClosed(l.status) && (l.attemptsSinceConnect ?? 0) >= 2,
+          nodemo: () => l.status === "Demo Booked" && !l.demoAt,
+        };
+        if (!when.some((w) => is[w]?.())) return false;
+      }
       return true;
     });
   }, [leads, q, status, temp, owner, source, when, now]);
@@ -104,13 +117,13 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
     return out;
   }, [base, from, today]);
   const setRange = (a: string, b: string) => { setFrom(a); setTo(b); };
-  const clearAll = () => { setQ(""); setStatus(""); setTemp(""); setOwner(""); setSource(""); setWhen(""); setFrom(""); setTo(""); setSort(""); };
-  const anyFilter = !!(q || status || temp || owner || source || when || from || to || sort);
+  const clearAll = () => { setQ(""); setStatus([]); setTemp([]); setOwner([]); setSource([]); setWhen([]); setFrom(""); setTo(""); setSort(""); };
+  const anyFilter = !!(q || status.length || temp.length || owner.length || source.length || when.length || from || to || sort);
 
   const shown = rows.slice(0, 500);
   const cardRows = rows.slice(0, 200);
   const allCardsOn = cardRows.length > 0 && cardRows.every((l) => selected.has(l.id));
-  const filterCount = [status, temp, owner, source, when, sort, from || to].filter(Boolean).length;
+  const filterCount = [status.length, temp.length, owner.length, source.length, when.length, sort, from || to].filter(Boolean).length;
   const allOn = shown.length > 0 && shown.every((l) => selected.has(l.id));
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const people = useMemo(() => users.filter((u) => u.team === "Sales" || u.leadDeskAccess || leads.some((l) => l.ownerId === u.id)), [users, leads]);
@@ -150,11 +163,11 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
         <div className="relative flex-1 min-w-[180px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone, company, email" className="pl-9 h-10" data-testid="all-search" /></div>
         <Button variant="outline" className="h-10 gap-2 sm:hidden" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} data-testid="filters-toggle"><SlidersHorizontal className="h-4 w-4" />Filters{filterCount > 0 && ` (${filterCount})`}</Button>
         <div className={cn(filtersOpen ? "grid w-full grid-cols-2 gap-2 [&>*]:min-w-0" : "hidden", "sm:contents")}>
-        <select className={sel} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status" data-testid="f-status"><option value="">Any status</option>{DESK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-        <select className={sel} value={temp} onChange={(e) => setTemp(e.target.value)} aria-label="Temperature" data-testid="f-temp"><option value="">Any temperature</option>{DESK_TEMPS.map((s) => <option key={s}>{s}</option>)}</select>
-        <select className={sel} value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Owner" data-testid="f-owner"><option value="">Everyone</option>{owners.map((s) => <option key={s}>{s}</option>)}</select>
-        <select className={sel} value={source} onChange={(e) => setSource(e.target.value)} aria-label="Source" data-testid="f-source"><option value="">Any source</option>{sources.map((s) => <option key={s}>{s}</option>)}</select>
-        <select className={sel} value={when} onChange={(e) => setWhen(e.target.value)} aria-label="Follow-up" data-testid="f-when"><option value="">Any follow-up</option><option value="open">Open only</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="never">Never contacted</option><option value="notlifting">Not lifting</option><option value="nodemo">Demo time missing</option></select>
+        <MultiPicker allLabel="Any status" noun="status" plural="statuses" options={opts(DESK_STATUSES)} selected={status} onChange={setStatus} testId="f-status" className={FILTER} />
+        <MultiPicker allLabel="Any temperature" noun="temperature" plural="temperatures" options={opts(DESK_TEMPS)} selected={temp} onChange={setTemp} testId="f-temp" className={FILTER} />
+        <MultiPicker allLabel="Everyone" noun="person" plural="people" options={opts(owners)} selected={owner} onChange={setOwner} testId="f-owner" className={FILTER} />
+        <MultiPicker allLabel="Any source" noun="source" plural="sources" options={opts(sources)} selected={source} onChange={setSource} testId="f-source" className={FILTER} />
+        <MultiPicker allLabel="Any follow-up" noun="follow-up" plural="follow-ups" options={WHEN.map(([value, label]) => ({ value, label }))} selected={when} onChange={setWhen} testId="f-when" className={FILTER} />
         <select className={cn(sel, sort && "border-primary text-primary font-medium")} value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort leads" data-testid="f-sort">
           <option value="">Sort: Default</option>
           <option value="touches_asc">Touches: Low → High</option>

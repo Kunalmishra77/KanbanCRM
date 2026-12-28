@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useAttendance, useMarkAttendance } from "@/lib/attendanceQueries";
+import { useUsers } from "@/lib/queries";
+import { fullName } from "@/lib/assignee";
 import { istDate } from "@shared/istDate";
 import { dayCounts, type AttRow, type AttStatus } from "@shared/attendance";
 
@@ -17,7 +19,7 @@ const SECTIONS: { status: AttStatus; title: string; tone: string }[] = [
 ];
 
 /**
- * Month calendar of who updated their daily stories. A day shows how many were present / absent; tapping a day lists the people,
+ * Month calendar of who updated their daily stories or commented on a story. A day shows how many were present / absent; tapping a day lists the people,
  * with who did not update. Absent and present can be set by hand (and taken off again) by the team lead, founders and the Chief of Staff.
  */
 export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: boolean; myId?: string }) {
@@ -30,6 +32,7 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
   const from = `${ym}-01`, to = `${ym}-${pad(last)}`;
   const { data, isLoading, isError } = useAttendance(from, to);
   const mark = useMarkAttendance();
+  const { data: users = [] } = useUsers();
 
   const rows = useMemo(() => (data?.rows ?? []).filter((r) => !mineOnly || r.userId === myId), [data, mineOnly, myId]);
   const counts = useMemo(() => dayCounts(rows), [rows]);
@@ -39,7 +42,11 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
   const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: last }, (_, i) => `${ym}-${pad(i + 1)}`)];
   const shift = (d: number) => { const t = new Date(y, m - 1 + d, 1); setYm(`${t.getFullYear()}-${pad(t.getMonth() + 1)}`); setPicked(null); };
   const dayRows = picked ? rows.filter((r) => r.date === picked) : [];
-  const setMark = (r: AttRow, next: "absent" | "present" | null) =>
+  // People I may mark who have no entry that day (no daily story), so they can still be marked absent or present
+  const unlisted = picked && picked <= today
+    ? (users as any[]).filter((u) => canMark.has(u.id) && (!mineOnly || u.id === myId) && !dayRows.some((r) => r.userId === u.id))
+    : [];
+  const setMark = (r: Pick<AttRow, "userId" | "date">, next: "absent" | "present" | null) =>
     mark.mutate({ userId: r.userId, date: r.date, mark: next }, { onError: (e: Error) => toast({ title: "Could not save", description: e.message, variant: "destructive" }) });
 
   return (
@@ -88,8 +95,8 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
               })}
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-emerald-500/30" /><span className="font-medium text-emerald-700 dark:text-emerald-300">✓ present</span> (updated a daily story)</span>
-              <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-red-500/30" /><span className="font-medium text-red-700 dark:text-red-300">✗ absent</span> (nobody updated by end of day)</span>
+              <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-emerald-500/30" /><span className="font-medium text-emerald-700 dark:text-emerald-300">✓ present</span> (updated a daily story; from 26 Dec, a comment on any story also counts)</span>
+              <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-red-500/30" /><span className="font-medium text-red-700 dark:text-red-300">✗ absent</span> (daily story not updated, no comment)</span>
               <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-amber-500/30" /><span className="font-medium text-amber-700 dark:text-amber-300">… not yet</span> (today, still time)</span>
             </div>
             {picked && (
@@ -107,7 +114,7 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
                           <li key={r.userId} className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 px-2.5 py-1.5 text-sm" data-testid={`att-person-${r.userId}`}>
                             <span className="font-medium">{r.userName}</span>
                             {r.team && <span className="text-xs text-muted-foreground">{r.team}</span>}
-                            <span className="text-xs text-muted-foreground">{r.stories ? `${r.updated} of ${r.stories} daily ${r.stories === 1 ? "story" : "stories"} updated` : "no daily story"}</span>
+                            <span className="text-xs text-muted-foreground">{r.stories ? `${r.updated} of ${r.stories} daily ${r.stories === 1 ? "story" : "stories"} updated` : r.commented ? "commented on a story" : "no daily story"}{r.stories && !r.updated && r.commented ? " · commented on another story" : ""}</span>
                             {r.mark && (r.markedByName?.startsWith("Office check-in")
                               ? <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-xs text-emerald-700 dark:text-emerald-300" data-testid={`att-auto-${r.userId}`}>{r.markedByName}</span>
                               : <span className="rounded bg-muted px-1.5 py-0.5 text-xs" data-testid={`att-manual-${r.userId}`}>marked {r.mark} by hand{r.markedByName ? ` · ${r.markedByName}` : ""}</span>)}
@@ -131,6 +138,22 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
                     </div>
                   );
                 })}
+                {unlisted.length > 0 && (
+                  <details data-testid="att-unlisted">
+                    <summary className="cursor-pointer text-xs font-semibold text-muted-foreground min-h-[32px]">Not counted this day ({unlisted.length})</summary>
+                    <ul className="mt-1 space-y-1">
+                      {unlisted.map((u) => (
+                        <li key={u.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 px-2.5 py-1.5 text-sm">
+                          <span className="font-medium">{fullName(u)}</span>
+                          <span className="ml-auto flex gap-1">
+                            <Button size="sm" variant="outline" className="h-8" disabled={mark.isPending} onClick={() => setMark({ userId: u.id, date: picked }, "absent")} data-testid={`att-absent-btn-${u.id}`}>Mark absent</Button>
+                            <Button size="sm" variant="outline" className="h-8" disabled={mark.isPending} onClick={() => setMark({ userId: u.id, date: picked }, "present")} data-testid={`att-present-btn-${u.id}`}>Mark present</Button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </div>
             )}
           </>

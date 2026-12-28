@@ -166,16 +166,16 @@ export default function Dashboard() {
 
       {activeTab === 'team' && (
         <>
-          <FounderOverview title={canViewOverview ? 'Company' : `Team · ${(user as any)?.team}`} stories={stories} />
-          {salesAllowed && <SalesGlance />}
           <AttendanceCalendar />
+          {salesAllowed && <SalesGlance />}
+          <FounderOverview title={canViewOverview ? 'Company' : `Team · ${(user as any)?.team}`} stories={stories} />
         </>
       )}
 
       {activeTab === 'me' && (
         <>
-          <MyWork stories={stories} clients={clients} />
           <AttendanceCalendar mineOnly myId={(user as any)?.id} />
+          <MyWork stories={stories} clients={clients} />
         </>
       )}
 
@@ -350,7 +350,7 @@ export default function Dashboard() {
                   const stageLeads = leads.filter(l => l.stage === stage);
                   const totalValue = stageLeads.reduce((acc, l) => acc + Number(l.estimatedValue || 0), 0);
                   return (
-                    <Kpi key={stage} title={stage} value={`₹${totalValue.toLocaleString('en-IN')}`} onClick={() => setLocation(`/leads`)}>
+                    <Kpi key={stage} title={stage} className={PIPELINE_ACCENT[stage]} value={`₹${totalValue.toLocaleString('en-IN')}`} onClick={() => setLocation(`/leads`)}>
                       <p>{stageLeads.length} leads · estimated value</p>
                     </Kpi>
                   );
@@ -407,13 +407,16 @@ export default function Dashboard() {
 }
 
 /** One flat number card. The whole card opens the list behind the number. */
-function Kpi({ title, value, icon: Icon, onClick, testId, children }: { title: string; value: ReactNode; icon?: any; onClick: () => void; testId?: string; children?: ReactNode }) {
+// The same stage colours as the Leads page
+const PIPELINE_ACCENT: Record<string, string> = { New: 'border-t-4 border-t-blue-500', Contacted: 'border-t-4 border-t-purple-500', 'Proposal Sent': 'border-t-4 border-t-orange-500', Negotiation: 'border-t-4 border-t-yellow-500' };
+
+function Kpi({ title, value, icon: Icon, onClick, testId, className = '', children }: { title: string; value: ReactNode; icon?: any; onClick: () => void; testId?: string; className?: string; children?: ReactNode }) {
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); }
   };
   return (
     <Card role="button" tabIndex={0} onClick={onClick} onKeyDown={onKeyDown} data-testid={testId}
-      className="cursor-pointer transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      className={`cursor-pointer transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}>
       <CardContent className="p-3 sm:p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>

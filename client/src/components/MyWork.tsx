@@ -12,6 +12,8 @@ import { format, startOfDay, addDays, startOfWeek, startOfMonth, endOfMonth, sub
 import { cn } from "@/lib/utils";
 import type { Client, Story } from "@shared/schema";
 import { useParties } from "@/lib/parties";
+import { ClientTag } from "@/components/ClientTag";
+import { partyId } from "@shared/party";
 import { SalesToday } from "@/components/SalesToday";
 import { DeskToday } from "@/components/DeskToday";
 import { perms } from "@shared/roles";
@@ -273,8 +275,8 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
                   className="w-full min-w-0 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted/60 min-h-[44px]"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium truncate">{s.title}</span>
-                    <span className="block text-xs text-muted-foreground truncate">{labelOf(s)}</span>
+                    <ClientTag id={partyId(s)} name={labelOf(s)} />
+                    <span className="block text-sm text-muted-foreground truncate">{s.title}</span>
                   </span>
                   <span className={cn("text-xs shrink-0", late ? "text-red-600 dark:text-red-300 font-semibold" : "text-muted-foreground")}>
                     {format(new Date(s.dueDate), "d MMM")}
