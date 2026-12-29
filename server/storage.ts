@@ -291,6 +291,11 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(users).orderBy(users.firstName);
   }
 
+  async setUserAccess(id: string, access: Record<string, boolean> | null): Promise<User | undefined> {
+    const [user] = await db.update(users).set({ access }).where(eq(users.id, id)).returning();
+    return user;
+  }
+
   async createEmployee(data: { firstName: string; lastName: string; email?: string | null; userType: string; role: string }): Promise<User> {
     const { randomUUID } = await import('crypto');
     const [user] = await db.insert(users).values({

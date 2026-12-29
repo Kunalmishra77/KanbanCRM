@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage.js";
 import { setupGoogleAuth, isAuthenticated, requireRole } from "./googleAuth.js";
-import { perms, isRole, ROLES, canDecideRequest, canSeeStory, canDeleteStory, teamMatesOf, isAssignedByOther } from "../shared/roles.js";
+import { perms, isRole, ROLES, canDecideRequest, ACCESS_ITEMS, ACCESS_KEYS, canSeeStory, canDeleteStory, teamMatesOf, isAssignedByOther } from "../shared/roles.js";
 import { insertUserSchema, insertClientSchema, updateClientSchema, insertStorySchema, updateStorySchema, insertCommentSchema, insertActivityLogSchema, insertInvoiceSchema, updateInvoiceSchema, insertFounderInvestmentSchema, updateFounderInvestmentSchema, updateUserProfileSchema, insertSentEmailSchema, insertInternalDocumentSchema, updateInternalDocumentSchema, insertLeadSchema, updateLeadSchema, insertRevenueTargetSchema, updateRevenueTargetSchema, insertClientCommunicationSchema, insertAnnouncementSchema, updateAnnouncementSchema, insertSalaryRecordSchema, updateSalaryRecordSchema, insertIncentiveSchema, updateIncentiveSchema, insertLeadCommentSchema } from "../shared/schema.js";
 import { sendDeadlineReminders, sendEmail, isEmailConfigured } from "./emailService.js";
 import { ZodError } from "zod";
@@ -2177,6 +2177,7 @@ export async function registerRoutes(
           userType: u.userType,
           role: u.role,
           team: u.team, // team leads filter their board by the people in their team
+          deskAccess: perms.leadDeskAccess(u), // so lead owners without the Lead Desk can be pointed out
         })));
       }
       res.json(usersList);
@@ -2224,6 +2225,29 @@ export async function registerRoutes(
       console.error('Create employee error:', error);
       res.status(500).json({ error: "Failed to create employee" });
     }
+  });
+
+  // Per-person access switches (Internal page). Founders only: whoever can set these can give anything away.
+  app.put("/api/users/:id/access", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!isFounder(req.user)) return res.status(403).json({ error: "Only founders can change who has access to what." });
+      const sent = req.body?.access;
+      if (!sent || typeof sent !== 'object' || Array.isArray(sent)) return res.status(400).json({ error: "Send the access switches." });
+      const access: Record<string, boolean> = {};
+      for (const [k, v] of Object.entries(sent)) {
+        if (!(ACCESS_KEYS as string[]).includes(k) || typeof v !== 'boolean') return res.status(400).json({ error: "Unknown access switch." });
+        access[k] = v;
+      }
+      const target = await storage.getUser(req.params.id);
+      if (!target) return res.status(404).json({ error: "User not found" });
+      if (isFounder(target)) return res.status(400).json({ error: "Founders always have everything." });
+      const before = (target.access ?? {}) as Record<string, boolean>;
+      const user = await storage.setUserAccess(target.id, Object.keys(access).length ? access : null);
+      const changes = ACCESS_ITEMS.filter((i) => before[i.key] !== access[i.key])
+        .map((i) => `${i.label}: ${access[i.key] === undefined ? 'back to role' : access[i.key] ? 'on' : 'off'}`);
+      if (changes.length) await storage.createActivityLog({ entityType: 'user', entityId: target.id, action: 'updated', userId: req.user.id, details: `Access of ${fullNameOf(target)} changed. ${changes.join('; ')}` });
+      res.json(user);
+    } catch (e) { console.error('Set access error:', e); res.status(500).json({ error: "Failed to save the access" }); }
   });
 
   app.patch("/api/users/:id", isAuthenticated, async (req: any, res) => {

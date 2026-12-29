@@ -1,3 +1,4 @@
+import { noDesk } from "@/lib/deskPeople";
 import { useRef, useState } from "react";
 import { CheckCircle2, ClipboardPaste, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ function AddOne({ users, onAdded }: { users: any[]; onAdded: (id: string) => voi
   const [error, setError] = useState("");
   const [dupId, setDupId] = useState<string | null>(null);
   const set = (k: string) => (e: any) => setF((p) => ({ ...p, [k]: e.target.value }));
-  const owners = users.filter((u) => perms.leadDeskAccess(u) || u.team === "Sales" || u.team === "MIS");
+  const owners = users.filter((u) => !noDesk(u) || u.team === "Sales" || u.team === "MIS");
   const submit = () => {
     setError(""); setDupId(null);
     create.mutate({ ...f, temperature: f.temperature || null }, {
@@ -40,7 +41,7 @@ function AddOne({ users, onAdded }: { users: any[]; onAdded: (id: string) => voi
         <div className="space-y-1.5"><Label htmlFor="a-email">Email</Label><Input id="a-email" value={f.email} onChange={set("email")} className="h-10" /></div>
         <div className="space-y-1.5"><Label htmlFor="a-source">Source</Label><select id="a-source" value={f.source} onChange={set("source")} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm">{DESK_SOURCES.map((s) => <option key={s}>{s}</option>)}</select></div>
         <div className="space-y-1.5"><Label htmlFor="a-temp">Temperature</Label><select id="a-temp" value={f.temperature} onChange={set("temperature")} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm"><option value="">Not sure</option>{DESK_TEMPS.map((s) => <option key={s}>{s}</option>)}</select></div>
-        <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="a-owner">Who calls</Label><select id="a-owner" value={f.ownerId} onChange={set("ownerId")} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm">{owners.map((u) => <option key={u.id} value={u.id}>{`${u.firstName || ""} ${u.lastName || ""}`.trim()}</option>)}</select></div>
+        <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="a-owner">Who calls</Label><select id="a-owner" value={f.ownerId} onChange={set("ownerId")} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm">{owners.map((u) => <option key={u.id} value={u.id}>{`${u.firstName || ""} ${u.lastName || ""}`.trim()}{noDesk(u) ? " (no Lead Desk access)" : ""}</option>)}</select></div>
       </div>
       {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300" data-testid="add-error">{error} {dupId && <button type="button" className="underline text-primary" onClick={() => onAdded(dupId)}>Open it</button>}</p>}
       <Button onClick={submit} disabled={create.isPending} className="min-h-[44px]" data-testid="add-submit">{create.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Add lead</Button>

@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { MultiPicker } from "@/components/MultiPicker";
+import { hasDesk, noDesk } from "@/lib/deskPeople";
 import { serverNow } from "@/lib/serverTime";
 import { useToast } from "@/hooks/use-toast";
 import { followUpState, fmtDay, fmtWhen, relative, TONE, STATUS_TONE, TEMP_TONE } from "@/lib/deskFormat";
@@ -126,7 +127,7 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
   const filterCount = [status.length, temp.length, owner.length, source.length, when.length, sort, from || to].filter(Boolean).length;
   const allOn = shown.length > 0 && shown.every((l) => selected.has(l.id));
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const people = useMemo(() => users.filter((u) => u.team === "Sales" || u.leadDeskAccess || leads.some((l) => l.ownerId === u.id)), [users, leads]);
+  const people = useMemo(() => users.filter((u) => u.team === "Sales" || hasDesk(u) || leads.some((l) => l.ownerId === u.id)), [users, leads]);
   const doAssign = () => assign.mutate({ ids: Array.from(selected), ownerId: assignTo === "none" ? null : assignTo }, {
     onSuccess: ({ changed }) => { toast({ title: changed ? `${changed} lead${changed === 1 ? "" : "s"} assigned` : "Nothing changed" }); setSelected(new Set()); setAssignTo(""); },
     onError: (e: Error) => toast({ title: "Could not assign", description: e.message, variant: "destructive" }),
@@ -210,7 +211,7 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">{selected.size} selected</span>
             {canAssign && !splitOpen && <>
-              <select className={sel} value={assignTo} onChange={(e) => setAssignTo(e.target.value)} aria-label="Assign to" data-testid="assign-to"><option value="">Give all to…</option>{people.map((u) => <option key={u.id} value={u.id}>{nameOf(u)}</option>)}<option value="none">Nobody (unassign)</option></select>
+              <select className={sel} value={assignTo} onChange={(e) => setAssignTo(e.target.value)} aria-label="Assign to" data-testid="assign-to"><option value="">Give all to…</option>{people.map((u) => <option key={u.id} value={u.id}>{nameOf(u)}{noDesk(u) ? " (no Lead Desk access)" : ""}</option>)}<option value="none">Nobody (unassign)</option></select>
               <Button className="min-h-[40px] gap-1.5" disabled={!assignTo || assign.isPending} onClick={doAssign} data-testid="assign-go"><UserPlus className="h-4 w-4" />Assign</Button>
             </>}
             {canAssign && <Button variant={splitOpen ? "default" : "outline"} className="min-h-[40px] gap-1.5" onClick={() => setSplitOpen((v) => !v)} aria-expanded={splitOpen} data-testid="split-toggle"><Users className="h-4 w-4" />Share between people</Button>}
@@ -221,7 +222,7 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
             <div className="space-y-2" data-testid="split-box">
               <p className="text-xs text-muted-foreground">Tick the people. The {selected.size} leads are shared out evenly; change a number to give someone more or fewer.</p>
               <div className="flex flex-wrap gap-1.5">
-                {people.map((u) => <button key={u.id} type="button" aria-pressed={picked.includes(u.id)} onClick={() => togglePerson(u.id)} className={cn("min-h-[40px] rounded-lg border px-3 text-sm font-medium", picked.includes(u.id) ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")} data-testid={`split-person-${u.id}`}>{nameOf(u)}</button>)}
+                {people.map((u) => <button key={u.id} type="button" aria-pressed={picked.includes(u.id)} onClick={() => togglePerson(u.id)} className={cn("min-h-[40px] rounded-lg border px-3 text-sm font-medium", picked.includes(u.id) ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")} data-testid={`split-person-${u.id}`}>{nameOf(u)}{noDesk(u) ? " (no Lead Desk access)" : ""}</button>)}
               </div>
               {picked.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">

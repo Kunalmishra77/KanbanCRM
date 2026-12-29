@@ -1,4 +1,5 @@
 import { ROLES, ROLE_LABELS, roleOf, perms } from "@shared/roles";
+import { AccessControl } from "@/components/AccessControl";
 import { TEAMS } from "@shared/teams";
 import { WORK_PATTERNS } from "@shared/schedule";
 import { useState } from "react";
@@ -55,7 +56,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { CreateEmployeeModal } from "@/components/CreateEmployeeModal";
 import { useToast } from "@/hooks/use-toast";
-import {
+import { KeyRound,
   Users,
   IndianRupee,
   Plus,
@@ -172,6 +173,12 @@ export default function Internal() {
             <Users className="h-4 w-4 mr-2" />
             Team
           </TabsTrigger>
+          {perms.isFounder(currentUser) && (
+            <TabsTrigger value="access" data-testid="tab-access">
+              <KeyRound className="h-4 w-4 mr-2" />
+              Access
+            </TabsTrigger>
+          )}
           <TabsTrigger value="investments" data-testid="tab-investments">
             <IndianRupee className="h-4 w-4 mr-2" />
             Investments
@@ -193,6 +200,12 @@ export default function Internal() {
         <TabsContent value="team" className="space-y-6">
           <TeamSection users={users} coFounders={coFounders} employees={employees} />
         </TabsContent>
+
+        {perms.isFounder(currentUser) && (
+          <TabsContent value="access" className="space-y-4">
+            <AccessControl users={users} />
+          </TabsContent>
+        )}
 
         <TabsContent value="investments" className="space-y-6">
           <InvestmentsSection investments={investments} users={users} />
@@ -407,7 +420,9 @@ function MemberActions({ member }: { member: User }) {
                 </SelectContent>
               </Select>
             </div>
-            {!perms.leadDeskAccess({ userType, team: editTeam === 'none' ? null : editTeam } as any) || deskAccess ? (
+            {iAmFounder || (member as any).access?.leadDeskAccess !== undefined ? (
+              <p className="text-xs text-muted-foreground rounded-lg border p-3" data-testid="desk-access">{iAmFounder ? "Lead Desk and every other access is set on the Access tab." : "A founder has set this person's Lead Desk access."}</p>
+            ) : !perms.leadDeskAccess({ userType, team: editTeam === 'none' ? null : editTeam } as any) || deskAccess ? (
               <label className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer" data-testid="desk-access">
                 <input type="checkbox" className="h-4 w-4 mt-0.5 accent-primary" checked={deskAccess} onChange={(e) => setDeskAccess(e.target.checked)} />
                 <span className="text-sm"><span className="font-semibold">Lead Desk access</span><br /><span className="text-muted-foreground">Can see every lead, call and log. Founders, the Chief of Staff and the Sales team lead always have it.</span></span>

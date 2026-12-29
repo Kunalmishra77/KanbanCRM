@@ -1,3 +1,4 @@
+import { hasDesk } from "@/lib/deskPeople";
 import { useMemo, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ export function DeskTeam({ leads, users, canAssign, onOpenOwner, onOpen }: { lea
   const now = serverNow();
   const [pick, setPick] = useState<Record<string, string>>({});
 
-  const sellers = useMemo(() => users.filter((u) => u.team === "Sales" || u.leadDeskAccess || leads.some((l) => l.ownerId === u.id)).filter((u) => !isDemoHost(u) || leads.some((l) => l.ownerId === u.id)), [users, leads]);
+  const sellers = useMemo(() => users.filter((u) => u.team === "Sales" || hasDesk(u) || leads.some((l) => l.ownerId === u.id)).filter((u) => !isDemoHost(u) || leads.some((l) => l.ownerId === u.id)), [users, leads]);
   const hosts = useMemo(() => users.filter(isDemoHost), [users]);
   const unassigned = useMemo(() => leads.filter((l) => !l.ownerId && !isClosed(l.status)), [leads]);
 

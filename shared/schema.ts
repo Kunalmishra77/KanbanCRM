@@ -27,6 +27,7 @@ export const users = pgTable("users", {
   workPattern: text("work_pattern").notNull().default('mon-sat'), // mon-sat | mon-fri | all
   shareholdingPercent: numeric("shareholding_percent").default('0'),
   leadDeskAccess: boolean("lead_desk_access").notNull().default(false), // may use the Lead Desk (founders, Chief of Staff, Sales lead always can)
+  access: jsonb("access").$type<Record<string, boolean>>(), // switches set on the Internal page; see ACCESS_ITEMS in roles.ts
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

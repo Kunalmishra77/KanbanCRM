@@ -424,14 +424,19 @@ for (const [vw, vh] of [[390, 844], [360, 740]]) {
   await d.ctx.close();
 }
 {
-  const { page, ctx, writes } = await open('founder', '/internal');
+  // founders set it on the Access tab (see access-ui.test.mjs); the Chief of Staff keeps the tick box here
+  const f = await open('founder', '/internal');
+  await f.page.getByTestId('edit-user-s1').click();
+  ok((await f.page.getByTestId('desk-access').innerText()).includes('Access tab'), 'a founder is pointed to the Access tab');
+  await f.ctx.close();
+  const { page, ctx, writes } = await open('chief', '/internal');
   await page.getByTestId('edit-user-s1').click();
   await page.getByTestId('desk-access').waitFor();
   ok(!(await page.getByTestId('desk-access').locator('input').isChecked()), 'Akruti: no Lead Desk access yet');
   await page.getByTestId('desk-access').locator('input').check();
   await page.getByTestId('save-member').click();
   await page.waitForTimeout(400);
-  ok(writes.some((w) => w.method === 'PATCH' && w.p === '/api/users/s1' && w.body.leadDeskAccess === true), 'a founder can switch Lead Desk access on for someone');
+  ok(writes.some((w) => w.method === 'PATCH' && w.p === '/api/users/s1' && w.body.leadDeskAccess === true), 'the Chief of Staff can switch Lead Desk access on for someone');
   await ctx.close();
 }
 

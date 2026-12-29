@@ -1,3 +1,4 @@
+import { noDesk } from "@/lib/deskPeople";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, Loader2, Lock, Mail, MessageCircle, Pencil, Phone, Trash2, User } from "lucide-react";
@@ -326,7 +327,7 @@ function EditDialog({ lead, users, open, onOpenChange, onDeleted }: { lead: Desk
   const [f, setF] = useState({ name: lead.name, phone: lead.phone, altPhone: lead.altPhone || "", email: lead.email || "", company: lead.company || "", source: lead.source, campaign: lead.campaign || "", formAnswers: lead.formAnswers || "", ownerId: lead.ownerId || "" });
   const [error, setError] = useState("");
   useEffect(() => { if (open) { setF({ name: lead.name, phone: lead.phone, altPhone: lead.altPhone || "", email: lead.email || "", company: lead.company || "", source: lead.source, campaign: lead.campaign || "", formAnswers: lead.formAnswers || "", ownerId: lead.ownerId || "" }); setError(""); } }, [open, lead.id]);
-  const owners = users.filter((u) => perms.leadDeskAccess(u) || u.team === "Sales" || u.team === "MIS");
+  const owners = users.filter((u) => !noDesk(u) || u.team === "Sales" || u.team === "MIS");
   const canAssign = perms.assignDeskLeads(user as any);
   const set = (k: string) => (e: any) => setF((p) => ({ ...p, [k]: e.target.value }));
   const sources = Array.from(new Set([...DESK_SOURCES, f.source].filter(Boolean)));
@@ -349,7 +350,7 @@ function EditDialog({ lead, users, open, onOpenChange, onDeleted }: { lead: Desk
           </div>
           <div className="space-y-1.5"><Label htmlFor="e-owner">Owner</Label>
             <select id="e-owner" value={f.ownerId} onChange={set("ownerId")} disabled={!canAssign} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm disabled:opacity-60" data-testid="edit-owner">
-              <option value="">Nobody yet</option>{owners.map((u) => <option key={u.id} value={u.id}>{`${u.firstName || ""} ${u.lastName || ""}`.trim()}</option>)}</select>{!canAssign && <p className="text-xs text-muted-foreground">A manager can give this lead to someone else.</p>}</div>
+              <option value="">Nobody yet</option>{owners.map((u) => <option key={u.id} value={u.id}>{`${u.firstName || ""} ${u.lastName || ""}`.trim()}{noDesk(u) ? " (no Lead Desk access)" : ""}</option>)}</select>{!canAssign && <p className="text-xs text-muted-foreground">A manager can give this lead to someone else.</p>}</div>
           <div className="space-y-1.5"><Label htmlFor="e-form">What they filled in the form</Label><Textarea id="e-form" rows={2} value={f.formAnswers} onChange={set("formAnswers")} /></div>
         </div>
         {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300">{error}</p>}

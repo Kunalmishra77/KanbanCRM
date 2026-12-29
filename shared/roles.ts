@@ -22,9 +22,10 @@ export function roleOf(user: { userType?: string | null } | null | undefined): R
   return isRole(t) ? t : "employee";
 }
 
-type U = { userType?: string | null } | null | undefined;
+type Overrides = { access?: Record<string, boolean> | null };
+type U = ({ userType?: string | null } & Overrides) | null | undefined;
 
-export const perms = {
+const roleRules = {
   // Founders: everything.
   isFounder: (u: U) => roleOf(u) === "founder",
   // Invoices, client revenue figures and the revenue insights.
@@ -52,9 +53,9 @@ export const perms = {
   leadDeskAccess: (u: (U & { team?: string | null; leadDeskAccess?: boolean | null }) | null | undefined) => ["founder", "chief_of_staff"].includes(roleOf(u)) || (roleOf(u) === "team_lead" && u?.team === "Sales") || u?.leadDeskAccess === true,
   // Hand Lead Desk leads to someone on the team (one or many at once): founders, chief of staff, team leads, and the
   // MIS desk and Marketing team members who have Lead Desk access.
-  assignDeskLeads: (u: (U & { team?: string | null; leadDeskAccess?: boolean | null }) | null | undefined) => ["founder", "chief_of_staff", "team_lead"].includes(roleOf(u)) || (["MIS", "Marketing"].includes(u?.team ?? "") && u?.leadDeskAccess === true),
+  assignDeskLeads: (u: (U & { team?: string | null; leadDeskAccess?: boolean | null }) | null | undefined) => ["founder", "chief_of_staff", "team_lead"].includes(roleOf(u)) || (["MIS", "Marketing"].includes(u?.team ?? "") && perms.leadDeskAccess(u)),
   /** Move leads to the Bin (and bring them back). */
-  deleteDeskLeads: (u: (U & { team?: string | null; leadDeskAccess?: boolean | null }) | null | undefined) => ["founder", "chief_of_staff"].includes(roleOf(u)) || (u?.team === "MIS" && u?.leadDeskAccess === true),
+  deleteDeskLeads: (u: (U & { team?: string | null; leadDeskAccess?: boolean | null }) | null | undefined) => ["founder", "chief_of_staff"].includes(roleOf(u)) || (u?.team === "MIS" && perms.leadDeskAccess(u)),
   /** Empty the Bin for good. */
   purgeDeskLeads: (u: U) => roleOf(u) === "founder",
   // Team performance analytics (HR works like an employee here: no team performance, no internal panel).
@@ -72,11 +73,44 @@ export const perms = {
   manageAllRepeating: (u: U) => ["founder", "chief_of_staff"].includes(roleOf(u)),
 };
 
-type P = { id?: string | null; userType?: string | null } | null | undefined;
+/** Everything a founder can switch on or off for one person on the Internal page. `needs` = useless without that one. */
+export const ACCESS_ITEMS = [
+  { key: "leadDeskAccess", group: "Lead Desk", label: "Open the Lead Desk", help: "See leads, call them and log what happened." },
+  { key: "assignDeskLeads", group: "Lead Desk", label: "Assign and reassign leads", help: "Also gives the manager view of the desk.", needs: "leadDeskAccess" },
+  { key: "deleteDeskLeads", group: "Lead Desk", label: "Delete leads to the Bin", help: "And bring them back.", needs: "leadDeskAccess" },
+  { key: "purgeDeskLeads", group: "Lead Desk", label: "Empty the Bin", help: "Deletes leads for good. Cannot be undone.", needs: "deleteDeskLeads" },
+  { key: "viewSales", group: "Sales and money", label: "Sales dashboard", help: "Revenue and calls reported by the Sales team." },
+  { key: "viewFinance", group: "Sales and money", label: "Invoices and client revenue", help: "Revenue figures and revenue insights." },
+  { key: "setRevenueTargets", group: "Sales and money", label: "Set revenue targets", help: "The monthly targets." },
+  { key: "viewPayroll", group: "Sales and money", label: "See salary and incentives", help: "Everyone's pay records." },
+  { key: "editPayroll", group: "Sales and money", label: "Edit salary and incentives", help: "Add and change pay records.", needs: "viewPayroll" },
+  { key: "viewAllStories", group: "Work", label: "See everyone's stories", help: "Every story on the boards, not only their own." },
+  { key: "viewOverview", group: "Work", label: "Company overview on the dashboard", help: "Every team's and person's tasks." },
+  { key: "viewTeamStats", group: "Work", label: "Team Performance", help: "Performance figures for the team." },
+  { key: "manageAllRepeating", group: "Work", label: "Repeating tasks for anyone", help: "Not only for themselves." },
+  { key: "deleteClients", group: "Work", label: "Delete clients", help: "Removes the client's stories, invoices and files too." },
+  { key: "approveRequests", group: "People and company", label: "Approve leave and requests", help: "Leave, work from home and overtime (not founders' or their own)." },
+  { key: "manageAnnouncements", group: "People and company", label: "Post announcements", help: "Post, edit and delete." },
+  { key: "viewContactDetails", group: "People and company", label: "See contact details", help: "Emails, phones and shareholding." },
+  { key: "manageTeam", group: "People and company", label: "Manage team members", help: "Add, edit (including role) and remove people, and the Audit Log." },
+  { key: "manageInternal", group: "People and company", label: "Internal page", help: "Documents, investments and shareholding." },
+] as const;
+export type AccessKey = (typeof ACCESS_ITEMS)[number]["key"];
+export const ACCESS_KEYS = ACCESS_ITEMS.map((i) => i.key) as AccessKey[];
+
+/** Each rule, with the person's own switch (if a founder set one) taking the place of the role's answer. Founders always keep everything. */
+export const perms: typeof roleRules = Object.fromEntries(
+  Object.entries(roleRules).map(([key, rule]) => [key, !(ACCESS_KEYS as string[]).includes(key) ? rule : (u: U) => {
+    const own = roleOf(u) === "founder" ? undefined : u?.access?.[key];
+    return typeof own === "boolean" ? own : (rule as (x: U) => boolean)(u);
+  }]),
+) as typeof roleRules;
+
+type P = ({ id?: string | null; userType?: string | null } & Overrides) | null | undefined;
 /**
  * Who may approve or reject whose request:
  *  - founder: anyone
- *  - chief of staff: employees, HR and accountants (not founders, not themselves)
+ *  - chief of staff, and anyone given "Approve leave and requests": everyone but founders (not themselves)
  */
 export function canDecideRequest(approver: P, requester: P): boolean {
   if (!approver || !requester) return false;
@@ -84,8 +118,7 @@ export function canDecideRequest(approver: P, requester: P): boolean {
   const r = roleOf(requester);
   if (a === "founder") return true;
   if (approver.id && approver.id === requester.id) return false;
-  if (a === "chief_of_staff") return r === "employee" || r === "team_lead" || r === "hr" || r === "accountant";
-  return false;
+  return perms.approveRequests(approver) && r !== "founder" && (r !== "chief_of_staff" || a !== "chief_of_staff");
 }
 
 type StoryOwner = { id?: string | null; firstName?: string | null; lastName?: string | null };
