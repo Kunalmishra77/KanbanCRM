@@ -56,40 +56,36 @@ function findStory(refs: Refs, ref: any): { story?: any; matches: string[] } {
 const shortDate = (d: any) => new Date(new Date(d).getTime() + 19800000).toISOString().slice(0, 10);
 
 /** Check the proposals, drop duplicates, resolve names, and describe each one in plain words (with before -> after).
- *  Anything unclear becomes a question for the person instead of a guess. */
-export type Asked = { index: number; fields: string[]; choices: string[] };
-const skipsOf = (a: any) => new Set<string>((Array.isArray(a?.skip) ? a.skip : []).map((x: any) => String(x).toLowerCase()));
-export function describeActions(raw: any[], refs: Refs, me: any): { actions: Action[]; lines: string[]; problems: string[]; questions: string[]; asked: Asked | null; choices: string[] } {
-  const actions: Action[] = [], lines: string[] = [], problems: string[] = [], questions: string[] = [];
-  let asked: Asked | null = null;
-  // The same questions the manual forms have: one question at a time, nothing is guessed. "Skip" is always an answer.
-  const ask = (index: number, q: string, fields: string[], choices: string[]) => { questions.push(q); if (!asked) asked = { index, fields, choices }; };
+ *  Everything the person did not say gets a default that shows on the card, where they can correct it. A question is
+ *  asked only when something cannot be defaulted (which client, which story, a name); `unready` lists those items. */
+export const MAX_ACTIONS = 30;
+export function describeActions(raw: any[], refs: Refs, me: any): { actions: Action[]; lines: string[]; problems: string[]; questions: string[]; unready: number[] } {
+  const actions: Action[] = [], lines: string[] = [], problems: string[] = [], questions: string[] = [], unready: number[] = [];
+  let index = 0;
+  const ask = (q: string) => { questions.push(q); unready.push(index); };
   const newClients = new Set<string>(), seen = new Set<string>();
   const clientName = new Map(Array.from(refs.clients.values()).map((c) => [c.id, c.name]));
-  const list = raw.slice(0, 8);
-  for (let index = 0; index < list.length; index++) {
+  const list = raw.slice(0, MAX_ACTIONS);
+  if (raw.length > list.length) problems.push(`I can do ${MAX_ACTIONS} at a time; send the other ${raw.length - list.length} after these`);
+  // new clients first, so a story can name a client that comes later in the list
+  for (const a of list) if (a?.type === "create_client" && str(a.name, 120)) newClients.add(str(a.name, 120).toLowerCase());
+  for (index = 0; index < list.length; index++) {
     const a = list[index];
     try {
       const sig = JSON.stringify(a, Object.keys(a ?? {}).sort());
       if (seen.has(sig)) continue; seen.add(sig);
       if (a?.type === "create_client") {
-        const name = str(a.name, 120); if (!name) { questions.push("What is the client's name?"); continue; }
+        const name = str(a.name, 120); if (!name) { ask("What is the new client's name?"); continue; }
         const dup = findClient(refs, name);
-        if (dup.client && norm(dup.client.name) === norm(name)) { questions.push(`"${dup.client.name}" already exists as a client. Do you want a story under it, or a change to it?`); continue; }
-        const sk = skipsOf(a);
-        if (!str(a.industry, 80) && !sk.has("industry")) { ask(index, `What industry is "${name}" in?`, ["industry"], [...INDUSTRIES.slice(0, 8), "Skip"]); continue; }
-        if (!STAGES.includes(a.stage) && !sk.has("stage")) { ask(index, `What stage is "${name}": Hot, Warm, Cold, Hold or Dropped?`, ["stage"], ["Hot", "Warm", "Cold", "Skip"]); continue; }
-        if (!str(a.contactName, 120) && !str(a.contactPhone, 40) && !str(a.contactEmail, 160) && !sk.has("contact")) { ask(index, `Who is the contact person at "${name}"? Give me their name and phone or email.`, ["contact"], ["Skip"]); continue; }
-        if (a.expectedRevenue == null && !sk.has("revenue")) { ask(index, `What revenue do you expect from "${name}" (in rupees)?`, ["revenue"], ["Skip"]); continue; }
-        if (!str(a.notes, 1000) && !sk.has("notes")) { ask(index, `Anything else I should note about "${name}"?`, ["notes"], ["Nothing more"]); continue; }
+        if (dup.client && norm(dup.client.name) === norm(name)) { problems.push(`"${dup.client.name}" is already a client, so it is not added again`); continue; }
         const stage = STAGES.includes(a.stage) ? a.stage : "Warm";
         const rev = Number(a.expectedRevenue);
         const act: Action = { type: "create_client", name, expectedRevenue: Number.isFinite(rev) && rev > 0 ? Math.round(rev) : undefined, industry: str(a.industry, 80) || "General", stage, contactName: str(a.contactName, 120) || undefined, contactEmail: str(a.contactEmail, 160) || undefined, contactPhone: str(a.contactPhone, 40) || undefined, notes: str(a.notes, 1000) || undefined };
-        actions.push(act); newClients.add(name.toLowerCase());
+        actions.push(act);
         lines.push(`NEW CLIENT — "${name}" · stage ${stage}${act.industry !== "General" ? ` · ${act.industry}` : ""}${act.contactName ? ` · contact ${act.contactName}` : ""}${act.contactPhone ? ` · ${act.contactPhone}` : ""}${(act as any).expectedRevenue ? ` · expected ₹${(act as any).expectedRevenue}` : ""}`);
       } else if (a?.type === "update_client") {
         const f = findClient(refs, a.client);
-        if (!f.client) { questions.push(`Which client do you mean${str(a.client, 80) ? ` by "${str(a.client, 80)}"` : ""}?${f.suggestions.length ? ` Closest: ${f.suggestions.join(", ")}.` : ""}`); continue; }
+        if (!f.client) { ask(`Which client do you mean${str(a.client, 80) ? ` by "${str(a.client, 80)}"` : ""}?${f.suggestions.length ? ` Closest: ${f.suggestions.join(", ")}.` : ""}`); continue; }
         const act: any = { type: "update_client", client: f.client.id }, bits: string[] = [];
         if (STAGES.includes(a.stage) && a.stage !== f.client.stage) { act.stage = a.stage; bits.push(`stage ${f.client.stage} → ${a.stage}`); }
         if (str(a.name, 120) && str(a.name, 120) !== f.client.name) { act.name = str(a.name, 120); bits.push(`renamed to "${act.name}"`); }
@@ -97,28 +93,25 @@ export function describeActions(raw: any[], refs: Refs, me: any): { actions: Act
         if (!bits.length) continue;
         actions.push(act); lines.push(`CHANGE CLIENT — "${f.client.name}" · ${bits.join(" · ")}`);
       } else if (a?.type === "create_story") {
-        const title = str(a.title, 200); if (!title) { questions.push("What should the story be called?"); continue; }
-        const f = findClient(refs, a.client);
-        const newName = !f.client ? str(a.client, 120) : "";
-        if (!f.client && !(newName && newClients.has(newName.toLowerCase()))) { questions.push(`Which client is "${title}" for?${f.suggestions.length ? ` Closest matches: ${f.suggestions.join(", ")}.` : " I could not find it in your clients."}`); continue; }
-        const sk = skipsOf(a);
+        const title = str(a.title, 200); if (!title) { ask("What should the story be called?"); continue; }
+        // "Agentix" said for a client that is also in this list as new: use the new one
+        const said = str(a.client, 120);
+        const f = said && newClients.has(said.toLowerCase()) ? { suggestions: [] as string[], client: undefined } : findClient(refs, said);
+        const newName = !f.client ? said : "";
+        if (!f.client && !(newName && newClients.has(newName.toLowerCase()))) { ask(`Which client is "${title}" for?${f.suggestions.length ? ` Closest: ${f.suggestions.join(", ")}.` : said ? ` I do not have a client called "${said}" (say "new client" to add it).` : ""}`); continue; }
         const cname = f.client ? f.client.name : newName;
-        if (!str(a.description, 2000) && !sk.has("description")) { ask(index, `What exactly needs to be done in "${title}" for ${cname}? Give me the details.`, ["description"], ["Skip"]); continue; }
         const who = a.assignee ? refs.users.get(str(a.assignee, 20).toUpperCase()) : null;
-        const lack = [!a.assignee && !sk.has("assignee") && "who will do it", !ymd(a.dueDate) && !sk.has("due") && "the due date", !PRIORITIES.includes(a.priority) && !sk.has("priority") && "the priority (Low, Medium or High)"].filter(Boolean) as string[];
-        if (lack.length) { ask(index, `For "${title}": tell me ${lack.join(", ")}.`, ["assignee", "due", "priority"].filter((k, i) => [!a.assignee, !ymd(a.dueDate), !PRIORITIES.includes(a.priority)][i]), ["Use defaults", "High priority", "Medium priority"]); continue; }
-        if (!STATUSES.includes(a.status) && a.progressPercent == null && !sk.has("status")) { ask(index, `What is the status of "${title}" now: To Do, In Progress or Done? If it has started, how many percent is done?`, ["status"], ["To Do", "In Progress", "Done"]); continue; }
-        if (!str(a.comment, 2000) && !sk.has("comment")) { ask(index, `Do you want a comment on "${title}" (what was done, or any note)?`, ["comment"], ["No comment"]); continue; }
+        const twin = f.client && Array.from(refs.stories.values()).some((x) => x.clientId === f.client.id && norm(x.title) === norm(title));
         const due = ymd(a.dueDate) || istDate();
         const priority = PRIORITIES.includes(a.priority) ? a.priority : "Medium";
         const done = a.status === "Done";
         const pctRaw = Number(a.progressPercent), pct = a.progressPercent != null && Number.isFinite(pctRaw) ? Math.max(0, Math.min(100, Math.round(pctRaw))) : undefined;
         const status = STATUSES.includes(a.status) ? a.status : pct === 100 ? "Done" : pct && pct > 0 ? "In Progress" : undefined;
         actions.push({ type: "create_story", client: f.client ? `id:${f.client.id}` : `new:${newName}`, title, description: str(a.description, 2000) || undefined, assignee: who?.id, dueDate: due, priority, status, progressPercent: pct, comment: str(a.comment, 2000) || undefined });
-        lines.push(`NEW STORY — "${title}" · client ${cname} · for ${who ? nameOf(who) : "you"} · due ${due} · ${priority}${status && status !== "To Do" ? ` · ${status}${pct != null ? ` ${pct}%` : ""}` : done ? " · already Done" : ""}${a.comment ? ` · comment: "${str(a.comment, 80)}"` : ""}`);
+        lines.push(`NEW STORY — "${title}" · client ${cname} · for ${who ? nameOf(who) : "you"} · due ${due === istDate() ? "today" : due} · ${priority}${status && status !== "To Do" ? ` · ${status}${pct != null && status !== "Done" ? ` ${pct}%` : ""}` : ""}${a.comment ? ` · comment: "${str(a.comment, 80)}"` : ""}${twin ? " · ⚠️ an open story with this name already exists" : ""}`);
       } else if (a?.type === "update_story") {
         const f = findStory(refs, a.story);
-        if (!f.story) { questions.push(`Which story do you mean${str(a.story, 80) ? ` by "${str(a.story, 80)}"` : ""}?${f.matches.length ? ` Possible: ${f.matches.join(" / ")}.` : ""}`); continue; }
+        if (!f.story) { ask(`Which story do you mean${str(a.story, 80) ? ` by "${str(a.story, 80)}"` : ""}?${f.matches.length ? ` Possible: ${f.matches.join(" / ")}.` : ""}`); continue; }
         const s = f.story, bits: string[] = [], act: any = { type: "update_story", story: s.id };
         if (STATUSES.includes(a.status) && a.status !== s.status) { act.status = a.status; bits.push(`status ${s.status} → ${a.status}`); }
         const pct = Number(a.progressPercent);
@@ -129,32 +122,30 @@ export function describeActions(raw: any[], refs: Refs, me: any): { actions: Act
         if (a.assignee) { const w = refs.users.get(str(a.assignee, 20).toUpperCase()); if (w && w.id !== s.assignedTo) { act.assignee = w.id; bits.push(`assigned to ${nameOf(w)}`); } }
         if (str(a.title, 200) && str(a.title, 200) !== s.title) { act.title = str(a.title, 200); bits.push(`renamed to "${act.title}"`); }
         if (!bits.length) { problems.push(`"${s.title}" already has those values`); continue; }
-        const sk = skipsOf(a);
-        const hasComment = raw.some((x: any) => x?.type === "add_comment" && findStory(refs, x.story).story?.id === s.id && str(x.body, 20));
-        if (act.status && !hasComment && !sk.has("comment")) { ask(index, `You are moving "${s.title}" to ${act.status}. What was done on it? I will add it as a comment.`, ["comment"], ["No comment"]); continue; }
         actions.push(act); lines.push(`CHANGE STORY — "${s.title}"${s.clientId && clientName.get(s.clientId) ? ` (${clientName.get(s.clientId)})` : ""} · ${bits.join(" · ")}`);
       } else if (a?.type === "delete_story") {
         const f = findStory(refs, a.story);
-        if (!f.story) { questions.push(`Which story should I delete?${f.matches.length ? ` Possible: ${f.matches.join(" / ")}.` : ""}`); continue; }
+        if (!f.story) { ask(`Which story should I delete?${f.matches.length ? ` Possible: ${f.matches.join(" / ")}.` : ""}`); continue; }
         if (!canDeleteStory(me, f.story)) { problems.push(`You cannot delete "${f.story.title}" (only the person who assigned it, or a founder, can)`); continue; }
         actions.push({ type: "delete_story", story: f.story.id });
         lines.push(`DELETE STORY — "${f.story.title}"${f.story.clientId && clientName.get(f.story.clientId) ? ` (${clientName.get(f.story.clientId)})` : ""} · this cannot be undone`);
       } else if (a?.type === "add_comment") {
         const f = findStory(refs, a.story); const body = str(a.body, 2000);
-        if (!f.story) { questions.push(`Which story should the comment go on?${f.matches.length ? ` Possible: ${f.matches.join(" / ")}.` : ""}`); continue; }
+        if (!f.story) { ask(`Which story should the comment go on?${f.matches.length ? ` Possible: ${f.matches.join(" / ")}.` : ""}`); continue; }
         if (!body) continue;
         actions.push({ type: "add_comment", story: f.story.id, body }); lines.push(`COMMENT — on "${f.story.title}": "${body.slice(0, 140)}"`);
       }
     } catch { /* skip a malformed proposal */ }
   }
-  return { actions, lines, problems, questions, asked, choices: (asked as Asked | null)?.choices ?? [] };
+  return { actions, lines, problems, questions, unready };
 }
 
 /** Run confirmed actions in order. Returns one line per action. Re-checks what the person may touch. */
 export async function runActions(actions: Action[], me: any, deps: Deps, mates: any[]): Promise<string[]> {
   const out: string[] = [];
   const madeClients = new Map<string, string>(); // lower-case name -> id
-  for (const a of actions) {
+  // new clients first: a story may belong to one listed after it
+  for (const a of [...actions].sort((x, y) => Number(x.type !== "create_client") - Number(y.type !== "create_client"))) {
     try {
       if (a.type === "create_client") {
         const c = await storage.createClient({ name: a.name, industry: a.industry || "General", stage: a.stage || "Warm", expectedRevenue: a.expectedRevenue ? String(a.expectedRevenue) : "0", contactName: a.contactName ?? null, contactEmail: a.contactEmail ?? null, contactPhone: a.contactPhone ?? null, notes: a.notes ?? null, ownerId: me.id } as any);
