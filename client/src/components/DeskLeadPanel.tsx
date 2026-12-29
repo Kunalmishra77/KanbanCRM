@@ -435,6 +435,7 @@ export function DeskLeadPanel({ lead, users, onSaved, onDeleted, hasNext }: { le
           <span>last touch <b className="text-foreground" data-testid="lead-last">{lead.lastTouchAt ? relative(lead.lastTouchAt, now) : "never"}</b></span>
           <span>Owner <b className="text-foreground">{lead.ownerName || "nobody"}</b></span>
           {lead.receivedOn && <span>came {fmtDay(`${lead.receivedOn}T12:00:00+05:30`)}</span>}
+          {lead.createdAt && <span data-testid="lead-added">added to CRM {fmtDay(lead.createdAt)}</span>}
         </p>
         {lastTouch && <p className="text-xs text-muted-foreground flex items-center gap-1" data-testid="lead-last-by"><User className="h-3 w-3" />last by {lastTouch.userName} · {fmtWhen(lastTouch.at)}{lastTouch.outcome ? ` · ${lastTouch.outcome}` : ""}</p>}
         </div>)}

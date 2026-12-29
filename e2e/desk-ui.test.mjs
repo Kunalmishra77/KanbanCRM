@@ -33,7 +33,7 @@ async function open(role, route, { width = 1366, height = 850, writes = [], skew
 const choose = async (page, id, value) => {
   await page.getByTestId(id).click();
   if (value) await page.getByTestId(`${id}-opt-${value}`).click();
-  else await page.getByRole('option', { name: /^(Any |Everyone)/ }).click();
+  else await page.getByRole('option', { name: /^(Any |Everyone|Added by anyone)/ }).click();
   await page.keyboard.press('Escape');
 };
 const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
@@ -279,7 +279,22 @@ for (const [who, user, allowed] of [['a salesperson', P.pooja, false], ['Marketi
   await choose(page, 'f-owner', 'Lena');
   ok((await page.getByTestId('all-count').innerText()).includes('1 of 9'), 'filter by owner');
   await choose(page, 'f-owner', '');
-  // when each lead was given out: a column, a date filter and leads per day
+  // when each lead first went into the CRM: a column, a date filter and leads per day
+  ok((await page.getByTestId('added-cell').count()) >= 9 && /by Pooja/.test(await page.getByTestId('added-cell').first().innerText()), 'every lead shows the day it was added and who added it');
+  ok((await page.getByTestId('by-added').getAttribute('aria-pressed')) === 'true', 'the date filter goes by "Added on" to start with');
+  await page.getByTestId('as-Today').click();
+  ok((await page.getByTestId('all-count').innerText()).includes('0 of 9'), 'Added on: Today leaves out leads added earlier, even if given out today');
+  await page.getByTestId('per-day-toggle').click();
+  ok((await page.getByTestId(`day-${ist(-3)}`).innerText()).includes('9'), 'leads per day by the day added: all 9 three days ago');
+  await page.getByTestId(`day-${ist(-3)}`).click();
+  ok((await page.getByTestId('all-count').innerText()).includes('9 of 9'), 'tapping that day lists them');
+  await choose(page, 'f-addedby', 'Pooja');
+  ok((await page.getByTestId('per-day').innerText()).includes('added by Pooja'), 'Added by narrows the daily count to one person, and says so');
+  await choose(page, 'f-addedby', '');
+  await page.getByTestId('per-day-toggle').click();
+  await page.getByTestId('clear-filters').click();
+  // when each lead was given out
+  await page.getByTestId('by-assigned').click();
   ok((await page.getByTestId('assigned-cell').count()) >= 9, 'every lead shows the day it was assigned');
   await page.getByTestId('as-Today').click();
   ok((await page.getByTestId('all-count').innerText()).includes('2 of 9'), 'Assigned on: Today shows only the leads given out today');

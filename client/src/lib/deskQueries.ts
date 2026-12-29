@@ -11,6 +11,7 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 /** A lead as the desk shows it (dates arrive as text). */
 export type DeskLead = DeskLeadRow & {
   phoneKey: string; altPhone: string | null; email: string | null; company: string | null; campaign: string | null; formAnswers: string | null;
+  createdAt: string; createdBy?: string | null; // the day it first went into the CRM, and who put it in: neither ever changes
   assignedAt?: string | null; connectedCount: number; nextAction: string | null; wonAt: string | null; updatedAt: string;
   demoAt: string | null; demoById: string | null; demoByName: string | null; demoEventLink: string | null; nextStep: string | null; attemptsSinceConnect: number; demoConfirmedAt?: string | null;
 };
