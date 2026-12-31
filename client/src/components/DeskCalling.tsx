@@ -19,7 +19,7 @@ export function DeskCalling({ leads, users, selectedId, onSelect }: { leads: Des
   const isDemo = (l: DeskLead) => l.demoById === user?.id && l.status === "Demo Booked";
   const myDemos = leads.filter(isDemo).length;
   // Everyone starts on their own leads. A person who gives demos and owns no leads starts on their demos.
-  const [scope, setScope] = useState<"mine" | "demos" | "all">(() => (!leads.some((l) => l.ownerId === user?.id) && leads.some(isDemo) ? "demos" : "mine"));
+  const [scope, setScope] = useState<"mine" | "demos" | "all">(() => (leads.some((l) => l.ownerId === user?.id) ? "mine" : leads.some(isDemo) ? "demos" : "all"));
   const [view, setView] = useState<"due" | "open" | "closed">("due");
   const [q, setQ] = useState("");
   const [showQueue, setShowQueue] = useState(false);
@@ -48,7 +48,7 @@ export function DeskCalling({ leads, users, selectedId, onSelect }: { leads: Des
   const tab = (on: boolean) => cn("shrink-0 rounded-lg px-4 h-10 text-sm transition-colors", on ? "bg-background shadow font-medium" : "text-muted-foreground");
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[330px_minmax(0,1fr)]" data-testid="desk-calling">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[330px_minmax(0,1fr)]" data-testid="desk-calling">
       <aside className={cn("space-y-4 lg:sticky lg:top-0 lg:self-start", showQueue ? "block" : "hidden lg:block")} data-testid="queue">
         <div className="flex gap-1 rounded-xl border bg-muted/30 p-1" role="tablist" aria-label="Whose leads">
           <button type="button" role="tab" aria-selected={scope === "mine"} onClick={() => setScope("mine")} className={cn(tab(scope === "mine"), "flex-1")} data-testid="scope-mine">My leads</button>

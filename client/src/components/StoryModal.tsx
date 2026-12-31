@@ -432,7 +432,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
     <>
       <ImageViewer images={storyImages} index={viewerIndex} onIndex={setViewerIndex} onClose={() => setViewerIndex(null)} />
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-4xl lg:max-w-6xl min-[1800px]:max-w-7xl h-[calc(100dvh-1rem)] sm:h-[85vh] p-0 gap-0 overflow-hidden bg-background border-border [&>button]:hidden">
+        <DialogContent className="max-w-4xl lg:max-w-6xl min-[1800px]:max-w-7xl h-[calc(100dvh-1rem)] sm:h-[85vh] p-0 sm:p-0 gap-0 overflow-hidden bg-background border-border [&>button]:hidden">
           <div className="flex flex-col md:flex-row h-full overflow-hidden">
             {/* Meta & Status: a collapsible strip on top for phones, a left sidebar from md up */}
             <div className="w-full md:w-72 shrink-0 bg-muted/30 border-b md:border-b-0 md:border-r border-border">
@@ -519,7 +519,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                   <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Tags</h4>
                   <div className="flex flex-wrap gap-2">
                     {(story.tags || []).map((tag: string) => (
-                      <Badge key={tag} variant="secondary" className="text-xs">
+                      <Badge key={tag} variant="secondary" className="text-xs max-w-full whitespace-normal break-all">
                         {tag}
                       </Badge>
                     ))}
@@ -540,8 +540,8 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                     </div>
                   </DialogDescription>
                   {/* Phones: the icons get their own row, so the title has the full width */}
-                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                    <DialogTitle className="min-w-0 sm:flex-1 text-base sm:text-lg font-semibold leading-tight break-words">
+                  <div className="flex flex-col-reverse gap-2 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
+                    <DialogTitle className={cn("min-w-0 lg:flex-1 text-base sm:text-lg font-semibold leading-tight break-words", !isEditing && "line-clamp-3")} title={story.title}>
                       {isEditing ? (
                         <Input
                           value={editTitle}
@@ -551,7 +551,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         />
                       ) : story.title}
                     </DialogTitle>
-                    <div className="flex gap-2 flex-shrink-0 self-end sm:self-auto">
+                    <div className="flex gap-2 flex-shrink-0 self-end lg:self-auto">
                       {isEditing ? (
                         <>
                           <Button
@@ -892,7 +892,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         <AttachmentStrip items={attachments} onOpenImage={openImage} />
                       </div>
                       {/* Comments live in Overview (one place to read and reply, no tab switching) */}
-                      <div className="space-y-4 pt-6 border-t border-border/60 min-w-0 lg:pt-0 lg:border-t-0 lg:border-l lg:pl-8 lg:sticky lg:top-0 lg:flex lg:flex-col lg:max-h-[calc(85vh-13rem)]" data-testid="overview-comments">
+                      <div className="space-y-4 pt-6 border-t border-border/60 min-w-0 lg:pt-0 lg:border-t-0 lg:border-l lg:pl-8 lg:sticky lg:top-0 lg:flex lg:flex-col lg:max-h-[calc(85vh-18rem)]" data-testid="overview-comments">
                         <Label className="text-muted-foreground text-xs uppercase tracking-wider">Comments ({comments.length})</Label>
                       {isLoadingComments ? (
                         <div className="flex items-center justify-center py-8">

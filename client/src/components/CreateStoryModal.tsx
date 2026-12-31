@@ -160,7 +160,7 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId, defaultL
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="macos-panel border-none sm:max-w-[600px] p-0 overflow-y-auto">
+      <DialogContent className="macos-panel border-none grid-cols-[minmax(0,1fr)] gap-0 sm:max-w-[600px] p-0 sm:p-0 overflow-y-auto">
         <div className="p-4 sm:p-6 border-b border-black/5 dark:border-white/10 bg-white/50 dark:bg-white/[0.08]">
           <DialogHeader>
             <DialogTitle className="text-xl">Create New Story</DialogTitle>
@@ -168,7 +168,7 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId, defaultL
           </DialogHeader>
         </div>
         
-        <div className="p-4 sm:p-6 space-y-6 bg-white/30 dark:bg-white/[0.05]">
+        <div className="p-4 sm:p-6 space-y-4 bg-white/30 dark:bg-white/[0.05]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Client or lead *</Label>

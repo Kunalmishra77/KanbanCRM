@@ -30,7 +30,7 @@ export function DeskBin({ canPurge }: { canPurge: boolean }) {
             <Button className="min-h-[40px] gap-2" disabled={!sel.size || restore.isPending} onClick={() => doRestore(ids)} data-testid="bin-restore"><RotateCcw className="h-4 w-4" />Restore</Button>
             {canPurge && <Button variant="outline" className="min-h-[40px] gap-2 text-red-600" disabled={!sel.size || purge.isPending} onClick={doPurge} data-testid="bin-purge"><Trash2 className="h-4 w-4" />Delete for good</Button>}
           </div>
-          <ul className="grid gap-2" data-testid="bin-list">
+          <ul className="grid grid-cols-1 gap-2" data-testid="bin-list">
             {bin.map((l) => (
               <li key={l.id} className="flex items-center gap-4 rounded-xl border bg-card p-4" data-testid={`bin-row-${l.id}`}>
                 <input type="checkbox" className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]" checked={sel.has(l.id)} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`} />

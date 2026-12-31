@@ -17,7 +17,7 @@ import { ClientTag } from "@/components/ClientTag";
 import { useIsFounder, useAuth } from "@/lib/auth";
 import { perms } from "@shared/roles";
 import { MultiPicker } from "@/components/MultiPicker";
-import { cn } from "@/lib/utils";
+import { cn, showInStrip } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -104,6 +104,7 @@ const BOARD_TITLES: Record<string, string> = {
   mine: 'My Work', assigned: 'Assigned to me', given: 'Assigned by me', all: 'Team Board', me: 'All my stories',
 };
 const SWITCH_LABELS: Record<string, string> = { me: 'All my work', mine: 'Mine', assigned: 'Assigned to me', given: 'Assigned by me', all: 'Team' };
+const PAGE = 50;
 const BOARD_HELP: Record<string, string> = {
   me: 'Everything that is yours to do.', mine: 'Your own work and the work you have accepted.', assigned: 'New work people gave you. Accept it or decline it.',
   given: 'Work you gave to others, and how far it has got.', all: "Everyone's work.",
@@ -156,6 +157,8 @@ export default function GlobalKanban() {
     new URLSearchParams(window.location.search).get('view') === 'repeating' ? 'repeating' : 'list');
   const [activeStatusTab, setActiveStatusTab] = useState<Column>('In Progress');
   useEffect(() => { setSelectedIds(new Set()); }, [board, activeStatusTab]);
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => { setLimit(PAGE); }, [board, activeStatusTab]);
   const toggleSelectStory = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -552,7 +555,7 @@ export default function GlobalKanban() {
   }
 
   return (
-    <div className="flex flex-col space-y-4 sm:space-y-6 animate-in fade-in duration-500">
+    <div className="flex flex-col space-y-2 sm:space-y-4 animate-in fade-in duration-500">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl sm:text-3xl font-semibold tracking-tight text-foreground" data-testid="board-title">My Work</h1>
         <div className="flex items-center gap-2 sm:gap-4">
@@ -614,7 +617,9 @@ export default function GlobalKanban() {
             key={b}
             type="button"
             role="tab"
+            ref={board === b ? showInStrip : undefined}
             aria-selected={board === b}
+            title={BOARD_HELP[b]}
             onClick={() => openBoard(b)}
             data-testid={`board-${b}`}
             className={cn("shrink-0 inline-flex items-center gap-2 rounded-lg px-4 h-10 text-sm transition-colors",
@@ -628,7 +633,6 @@ export default function GlobalKanban() {
           </button>
         ))}
       </div>
-      <p className="text-sm text-muted-foreground !mt-2" data-testid="board-help">{BOARD_HELP[board]}</p>
       {board === 'me' && absentDays.length > 0 && (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive" data-testid="my-absent">
           <b>Marked absent: {absentDays.slice(0, 3).map((d) => format(new Date(`${d}T12:00:00`), 'EEE d MMM')).join(', ')}{absentDays.length > 3 ? ` and ${absentDays.length - 3} more` : ''}.</b> No story was updated {absentDays.length === 1 ? 'that day' : 'on those days'}.
@@ -678,10 +682,10 @@ export default function GlobalKanban() {
           <option value="custom">Pick dates (from – to)…</option>
         </select>
         {dueFilter === 'custom' && (
-          <span className="inline-flex items-center gap-1 text-sm" data-testid="filter-due-range">
-            <Input type="date" value={dueFrom} onChange={(e) => setDueFrom(e.target.value)} className="h-10 w-[150px]" aria-label="Due from" data-testid="filter-due-from" />
+          <span className="flex w-full sm:w-auto items-center gap-1 text-sm" data-testid="filter-due-range">
+            <Input type="date" value={dueFrom} onChange={(e) => setDueFrom(e.target.value)} className="h-10 flex-1 min-w-0 sm:w-[150px] sm:flex-none" aria-label="Due from" data-testid="filter-due-from" />
             <span className="text-muted-foreground">to</span>
-            <Input type="date" value={dueTo} min={dueFrom || undefined} onChange={(e) => setDueTo(e.target.value)} className="h-10 w-[150px]" aria-label="Due to" data-testid="filter-due-to" />
+            <Input type="date" value={dueTo} min={dueFrom || undefined} onChange={(e) => setDueTo(e.target.value)} className="h-10 flex-1 min-w-0 sm:w-[150px] sm:flex-none" aria-label="Due to" data-testid="filter-due-to" />
           </span>
         )}
         {seesAllStories && board === 'all' && (
@@ -735,14 +739,14 @@ export default function GlobalKanban() {
           </div>
         ) : null
       ) : viewMode === 'list' ? (
-        <Tabs value={activeStatusTab} onValueChange={(val) => setActiveStatusTab(val as KanbanStatus)} className="w-full space-y-4">
+        <Tabs value={activeStatusTab} onValueChange={(val) => setActiveStatusTab(val as KanbanStatus)} className="w-full">
           <TabsList className="bg-muted/40 w-full sm:w-auto grid grid-cols-3 sm:flex justify-start h-auto p-1 gap-1">
             {COLUMNS.map(col => {
               const count = filteredStories.filter(s => columnOf(s) === col).length;
               return (
-                <TabsTrigger key={col} value={col} className="data-[state=active]:bg-background data-[state=active]:font-semibold flex-col-reverse sm:flex-row py-2 px-1 sm:px-4 text-xs sm:text-sm font-medium rounded-md gap-1 sm:gap-2 min-w-0 whitespace-nowrap">
+                <TabsTrigger key={col} value={col} className="data-[state=active]:bg-background data-[state=active]:font-semibold flex-row py-1 px-1 sm:px-4 text-xs sm:text-sm font-medium rounded-md gap-1 sm:gap-2 min-w-0 whitespace-nowrap">
                   {col}
-                  <Badge variant="secondary" className="h-5 px-2 text-xs bg-muted/80 text-muted-foreground font-normal rounded-full">
+                  <Badge variant="secondary" className="h-5 px-1 sm:px-2 text-xs bg-muted/80 text-muted-foreground font-normal rounded-full">
                     {count}
                   </Badge>
                 </TabsTrigger>
@@ -768,27 +772,27 @@ export default function GlobalKanban() {
               });
             };
             return (
-              <TabsContent key={col} value={col} className="space-y-4 focus-visible:outline-none">
-                <div className="rounded-lg bg-muted/40 px-4 py-2 text-sm" data-testid="tab-help">
-                  <p><b>{col}: {statusStories.length} {statusStories.length === 1 ? 'story' : 'stories'}</b>{lateHere > 0 && <b className="text-destructive"> · {lateHere} late</b>}</p>
-                  <p className="text-muted-foreground">{STATUS_HELP[col].means}{board !== 'given' && STATUS_HELP[col].next ? ` ${STATUS_HELP[col].next}` : ''}</p>
+              <TabsContent key={col} value={col} className="space-y-2 focus-visible:outline-none">
+                <div className="flex items-start justify-between gap-2 px-1">
+                  <p className="min-w-0 text-sm text-muted-foreground" data-testid="tab-help">
+                    <b className="text-foreground">{col}: {statusStories.length} {statusStories.length === 1 ? 'story' : 'stories'}</b>{lateHere > 0 && <b className="text-destructive"> · {lateHere} late</b>}
+                    {' · '}{STATUS_HELP[col].means}{board !== 'given' && STATUS_HELP[col].next ? ` ${STATUS_HELP[col].next}` : ''}
+                  </p>
+                  {deletableStories.length > 0 && (
+                    <Button variant="ghost" size="sm" className="h-8 shrink-0 px-2 text-xs text-muted-foreground" aria-pressed={selecting}
+                      onClick={() => { if (selecting) setSelectedIds(new Set()); setSelecting(!selecting); }}>
+                      {selecting ? "Done selecting" : "Select"}
+                    </Button>
+                  )}
                 </div>
                 {col === 'Done' && (hiddenOldRoutines > 0 || showOldRoutines) && (
                   <button type="button" onClick={() => setShowOldRoutines(!showOldRoutines)} className="text-xs text-muted-foreground underline min-h-[32px]" data-testid="toggle-old-routines">
                     {showOldRoutines ? "Hide earlier days' routine copies" : `Show ${hiddenOldRoutines} earlier routine cop${hiddenOldRoutines === 1 ? 'y' : 'ies'} (previous days)`}
                   </button>
                 )}
-                {deletableStories.length > 0 && (
-                  <div className="flex justify-end">
-                    <Button variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground" aria-pressed={selecting}
-                      onClick={() => { if (selecting) setSelectedIds(new Set()); setSelecting(!selecting); }}>
-                      {selecting ? "Done selecting" : "Select"}
-                    </Button>
-                  </div>
-                )}
                 {selecting && deletableStories.length > 0 && (
                   <div className={cn("flex flex-wrap items-center justify-between gap-2 px-4 py-1")} data-testid={`select-bar-${col}`}>
-                    <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+                    <label className="inline-flex min-h-[40px] items-center gap-2 text-xs font-medium cursor-pointer select-none">
                       <Checkbox
                         checked={allSelected}
                         onCheckedChange={toggleSelectAll}
@@ -840,7 +844,8 @@ export default function GlobalKanban() {
                     )}
                   </div>
                 ) : (
-                  statusStories.map((story, index) => {
+                  <>
+                  {statusStories.slice(0, limit).map((story, index) => {
                     const due = dueWords(story);
                     const newGroup = index === 0 || dueWords(statusStories[index - 1]).group !== due.group;
                     const deadlineStatus = getDeadlineStatus(story);
@@ -871,9 +876,9 @@ export default function GlobalKanban() {
                         )}
                         data-testid="story-row"
                       >
-                        <CardContent className="p-4 sm:p-4 flex items-start gap-4">
+                        <CardContent className="px-4 py-2 sm:py-4 flex items-start gap-4">
                           {selecting && (
-                            <div className="pt-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                            <label className="-ml-2 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center cursor-pointer" onClick={(e) => e.stopPropagation()}>
                               <Checkbox
                                 checked={isPicked}
                                 disabled={!canDel}
@@ -882,11 +887,11 @@ export default function GlobalKanban() {
                                 title={canDel ? "Select to bulk delete" : "Only the assigner or a founder can delete this story"}
                                 data-testid={`select-story-${story.id}`}
                               />
-                            </div>
+                            </label>
                           )}
 
-                          <div className="flex-1 min-w-0 flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-4">
-                            <div className="flex-1 min-w-0 space-y-2">
+                          <div className="flex-1 min-w-0 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                            <div className="flex-1 min-w-0 space-y-1">
                               <ClientTag id={partyId(story)} name={clientName} />
                               <h3 className={cn("text-base font-semibold leading-6 text-foreground break-words line-clamp-2", deadlineStyle.titleClass)} title={story.title}>
                                 {story.title}
@@ -945,7 +950,7 @@ export default function GlobalKanban() {
                             </div>
 
                             {/* Status and details */}
-                            <div className="flex items-center justify-between gap-2 shrink-0 lg:justify-end" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-between gap-2 shrink-0 sm:justify-end" onClick={(e) => e.stopPropagation()}>
                               <select
                                 value={columnOf(story)}
                                 onChange={(e) => handleStoryMove(story.id, e.target.value as KanbanStatus)}
@@ -962,14 +967,20 @@ export default function GlobalKanban() {
                       </Card>
                       </Fragment>
                     );
-                  })
+                  })}
+                  {statusStories.length > limit && (
+                    <Button variant="outline" className="w-full h-10" onClick={() => setLimit((n) => n + PAGE)} data-testid="show-more">
+                      Show {Math.min(PAGE, statusStories.length - limit)} more ({statusStories.length - limit} left)
+                    </Button>
+                  )}
+                  </>
                 )}
               </TabsContent>
             );
           })}
         </Tabs>
       ) : (
-        <div className="flex flex-col pb-4 h-[calc(100vh-190px)] sm:h-[calc(100vh-220px)] min-h-[420px] sm:min-h-[500px]">
+        <div className="flex flex-col pb-4 h-[calc(100dvh-360px)] min-h-[360px]">
           {(hiddenOldRoutines > 0 || showOldRoutines) && (
             <button type="button" onClick={() => setShowOldRoutines(!showOldRoutines)} className="self-start text-xs text-muted-foreground underline min-h-[32px] mb-1">
               {showOldRoutines ? "Hide earlier days' routine copies in Done" : `Done hides ${hiddenOldRoutines} earlier routine cop${hiddenOldRoutines === 1 ? 'y' : 'ies'} · show`}

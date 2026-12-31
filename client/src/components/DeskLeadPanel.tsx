@@ -186,7 +186,7 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
     <div className="rounded-xl border bg-card p-4 sm:p-4 space-y-4" data-testid="log-panel">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold text-base">Log this call</h3>
-        <span className="text-xstext-muted-foreground flex items-center gap-1 shrink-0" data-testid="punch-time"><Clock className="h-3 w-3" />{fmtWhen(now)}</span>
+        <span className="text-xs text-muted-foreground flex items-center gap-1 shrink-0" data-testid="punch-time"><Clock className="h-3 w-3" />{fmtWhen(now)}</span>
       </div>
 
       <section className="space-y-2" aria-label="Step 1">
@@ -336,14 +336,14 @@ function EditDialog({ lead, users, open, onOpenChange, onDeleted }: { lead: Desk
       <DialogContent className="macos-panel sm:max-w-lg">
         <DialogHeader><DialogTitle>Edit lead details</DialogTitle><DialogDescription>Fix a name or number, or hand the lead to someone else.</DialogDescription></DialogHeader>
         <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2"><Label htmlFor="e-name">Name</Label><Input id="e-name" value={f.name} onChange={set("name")} /></div>
             <div className="space-y-2"><Label htmlFor="e-phone">Phone</Label><Input id="e-phone" value={f.phone} onChange={set("phone")} inputMode="tel" /></div>
             <div className="space-y-2"><Label htmlFor="e-alt">Alt phone</Label><Input id="e-alt" value={f.altPhone} onChange={set("altPhone")} inputMode="tel" /></div>
             <div className="space-y-2"><Label htmlFor="e-email">Email</Label><Input id="e-email" value={f.email} onChange={set("email")} type="email" /></div>
           </div>
           <div className="space-y-2"><Label htmlFor="e-company">Business / company</Label><Input id="e-company" value={f.company} onChange={set("company")} /></div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2"><Label htmlFor="e-source">Source</Label>
               <select id="e-source" value={f.source} onChange={set("source")} className="w-full h-10 rounded-md border border-input bg-transparent px-4 text-sm">{sources.map((s) => <option key={s}>{s}</option>)}</select></div>
             <div className="space-y-2"><Label htmlFor="e-campaign">Ad / campaign</Label><Input id="e-campaign" value={f.campaign} onChange={set("campaign")} /></div>
@@ -395,7 +395,7 @@ export function DeskLeadPanel({ lead, users, onSaved, onDeleted, hasNext }: { le
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <Badge className={cn("text-xs hover:opacity-100", STATUS_TONE[lead.status])} data-testid="lead-status">{lead.status}</Badge>
               {lead.temperature && <span className="inline-flex items-center gap-1 text-xs font-medium"><span className={cn("h-2 w-2 rounded-full", TEMP_TONE[lead.temperature])} />{lead.temperature}</span>}
-              <span className="text-xs text-muted-foreground">{lead.source}{lead.campaign ? ` · ${lead.campaign}` : ""}</span>
+              <span className="min-w-0 break-all text-xs text-muted-foreground">{lead.source}{lead.campaign ? ` · ${lead.campaign}` : ""}</span>
             </div>
           </div>
           <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => setEditing(true)} aria-label="Edit lead details" data-testid="edit-lead"><Pencil className="h-4 w-4" /></Button>

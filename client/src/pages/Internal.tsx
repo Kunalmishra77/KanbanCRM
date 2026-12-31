@@ -796,7 +796,7 @@ function ActivitySection({ activityLog, users }: { activityLog: ActivityLog[], u
                     <Badge className={`text-xs ${getActionColor(log.action)}`}>{log.action}</Badge>
                     <Badge variant="outline" className="text-xs">{log.entityType}</Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground mt-1">{log.details}</p>
+                  <p className="text-sm text-muted-foreground mt-1 break-words [overflow-wrap:anywhere]">{log.details}</p>
                   <p className="text-xs text-muted-foreground mt-1">
                     {format(new Date(log.createdAt), 'MMM d, yyyy h:mm a')}
                   </p>

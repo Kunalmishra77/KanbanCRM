@@ -106,7 +106,7 @@ export function DeskTeam({ leads, users, canAssign, onOpenOwner, onOpen }: { lea
         {unassigned.length === 0 && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground text-center" data-testid="unassigned-empty">Every open lead has an owner.</p>}
         {unassigned.slice(0, 50).map((l) => (
           <div key={l.id} className="rounded-xl border bg-card p-2 flex flex-wrap items-center gap-2" data-testid={`unassigned-${l.id}`}>
-            <button type="button" onClick={() => onOpen(l.id)} className="min-w-0 flex-1 text-left min-h-[40px]"><span className="block text-sm font-semibold truncate">{l.name}</span><span className="block text-xs text-muted-foreground">{l.phone} · {l.source} · {l.status}</span></button>
+            <button type="button" onClick={() => onOpen(l.id)} className="min-w-0 basis-full sm:basis-0 flex-1 text-left min-h-[40px]"><span className="block text-sm font-semibold truncate">{l.name}</span><span className="block text-xs text-muted-foreground">{l.phone} · {l.source} · {l.status}</span></button>
             {canAssign ? (<>
               <select className={sel} aria-label={`Assign ${l.name} to`} value={pick[l.id] ?? ""} onChange={(e) => setPick((p) => ({ ...p, [l.id]: e.target.value }))}><option value="">Choose…</option>{sellers.map((u) => <option key={u.id} value={u.id}>{nameOf(u)}</option>)}</select>
               <Button size="sm" className="min-h-[40px] gap-2" disabled={!pick[l.id] || assign.isPending} onClick={() => doAssign([l.id], pick[l.id])} data-testid={`assign-${l.id}`}><UserPlus className="h-4 w-4" />Assign</Button>

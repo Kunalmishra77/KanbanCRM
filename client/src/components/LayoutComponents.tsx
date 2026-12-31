@@ -141,9 +141,9 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
       )}
 
       {/* Navigation: scrolls on its own, so Settings below is always reachable */}
-      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 no-scrollbar" aria-label="Sidebar">
+      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 visible-scrollbar" aria-label="Sidebar">
         {groups.map((group, groupIndex) => (
-          <div key={group} className={cn("space-y-1", groupIndex > 0 && (collapsed ? "mt-2 border-t pt-2" : "mt-4"))}>
+          <div key={group} className={cn("space-y-1", groupIndex > 0 && (collapsed ? "mt-2 border-t pt-2" : "mt-2"))}>
             {!collapsed && <p className="px-4 pb-1 text-xs font-medium text-muted-foreground">{group}</p>}
             {navItems.filter((item) => item.group === group).map((item) => {
               const [path, query] = item.href.split("?");
@@ -156,7 +156,7 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
                 <Link key={item.href} href={item.href} onClick={onMobileClose} className="block rounded-md" aria-current={isActive ? "page" : undefined} aria-label={collapsed ? item.label : undefined} title={collapsed ? item.label : undefined}>
                   <div
                     className={cn(
-                      "flex items-center min-h-10 px-4 rounded-md text-sm cursor-pointer transition-colors group relative",
+                      "flex items-center min-h-10 lg:min-h-9 px-4 rounded-md text-sm cursor-pointer transition-colors group relative",
                       isActive
                         ? "bg-primary/10 text-primary font-semibold"
                         : "text-sidebar-foreground font-medium hover:bg-foreground/5 hover:text-foreground"
@@ -189,7 +189,7 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
         <Link href="/settings" onClick={onMobileClose} className="block rounded-md" aria-current={location.startsWith("/settings") ? "page" : undefined} aria-label={collapsed ? "Settings" : undefined} title={collapsed ? "Settings" : undefined}>
           <div
             className={cn(
-              "flex items-center min-h-10 px-4 rounded-md text-sm font-medium cursor-pointer transition-colors",
+              "flex items-center min-h-10 lg:min-h-9 px-4 rounded-md text-sm font-medium cursor-pointer transition-colors",
               location.startsWith("/settings") ? "bg-primary/10 text-primary" : "text-sidebar-foreground hover:bg-foreground/5 hover:text-foreground",
               collapsed && "justify-center px-0"
             )}

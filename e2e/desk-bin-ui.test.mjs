@@ -70,7 +70,7 @@ for (const [name, w, h] of [['laptop', 1366, 800], ['phone', 390, 844]]) {
   });
   // a seller sees neither the bin nor the bulk tools, and starts on their own leads
   await session(people[1], w, h, async (pg) => {
-    await pg.goto(BASE + '/desk'); await pg.waitForTimeout(2200);
+    await pg.goto(BASE + '/desk?tab=calling'); await pg.waitForTimeout(2200);
     ok((await pg.getByTestId('desk-tab-bin').count()) === 0, `${name}: a seller has no Bin tab`);
     ok((await pg.getByTestId('scope-mine').getAttribute('aria-selected')) === 'true', `${name}: a seller starts on My leads`);
     await pg.getByTestId('desk-tab-all').click(); await pg.waitForTimeout(500);
@@ -78,7 +78,7 @@ for (const [name, w, h] of [['laptop', 1366, 800], ['phone', 390, 844]]) {
   });
   // a person who gives demos but owns no leads starts on their demos
   await session(people[3], w, h, async (pg) => {
-    await pg.goto(BASE + '/desk'); await pg.waitForTimeout(2200);
+    await pg.goto(BASE + '/desk?tab=calling'); await pg.waitForTimeout(2200);
     ok((await pg.getByTestId('scope-demos').count()) === 1 && (await pg.getByTestId('scope-demos').getAttribute('aria-selected')) === 'true', `${name}: a demo giver starts on My demos`);
     ok((await pg.getByTestId('lead-name').innerText()) === 'Lead 8', `${name}: and sees the lead whose demo they give`);
   });

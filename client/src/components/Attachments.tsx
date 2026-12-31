@@ -46,7 +46,7 @@ export function ImageViewer({ images, index, onIndex, onClose }: { images: Attac
   }, [index, images.length, onIndex]);
   return (
     <Dialog open={!!a} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-6xl w-[calc(100vw-1rem)] h-[calc(100vh-2rem)] p-0 gap-0 !bg-black border-none shadow-2xl [&>button]:hidden flex flex-col" data-testid="image-viewer">
+      <DialogContent className="max-w-6xl w-[calc(100vw-1rem)] h-[calc(100vh-2rem)] p-0 sm:p-0 gap-0 !bg-black border-none shadow-2xl [&>button]:hidden flex flex-col" data-testid="image-viewer">
         <DialogTitle className="sr-only">{a?.name || "Image"}</DialogTitle>
         <DialogDescription className="sr-only">Image attached to this story</DialogDescription>
         {a && (

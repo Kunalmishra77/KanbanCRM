@@ -53,7 +53,7 @@ export default function AlarmEnable({ compact = false }: { compact?: boolean }) 
     setBusy(false);
   };
   return (
-    <div className={`mx-auto ${compact ? "mt-2 w-[94%]" : "mb-4"} flex flex-wrap items-center gap-2 rounded-lg bg-[#FFF3C4] px-4 py-2 text-[14px] text-black/80 shadow-sm`} data-testid="alarm-enable">
+    <div className={`mx-auto ${compact ? "mt-2 w-[94%]" : ""} flex flex-wrap items-center gap-2 rounded-lg bg-[#FFF3C4] px-4 py-2 text-[14px] text-black/80 shadow-sm`} data-testid="alarm-enable">
       <Bell className="h-4 w-4 shrink-0" />
       {state === "ask" && <><span className="flex-1">Turn on Anant's alarm so he can call you at 6:45 pm for your end of day update.</span><button disabled={busy} onClick={turnOn} className="min-h-[40px] rounded-full bg-[#075E54] px-4 font-medium text-white disabled:opacity-60" data-testid="alarm-enable-btn">Turn on</button></>}
       {state === "blocked" && <span className="flex-1">{isPhone()

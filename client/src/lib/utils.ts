@@ -11,3 +11,11 @@ export function userFullName(user?: { firstName?: string | null; lastName?: stri
   const name = `${user.firstName ?? ""} ${user.lastName ?? ""}`.replace(/\s+/g, " ").trim();
   return name || user.email || "";
 }
+
+/** Ref for the selected tab of a sideways-scrolling strip: brings it into view without moving the page. */
+export function showInStrip(el: HTMLElement | null) {
+  const strip = el?.parentElement;
+  if (!el || !strip) return;
+  const a = el.getBoundingClientRect(), b = strip.getBoundingClientRect();
+  if (a.left < b.left || a.right > b.right) strip.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+}

@@ -122,7 +122,7 @@ export function NotificationsDropdown() {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[calc(100vw-2rem)] sm:w-96 p-0 macos-panel rounded-xl" align="end">
+      <PopoverContent className="w-[calc(100vw-2rem)] sm:w-96 p-0 macos-panel rounded-xl" align="end" collisionPadding={16}>
         <div className="p-4 border-b border-black/5 dark:border-white/10">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-semibold text-sm">Notifications</h3>

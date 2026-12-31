@@ -66,7 +66,7 @@ export function GlobalSearch() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden gap-0 bg-background border shadow-xl">
+        <DialogContent className="sm:max-w-[600px] p-0 sm:p-0 overflow-hidden gap-0 bg-background border shadow-xl">
           <DialogTitle className="sr-only">Search stories, leads and clients</DialogTitle>
           <div className="flex items-center border-b px-4">
             <Search className="h-5 w-5 text-muted-foreground shrink-0" />
@@ -96,8 +96,8 @@ export function GlobalSearch() {
                         onClick={() => navigateTo(`/global-kanban?story=${s.id}`)}
                         className="p-2 hover:bg-muted rounded-md cursor-pointer flex justify-between items-center group"
                       >
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium">{s.title}</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium truncate">{s.title}</p>
                           <p className="text-xs text-muted-foreground truncate max-w-[70vw] sm:max-w-[400px]">{s.description}</p>
                         </div>
                         <span className="text-xs px-2 py-1 bg-primary/10 text-primary rounded-full whitespace-nowrap shrink-0 ml-2">{s.status}</span>

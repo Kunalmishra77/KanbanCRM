@@ -60,7 +60,7 @@ function ProtectedRoute({ component: Component, bare, ...rest }: any) {
   return (
     <Layout>
       {checkIn}
-      <div className="px-4 pt-4 md:px-8"><AlarmEnable /></div>
+      <div className="empty:hidden"><AlarmEnable /></div>
       <Suspense fallback={<div className="h-[50vh] flex items-center justify-center text-sm text-muted-foreground">Loading…</div>}>
         <Component {...rest} />
       </Suspense>

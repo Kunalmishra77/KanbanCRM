@@ -80,7 +80,7 @@ export function AttendanceCalendar({ mineOnly = false, myId }: { mineOnly?: bool
                 const tone = !c || future ? "bg-muted/20 border-border/50" : c.absent > 0 ? "bg-red-500/10 border-red-300/60 dark:border-red-500/40" : c.pending > 0 ? "bg-amber-500/10 border-amber-300/60 dark:border-amber-500/40" : c.present > 0 ? "bg-emerald-500/10 border-emerald-300/60 dark:border-emerald-500/40" : "bg-muted/20 border-border/50";
                 return (
                   <button key={d} type="button" onClick={() => setPicked(picked === d ? null : d)} data-testid={`att-day-${d}`} aria-pressed={picked === d}
-                    className={cn("min-w-0 overflow-hidden min-h-[4.5rem] rounded-lg border p-1 sm:p-2 text-center sm:text-left transition-colors hover:brightness-95", tone, picked === d && "ring-2 ring-primary", d === today && "outline outline-2 -outline-offset-2 outline-foreground/50", future && "opacity-50")}>
+                    className={cn("min-w-0 overflow-hidden min-h-10 sm:min-h-12 rounded-lg border p-1 sm:p-2 text-center sm:text-left transition-colors hover:brightness-95", tone, picked === d && "ring-2 ring-primary", d === today && "outline outline-2 -outline-offset-2 outline-foreground/50", future && "opacity-50")}>
                     <div className="text-sm font-semibold">{+d.slice(8)}{d === today && <span className="ml-1 hidden text-xs font-medium sm:inline">today</span>}</div>
                     {c && !future ? (
                       // Phones show the counts only (✗ 2); the words stay for screen readers and wider screens

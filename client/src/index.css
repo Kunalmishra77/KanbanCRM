@@ -302,25 +302,12 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Horizontal tab strips: a soft edge shadow shows that there is more to scroll to */
+  /* Horizontal tab strips scroll sideways without showing a scrollbar */
   .tabs-scroll {
-    --tabs-cover: var(--muted);
-    background-image:
-      linear-gradient(to right, hsl(var(--tabs-cover)) 40%, hsl(var(--tabs-cover) / 0)),
-      linear-gradient(to left, hsl(var(--tabs-cover)) 40%, hsl(var(--tabs-cover) / 0)),
-      radial-gradient(farthest-side at 0 50%, hsl(var(--foreground) / 0.22), transparent),
-      radial-gradient(farthest-side at 100% 50%, hsl(var(--foreground) / 0.22), transparent);
-    background-position: left center, right center, left center, right center;
-    background-repeat: no-repeat;
-    background-size: 32px 100%, 32px 100%, 14px 100%, 14px 100%;
-    background-attachment: local, local, scroll, scroll;
     scrollbar-width: none;
   }
   .tabs-scroll::-webkit-scrollbar {
     display: none;
-  }
-  .tabs-scroll.bg-transparent {
-    --tabs-cover: var(--popover);
   }
 }
 
@@ -344,14 +331,6 @@
     radial-gradient(56rem 42rem at 92% 16%, hsl(var(--glow-2)), transparent 70%),
     radial-gradient(52rem 42rem at 52% 96%, hsl(var(--glow-3)), transparent 70%),
     radial-gradient(32rem 24rem at 72% 60%, hsl(var(--glow-1)), transparent 72%);
-}
-/* The light drifts very slowly on computers; phones keep it still to save battery */
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .app-backdrop::before { animation: ambient-drift 40s ease-in-out infinite alternate; }
-}
-@keyframes ambient-drift {
-  from { transform: translate3d(-2%, -1%, 0) scale(1); }
-  to { transform: translate3d(2%, 2%, 0) scale(1.06); }
 }
 /* Bars that sit over the page or over scrolling content */
 .glass-bar {

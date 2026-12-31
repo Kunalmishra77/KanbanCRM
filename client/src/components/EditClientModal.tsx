@@ -150,7 +150,7 @@ export function EditClientModal({ open, onOpenChange, client }: EditClientModalP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="macos-panel border-none sm:max-w-[650px] p-0 overflow-hidden max-h-[90vh]">
+      <DialogContent className="macos-panel border-none sm:max-w-[650px] p-0 sm:p-0 gap-0 flex flex-col overflow-hidden max-h-[90dvh]">
         <div className="p-4 sm:p-6 border-b border-black/5 dark:border-white/10 bg-white/50 dark:bg-white/[0.08]">
           <DialogHeader>
             <DialogTitle className="text-xl">Edit Client</DialogTitle>
@@ -158,7 +158,7 @@ export function EditClientModal({ open, onOpenChange, client }: EditClientModalP
           </DialogHeader>
         </div>
 
-        <ScrollArea className="max-h-[60vh]">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="p-4 sm:p-6 space-y-6 bg-white/30 dark:bg-white/[0.05]">
             <div className="space-y-2">
               <Label htmlFor="edit-client-name">Company Name *</Label>
@@ -352,7 +352,7 @@ export function EditClientModal({ open, onOpenChange, client }: EditClientModalP
               </p>
             </div>
           </div>
-        </ScrollArea>
+        </div>
 
         <DialogFooter className="p-4 sm:p-6 border-t border-black/5 dark:border-white/10 bg-white/50 dark:bg-white/[0.08]">
           <Button

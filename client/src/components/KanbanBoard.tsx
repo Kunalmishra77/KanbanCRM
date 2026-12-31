@@ -21,6 +21,7 @@ interface KanbanBoardProps {
 export function KanbanBoard({ stories, onStoryMove, onStoryClick }: KanbanBoardProps) {
   const [localStories, setLocalStories] = useState(stories);
   const { toast } = useToast();
+  const [shown, setShown] = useState<Record<string, number>>({});
   const pendingMoves = useRef<Set<string>>(new Set());
 
   // Which sides have columns out of view (shows a fade and a scroll button there)
@@ -141,7 +142,7 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick }: KanbanBoardP
                         snapshot.isDraggingOver ? "bg-muted ring-2 ring-ring/40" : "bg-muted/40"
                       )}
                     >
-                      {columnStories.map((story: Story, index: number) => (
+                      {columnStories.slice(0, shown[status] ?? 50).map((story: Story, index: number) => (
                         <StoryCard
                           key={story.id}
                           story={story}
@@ -151,6 +152,11 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick }: KanbanBoardP
                         />
                       ))}
                       {provided.placeholder}
+                      {columnStories.length > (shown[status] ?? 50) && (
+                        <button type="button" onClick={() => setShown((n) => ({ ...n, [status]: (n[status] ?? 50) + 50 }))} className="min-h-[40px] shrink-0 rounded-lg border border-border bg-background text-sm" data-testid={`board-more-${status}`}>
+                          Show more ({columnStories.length - (shown[status] ?? 50)} left)
+                        </button>
+                      )}
                     </div>
                   )}
                 </Droppable>

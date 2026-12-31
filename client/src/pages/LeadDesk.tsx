@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useLocation, useSearch } from "wouter";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, showInStrip } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { useUsers } from "@/lib/queries";
 import { useDeskLeads } from "@/lib/deskQueries";
@@ -69,7 +69,7 @@ export default function LeadDesk() {
       )}
       <div className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/30 p-1 w-full sm:w-fit" role="tablist" aria-label="Lead Desk" data-testid="desk-tabs">
         {(isManager ? ORDER_MANAGER : ORDER_CALLER).map((id) => TABS.find(([t]) => t === id)!).filter(([id]) => id !== "bin" || perms.deleteDeskLeads(user as any)).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => go({ tab: id })} data-testid={`desk-tab-${id}`}
+          <button key={id} type="button" role="tab" ref={tab === id ? showInStrip : undefined} aria-selected={tab === id} onClick={() => go({ tab: id })} data-testid={`desk-tab-${id}`}
             className={cn("shrink-0 rounded-lg px-4 h-10 text-sm transition-colors", tab === id ? "bg-background shadow font-medium" : "text-muted-foreground hover:text-foreground")}>
             {label}{id === "all" && <span className="ml-2 text-xs text-muted-foreground">{leads.length}</span>}{id === "demos" && mine.attention > 0 && <span className="ml-2 rounded-full bg-red-500 px-2 text-xs text-white" data-testid="demos-badge">{mine.attention}</span>}
           </button>

@@ -294,7 +294,7 @@ export default function ClientDetail() {
           </Link>
           <div className="flex flex-1 flex-wrap items-center gap-2 min-w-0">
             <h1 className="max-w-full text-xl sm:text-2xl font-semibold tracking-tight truncate">{client.name}</h1>
-            <Badge variant="outline" className="font-normal">{client.industry}</Badge>
+            <Badge variant="outline" className="max-w-full whitespace-normal break-all font-normal">{client.industry}</Badge>
             <Badge variant="outline" className={cn(
               "border-0",
               client.stage === 'Hot' ? "bg-red-500/10 text-red-700 dark:text-red-300" :
@@ -336,7 +336,7 @@ export default function ClientDetail() {
         {(client.contactName || client.contactPhone || client.contactEmail) && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {client.contactName && (
-              <span className="flex items-center gap-2"><User className="h-4 w-4 text-muted-foreground" />{client.contactName}</span>
+              <span className="flex min-w-0 items-center gap-2 break-all"><User className="h-4 w-4 shrink-0 text-muted-foreground" />{client.contactName}</span>
             )}
             {client.contactPhone && (
               <a href={`tel:${client.contactPhone.split(/[,/;|]/)[0].replace(/[^\d+]/g, '')}`} className="flex items-center gap-2 py-1 hover:underline">

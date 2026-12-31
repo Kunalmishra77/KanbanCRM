@@ -63,7 +63,7 @@ function Section({ title, tone, items, empty, ...rest }: { title: string; tone: 
   return (
     <section className="space-y-2" data-testid={`demo-section-${rest.kind}-${title.replace(/\W+/g, "").toLowerCase()}`}>
       <h3 className="font-semibold text-sm">{title} <span className="text-muted-foreground font-normal">· {items.length}</span></h3>
-      {items.length ? <ul className="grid gap-2 lg:grid-cols-2">{items.map((c) => <Card key={c.id} c={c as any} tone={tone} {...rest} />)}</ul> : <p className="text-sm text-muted-foreground rounded-lg border border-dashed p-4">{empty}</p>}
+      {items.length ? <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{items.map((c) => <Card key={c.id} c={c as any} tone={tone} {...rest} />)}</ul> : <p className="text-sm text-muted-foreground rounded-lg border border-dashed p-4">{empty}</p>}
     </section>
   );
 }

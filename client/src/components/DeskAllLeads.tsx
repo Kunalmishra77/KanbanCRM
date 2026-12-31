@@ -226,7 +226,7 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
       )}
       <p className="text-sm text-muted-foreground" data-testid="all-count">{rows.length} of {leads.length} leads</p>
       {(canAssign || canDelete) && selected.size > 0 && (
-        <div className="sticky top-0 z-10 space-y-2 rounded-xl border bg-background/95 backdrop-blur p-2 shadow" data-testid="assign-bar">
+        <div className="sticky top-0 z-10 max-h-[60dvh] overflow-y-auto space-y-2 rounded-xl border bg-background/95 backdrop-blur p-2 shadow" data-testid="assign-bar">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">{selected.size} selected</span>
             {canAssign && !splitOpen && <>
@@ -261,7 +261,7 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
       {(canAssign || canDelete) && cardRows.length > 0 && (
         <label className="flex min-h-[40px] items-center gap-2 pl-1 text-sm xl:hidden"><input type="checkbox" className="h-5 w-5 accent-[hsl(var(--primary))] cursor-pointer" checked={allCardsOn} onChange={() => setSelected(allCardsOn ? new Set() : new Set(cardRows.map((l) => l.id)))} data-testid="pick-all-cards" />Select all shown</label>
       )}
-      <div className="grid gap-2 md:grid-cols-2 xl:hidden" data-testid="all-cards">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:hidden" data-testid="all-cards">
         {cardRows.map((l) => { const fu = followUpState(l, now); return (
           <div key={l.id} className="flex items-start gap-2">{(canAssign || canDelete) && <span className="pt-4 pl-1">{box(l.id, l.name)}</span>}
           <button type="button" onClick={() => open(l.id)} className="flex-1 min-w-0 text-left rounded-xl border bg-card p-4 min-h-[64px]" data-testid={`all-row-${l.id}`}>
@@ -287,14 +287,14 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
             {rows.slice(0, 500).map((l) => { const fu = followUpState(l, now); return (
               <tr key={l.id} onClick={() => open(l.id)} className="border-t cursor-pointer hover:bg-muted/40" data-testid={`all-row-${l.id}`}>
                 {(canAssign || canDelete) && <td className="px-4 py-2" onClick={(e) => e.stopPropagation()}>{box(l.id, l.name)}</td>}
-                <td className="px-4 py-2"><div className="flex items-center gap-2">{l.temperature && <span className={cn("h-2 w-2 rounded-full shrink-0", TEMP_TONE[l.temperature])} />}<div className="min-w-0"><p className="font-medium truncate max-w-[260px]">{l.name}</p><p className="text-xs text-muted-foreground">{l.phone}{l.company ? ` · ${l.company}` : ""}</p></div></div></td>
+                <td className="px-4 py-2"><div className="flex items-center gap-2">{l.temperature && <span className={cn("h-2 w-2 rounded-full shrink-0", TEMP_TONE[l.temperature])} />}<div className="min-w-0"><p className="font-medium truncate max-w-[260px]">{l.name}</p><p className="text-xs text-muted-foreground break-words max-w-[260px]">{l.phone}{l.company ? ` · ${l.company}` : ""}</p></div></div></td>
                 <td className="px-4 py-2"><Badge className={cn("text-xs hover:opacity-100", STATUS_TONE[l.status])}>{l.status}</Badge>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <p className="text-xs text-red-600 dark:text-red-300 mt-1">Not lifting ×{l.attemptsSinceConnect}</p>}</td>
                 <td className="px-4 py-2 text-muted-foreground">{l.ownerName || "Unassigned"}</td>
                 <td className="px-4 py-2 text-xs text-muted-foreground whitespace-nowrap" data-testid="added-cell">{l.createdAt ? <><span className="text-foreground">{fmtDay(l.createdAt)}</span><br />by {addedByName(l)}</> : "–"}</td>
                 <td className="px-4 py-2 text-xs text-muted-foreground whitespace-nowrap" data-testid="assigned-cell">{l.assignedAt ? <>{fmtDay(l.assignedAt)}<br />{relative(l.assignedAt)}</> : "–"}</td>
                 <td className="px-4 py-2 text-right tabular-nums font-semibold">{l.frequency}</td>
                 <td className="px-4 py-2 text-xs text-muted-foreground">{l.lastTouchAt ? <>{relative(l.lastTouchAt)}<br />{fmtWhen(l.lastTouchAt)}</> : "never"}</td>
-                <td className="px-4 py-2"><span className={cn("rounded-full border px-2 py-1 text-xs font-medium", TONE[fu.tone])}>{fu.label}</span>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1 max-w-[220px]">{l.nextStep}</p>}</td>
+                <td className="px-4 py-2"><span className={cn("inline-block whitespace-nowrap rounded-full border px-2 py-1 text-xs font-medium", TONE[fu.tone])}>{fu.label}</span>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1 max-w-[220px]">{l.nextStep}</p>}</td>
               </tr>); })}
           </tbody>
         </table>

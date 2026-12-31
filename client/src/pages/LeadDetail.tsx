@@ -94,7 +94,7 @@ export default function LeadDetail() {
           {Number(lead.estimatedValue) > 0 && (
             <span className="flex items-center gap-1"><IndianRupee className="h-4 w-4" /><span className="font-medium text-foreground">{Number(lead.estimatedValue).toLocaleString("en-IN")}</span> Est. value</span>
           )}
-          {lead.contactName && <span className="flex items-center gap-1"><User className="h-4 w-4" />{lead.contactName}</span>}
+          {lead.contactName && <span className="flex min-w-0 items-center gap-1 break-all"><User className="h-4 w-4 shrink-0" />{lead.contactName}</span>}
           {lead.contactPhone && <a href={`tel:${String(lead.contactPhone).split(/[,/;|]/)[0].replace(/[^\d+]/g, "")}`} className="flex items-center gap-1 text-foreground hover:underline"><Phone className="h-4 w-4 text-muted-foreground" />{lead.contactPhone}</a>}
           {lead.contactEmail && <a href={`mailto:${lead.contactEmail}`} className="flex items-center gap-1 min-w-0 break-all text-foreground hover:underline"><Mail className="h-4 w-4 shrink-0 text-muted-foreground" />{lead.contactEmail}</a>}
         </div>
