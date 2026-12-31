@@ -40,7 +40,7 @@ export function AssigneePicker({
           aria-expanded={open}
           data-testid={testId}
           className={cn(
-            "flex w-full items-center justify-between rounded-md border border-input px-3 text-sm text-left",
+            "flex w-full items-center justify-between rounded-md border border-input px-4 text-sm text-left",
             className,
           )}
         >

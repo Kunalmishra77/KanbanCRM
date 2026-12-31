@@ -5,7 +5,7 @@ import { apiRequest } from "@/lib/queryClient";
 
 type Status = { ringing: boolean; slot?: "in" | "out"; snoozeUntil?: string | null };
 
-/** A phone-call style alarm from Anant. Only two ways to put it off (5 or 10 minutes) and one way to answer it. No close, no back. */
+/** A phone-call style alarm from Anant. Answer it by opening the CRM, or put it off (5 or 10 minutes). No close, no back. */
 export default function Alarm() {
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
@@ -52,6 +52,14 @@ export default function Alarm() {
     try { await apiRequest("POST", "/api/alarm/snooze", { minutes }); await qc.invalidateQueries({ queryKey: ["/api/alarm/status"] }); } catch { /* try again */ }
     setBusy(false);
   };
+  const openCrm = async () => {
+    setBusy(true);
+    try {
+      await apiRequest("POST", "/api/alarm/done");
+      qc.setQueryData(["/api/alarm/status"], { ringing: false });
+      setLocation("/", { replace: true });
+    } catch { setBusy(false); /* try again */ }
+  };
   const clock = (d: Date) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 
   return (
@@ -65,11 +73,11 @@ export default function Alarm() {
         {ringing && <><span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/20" /><span className="absolute inset-6 animate-ping rounded-full bg-emerald-400/20 [animation-delay:400ms]" /></>}
         <img src="/anant.png" alt="Anant Sanadhya" className="relative h-44 w-44 rounded-full border-4 border-white/30 object-cover shadow-2xl" />
       </div>
-      <div className="w-full max-w-sm space-y-3">
-        <p className="text-center text-base text-white/90">{slot === "in" ? "Give me your updates now." : "Give me your end of day update now."}</p>
-        <button onClick={() => setLocation("/update")} className="min-h-[56px] w-full rounded-2xl bg-emerald-500 text-lg font-semibold active:bg-emerald-600" data-testid="alarm-open">Open and fill this</button>
+      <div className="w-full max-w-sm space-y-4">
+        <p className="text-center text-base text-white/90">{slot === "in" ? "Update your work for today." : "Update your work before you leave."}</p>
+        <button disabled={busy} onClick={openCrm} className="min-h-[56px] w-full rounded-2xl bg-emerald-500 text-lg font-semibold active:bg-emerald-600 disabled:opacity-50" data-testid="alarm-open">Open the CRM</button>
         {ringing && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <button disabled={busy} onClick={() => snooze(5)} className="min-h-[52px] rounded-2xl bg-white/15 text-base font-medium active:bg-white/25 disabled:opacity-50" data-testid="alarm-snooze-5">Snooze 5 min</button>
             <button disabled={busy} onClick={() => snooze(10)} className="min-h-[52px] rounded-2xl bg-white/15 text-base font-medium active:bg-white/25 disabled:opacity-50" data-testid="alarm-snooze-10">Snooze 10 min</button>
           </div>

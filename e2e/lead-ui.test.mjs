@@ -86,7 +86,7 @@ for (const [vp, width, height] of [['phone', 390, 844], ['desktop', 1366, 768]])
 
   await page.goto(`${BASE}/global-kanban?board=me`);
   await page.getByTestId('board-title').waitFor();
-  await page.getByRole('tab', { name: /^To Do/ }).click();
+  await page.getByRole('tab', { name: /^Backlog/ }).click();
   ok((await text()).includes('Lead: Lead 0'), 'My Work shows the lead name');
   await shot('my-work');
 

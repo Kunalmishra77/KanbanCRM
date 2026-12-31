@@ -159,7 +159,7 @@ export function EditClientModal({ open, onOpenChange, client }: EditClientModalP
         </div>
 
         <ScrollArea className="max-h-[60vh]">
-          <div className="p-4 sm:p-6 space-y-5 bg-white/30 dark:bg-white/[0.05]">
+          <div className="p-4 sm:p-6 space-y-6 bg-white/30 dark:bg-white/[0.05]">
             <div className="space-y-2">
               <Label htmlFor="edit-client-name">Company Name *</Label>
               <Input
@@ -261,7 +261,7 @@ export function EditClientModal({ open, onOpenChange, client }: EditClientModalP
                 <Input
                   id="edit-revenue"
                   placeholder="0.00"
-                  className="macos-input pl-7"
+                  className="macos-input pl-8"
                   value={revenue}
                   onChange={(e) => setRevenue(e.target.value)}
                   type="text"
@@ -282,14 +282,14 @@ export function EditClientModal({ open, onOpenChange, client }: EditClientModalP
               />
             </div>
 
-            <div className="p-4 rounded-xl border border-purple-200 dark:border-purple-500/40 bg-purple-50/50 dark:bg-purple-500/20 space-y-3">
+            <div className="p-4 rounded-xl border border-purple-200 dark:border-purple-500/40 bg-purple-50/50 dark:bg-purple-500/20 space-y-4">
               <Label className="flex items-center gap-2 text-purple-700 dark:text-purple-300 font-medium">
                 <FileUp className="h-4 w-4" />
                 Proposal Document
               </Label>
 
               {proposalFile ? (
-                <div className="flex items-center gap-3 p-3 rounded-lg bg-white/60 dark:bg-white/[0.08] border border-purple-100 dark:border-purple-500/40">
+                <div className="flex items-center gap-4 p-4 rounded-lg bg-white/60 dark:bg-white/[0.08] border border-purple-100 dark:border-purple-500/40">
                   <FileText className="h-5 w-5 text-purple-600 dark:text-purple-300" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{proposalFile.name}</p>
@@ -306,7 +306,7 @@ export function EditClientModal({ open, onOpenChange, client }: EditClientModalP
                   </Button>
                 </div>
               ) : existingProposalName && !removeProposal ? (
-                <div className="flex items-center gap-3 p-3 rounded-lg bg-white/60 dark:bg-white/[0.08] border border-purple-100 dark:border-purple-500/40">
+                <div className="flex items-center gap-4 p-4 rounded-lg bg-white/60 dark:bg-white/[0.08] border border-purple-100 dark:border-purple-500/40">
                   <FileText className="h-5 w-5 text-purple-600 dark:text-purple-300" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{existingProposalName}</p>

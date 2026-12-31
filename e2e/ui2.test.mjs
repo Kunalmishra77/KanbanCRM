@@ -112,7 +112,7 @@ await step('lead board: drag a lead to another stage', async () => {
 await step('delete a story from its modal', async () => {
   await go('/global-kanban');
   await page.getByRole('tab', { name: /In Progress/ }).click();
-  await page.getByRole('button', { name: /View Details/ }).first().click();
+  await page.getByTestId('story-row').first().click();
   await page.getByRole('dialog').locator('button:has(svg.lucide-trash-2)').first().click();
   await page.getByRole('alertdialog').getByRole('button', { name: /Delete/ }).click();
   await page.waitForTimeout(1000);

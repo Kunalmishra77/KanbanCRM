@@ -33,13 +33,13 @@ export function DeskToday() {
   return (
     <Card className="macos-card border-none" data-testid="desk-today">
       <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><Headset className="h-4 w-4 text-primary" />My calling list</CardTitle></CardHeader>
-      <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
+      <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
         <div className="grid grid-cols-4 gap-2 text-center">
           {([["Overdue", s.overdue, s.overdue ? "text-red-600 dark:text-red-300" : ""], ["Due today", s.today, ""], ["Never called", s.never, s.never ? "text-amber-600 dark:text-amber-300" : ""], ["Done today", s.touches, "text-green-600 dark:text-green-300"]] as const).map(([l, v, tone]) => (
             <div key={l} className="min-w-0 rounded-xl border bg-card py-2"><p className={`text-xl font-bold tabular-nums ${tone}`}>{v}</p><p className="text-xs text-muted-foreground leading-tight">{l}</p></div>
           ))}
         </div>
-        <Button className="w-full h-11 gap-2" onClick={() => setLocation("/desk")} data-testid="desk-open">{waiting ? `Start calling · ${waiting} waiting` : "Open the Lead Desk"}</Button>
+        <Button className="w-full h-12 gap-2" onClick={() => setLocation("/desk")} data-testid="desk-open">{waiting ? `Start calling · ${waiting} waiting` : "Open the Lead Desk"}</Button>
       </CardContent>
     </Card>
   );

@@ -48,10 +48,10 @@ export function RepeatingTaskList() {
         <p className="text-center text-muted-foreground py-12">No repeating tasks yet.</p>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 min-[1800px]:grid-cols-3 gap-3 [&>*]:min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-2 min-[1800px]:grid-cols-3 gap-4 [&>*]:min-w-0">
         {(tasks as RecurringTask[]).map((t) => (
           <Card key={t.id} className={cn("rounded-xl border-border bg-card shadow-none", !t.active && "opacity-70")} data-testid={`rule-${t.title}`}>
-            <CardContent className="p-4 space-y-3">
+            <CardContent className="p-4 space-y-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 space-y-1">
                   <ClientTag id={partyId(t)} name={labelOf(t)} />
@@ -59,7 +59,7 @@ export function RepeatingTaskList() {
                 </div>
                 <Badge variant="outline" className={cn("shrink-0", t.active ? "border-green-300 dark:border-green-500/40 text-green-700 dark:text-green-300" : "border-border text-foreground/80")}>{t.active ? "Active" : "Paused"}</Badge>
               </div>
-              <div className="text-sm space-y-0.5">
+              <div className="text-sm space-y-1">
                 <p>{when(t)} · due {t.dueTime ? `${t.dueTime} India time` : "end of day"}</p>
                 <p className="text-muted-foreground break-words">For: {who(t)}</p>
               </div>

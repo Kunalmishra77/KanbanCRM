@@ -1,4 +1,5 @@
-import { COMMENT_COUNTS_FROM } from "../shared/attendance.js";
+import { COMMENT_COUNTS_FROM, OPEN_WORK_COUNTS_FROM } from "../shared/attendance.js";
+import { istDate } from "../shared/istDate.js";
 import {
   type User, type InsertUser, type UpsertUser, type UpdateUserProfile,
   type Client, type InsertClient, type UpdateClient,
@@ -103,7 +104,7 @@ export interface IStorage {
   deleteSalesReportByStory(storyId: string): Promise<boolean>;
   getDeskDayActs(userId: string, from: Date, to: Date): Promise<{ leadId: string; kind: string; outcome: string | null; statusAfter: string | null; repeat: boolean }[]>;
   getAgentixReportStory(userId: string, date: string): Promise<Story | undefined>;
-  getAttendanceDays(from: string, to: string, userIds?: string[]): Promise<{ days: { userId: string; date: string; stories: number; updated: number; commented: boolean }[]; marks: (typeof attendanceMarks.$inferSelect)[] }>;
+  getAttendanceDays(from: string, to: string, userIds?: string[]): Promise<{ days: { userId: string; date: string; stories: number; updated: number; commented: boolean; acted: boolean }[]; marks: (typeof attendanceMarks.$inferSelect)[] }>;
   setAttendanceMark(userId: string, date: string, mark: 'absent' | 'present' | null, by: { id: string; name: string }): Promise<void>;
   getSalesReports(from: string, to: string): Promise<(SalesReport & { storyTitle: string | null })[]>;
   getSalesPending(from: string, to: string): Promise<{ storyId: string; title: string; userId: string | null; occurrenceDate: string | null; status: string }[]>;
@@ -744,6 +745,8 @@ export class DatabaseStorage implements IStorage {
    *  and whether the person wrote a comment on any story that day (India time). */
   async getAttendanceDays(from: string, to: string, userIds?: string[]) {
     const commentsFrom = from > COMMENT_COUNTS_FROM ? from : COMMENT_COUNTS_FROM;
+    // the open-work rule only looks forward from the day it began, and never past today
+    const workFrom = from > OPEN_WORK_COUNTS_FROM ? from : OPEN_WORK_COUNTS_FROM, workTo = to < istDate() ? to : istDate();
     const only = (col: ReturnType<typeof sql>) => userIds ? sql`and ${col} in (${sql.join(userIds.map((i) => sql`${i}`), sql`, `)})` : sql``;
     const rows = await db.execute(sql`
       with daily as (
@@ -759,12 +762,32 @@ export class DatabaseStorage implements IStorage {
         from comments c
         where not c.is_system and to_char(c.created_at::timestamptz at time zone 'Asia/Kolkata', 'YYYY-MM-DD') between ${commentsFrom} and ${to} ${only(sql`c.author_id`)}
         group by 1, 2
+      ), acted as (
+        select a.user_id, to_char(a.created_at::timestamptz at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as date
+        from activity_log a
+        where a.entity_type = 'story' and a.action in ('created', 'updated', 'accepted', 'declined')
+          and to_char(a.created_at::timestamptz at time zone 'Asia/Kolkata', 'YYYY-MM-DD') between ${workFrom} and ${to} ${only(sql`a.user_id`)}
+        group by 1, 2
+      ), days as (
+        select to_char(g, 'YYYY-MM-DD') as date from generate_series(${workFrom}::date, ${workTo}::date, interval '1 day') g where extract(dow from g) <> 0
+      ), open_work as (
+        select s.assigned_to as user_id, days.date
+        from days
+        join stories s on to_char(s.created_at::timestamptz at time zone 'Asia/Kolkata', 'YYYY-MM-DD') <= days.date
+          and (s.status <> 'Done' or to_char(s.updated_at::timestamptz at time zone 'Asia/Kolkata', 'YYYY-MM-DD') >= days.date)
+        join users u on u.id = s.assigned_to and u.user_type <> 'founder'
+        where true ${only(sql`s.assigned_to`)}
+        group by 1, 2
+      ), everything as (
+        select user_id, date::text as date, stories, updated, false as commented, false as acted from daily
+        union all select user_id, date, 0, 0, true, false from commented
+        union all select user_id, date, 0, 0, false, true from acted
+        union all select user_id, date, 0, 0, false, false from open_work
       )
-      select coalesce(d.user_id, k.user_id) as user_id, coalesce(d.date::text, k.date) as date, coalesce(d.stories, 0) as stories,
-        coalesce(d.updated, 0) as updated, (k.user_id is not null) as commented
-      from daily d full outer join commented k on k.user_id = d.user_id and k.date = d.date::text`);
+      select user_id, date, sum(stories)::int as stories, sum(updated)::int as updated, bool_or(commented) as commented, bool_or(acted) as acted
+      from everything group by user_id, date`);
     const marks = await db.select().from(attendanceMarks).where(and(gte(attendanceMarks.markDate, from), lte(attendanceMarks.markDate, to)));
-    return { days: (rows as any as { user_id: string; date: string; stories: number; updated: number; commented: boolean }[]).map((r) => ({ userId: r.user_id, date: r.date, stories: Number(r.stories), updated: Number(r.updated), commented: !!r.commented })), marks };
+    return { days: (rows as any as { user_id: string; date: string; stories: number; updated: number; commented: boolean; acted: boolean }[]).map((r) => ({ userId: r.user_id, date: r.date, stories: Number(r.stories), updated: Number(r.updated), commented: !!r.commented, acted: !!r.acted })), marks };
   }
 
   async getCheckin(userId: string, date: string): Promise<Checkin | undefined> {

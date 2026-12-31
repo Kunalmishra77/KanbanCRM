@@ -110,20 +110,20 @@ export function NotificationsDropdown() {
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-full hover:bg-black/5 dark:hover:bg-white/10 relative h-9 w-9"
+          className="rounded-full hover:bg-black/5 dark:hover:bg-white/10 relative h-10 w-10"
           data-testid="button-notifications"
           aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
         >
           <Bell className="h-5 w-5 text-muted-foreground" />
           {unreadCount > 0 && (
-            <span data-testid="notification-badge" className="absolute top-1 right-1 min-w-4 h-4 px-0.5 rounded-full bg-red-500 border-2 border-background text-[10px] font-medium text-white flex items-center justify-center">
+            <span data-testid="notification-badge" className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 border-2 border-background text-[10px] font-medium text-white flex items-center justify-center">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[calc(100vw-2rem)] sm:w-96 p-0 macos-panel rounded-xl" align="end">
-        <div className="p-3 border-b border-black/5 dark:border-white/10">
+        <div className="p-4 border-b border-black/5 dark:border-white/10">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-semibold text-sm">Notifications</h3>
             {tab === "you" && unreadCount > 0 && (
@@ -139,7 +139,7 @@ export function NotificationsDropdown() {
                 type="button"
                 onClick={() => setTab(id)}
                 data-testid={`notif-tab-${id}`}
-                className={cn("rounded-md py-1.5 min-h-[32px] font-medium transition-colors", tab === id ? "bg-background shadow-sm text-foreground" : "text-muted-foreground")}
+                className={cn("rounded-md py-2 min-h-[32px] font-medium transition-colors", tab === id ? "bg-background shadow-sm text-foreground" : "text-muted-foreground")}
               >
                 {label}
               </button>
@@ -159,16 +159,16 @@ export function NotificationsDropdown() {
                     key={n.id}
                     type="button"
                     onClick={() => openItem(n)}
-                    className={cn("w-full text-left p-3 hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex gap-3 min-h-[56px]", !n.isRead && "bg-primary/[0.06]")}
+                    className={cn("w-full text-left p-4 hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex gap-4 min-h-[56px]", !n.isRead && "bg-primary/[0.06]")}
                     data-testid={`notification-${n.id}`}
                   >
-                    <div className="mt-0.5 shrink-0">{notificationIcon(n)}</div>
+                    <div className="mt-1 shrink-0">{notificationIcon(n)}</div>
                     <div className="flex-1 min-w-0">
                       <p className={cn("text-sm break-words", n.isRead ? "font-medium" : "font-semibold")}>{n.title}</p>
                       {n.message && <p className="text-xs text-muted-foreground break-words line-clamp-3">{n.message}</p>}
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</p>
+                      <p className="text-[11px] text-muted-foreground mt-1">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</p>
                     </div>
-                    {!n.isRead && <span className="mt-1.5 h-2 w-2 rounded-full bg-primary shrink-0" aria-label="Unread" />}
+                    {!n.isRead && <span className="mt-2 h-2 w-2 rounded-full bg-primary shrink-0" aria-label="Unread" />}
                   </button>
                 ))}
               </div>
@@ -180,9 +180,9 @@ export function NotificationsDropdown() {
           ) : (
             <div className="divide-y divide-black/5 dark:divide-white/10">
               {(activities as ActivityLog[]).map((activity) => (
-                <div key={activity.id} className="p-3" data-testid={`activity-${activity.id}`}>
-                  <div className="flex gap-3">
-                    <div className="mt-0.5">{getActivityIcon(activity.entityType, activity.action)}</div>
+                <div key={activity.id} className="p-4" data-testid={`activity-${activity.id}`}>
+                  <div className="flex gap-4">
+                    <div className="mt-1">{getActivityIcon(activity.entityType, activity.action)}</div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium break-words">{activity.details}</p>
                       <p className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}</p>

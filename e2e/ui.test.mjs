@@ -133,7 +133,7 @@ await step('move a story to another status with the dropdown', pooja, async () =
 await step('open a story, edit the title, add a comment', pooja, async () => {
   await go(pooja, '/global-kanban');
   await pooja.getByRole('tab', { name: /In Progress/ }).click();
-  await pooja.getByRole('button', { name: /View Details/ }).first().click();
+  await pooja.getByTestId('story-row').first().click();
   await pooja.getByRole('button', { name: 'Edit story' }).click();
   const title = pooja.getByRole('dialog').locator('input').first();
   await title.fill('Renamed by Pooja');

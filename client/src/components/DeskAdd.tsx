@@ -32,19 +32,19 @@ function AddOne({ users, onAdded }: { users: any[]; onAdded: (id: string) => voi
     });
   };
   return (
-    <Card className="macos-card border-none" data-testid="add-one"><CardContent className="p-4 space-y-3">
+    <Card className="macos-card border-none" data-testid="add-one"><CardContent className="p-4 space-y-4">
       <h3 className="font-semibold">Add one lead</h3>
-      <div className="grid sm:grid-cols-2 gap-3">
-        <div className="space-y-1.5"><Label htmlFor="a-name">Name</Label><Input id="a-name" value={f.name} onChange={set("name")} className="h-10" data-testid="add-name" /></div>
-        <div className="space-y-1.5"><Label htmlFor="a-phone">Phone</Label><Input id="a-phone" value={f.phone} onChange={set("phone")} inputMode="tel" className="h-10" data-testid="add-phone" /></div>
-        <div className="space-y-1.5"><Label htmlFor="a-company">Business / company</Label><Input id="a-company" value={f.company} onChange={set("company")} className="h-10" /></div>
-        <div className="space-y-1.5"><Label htmlFor="a-email">Email</Label><Input id="a-email" value={f.email} onChange={set("email")} className="h-10" /></div>
-        <div className="space-y-1.5"><Label htmlFor="a-source">Source</Label><select id="a-source" value={f.source} onChange={set("source")} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm">{DESK_SOURCES.map((s) => <option key={s}>{s}</option>)}</select></div>
-        <div className="space-y-1.5"><Label htmlFor="a-temp">Temperature</Label><select id="a-temp" value={f.temperature} onChange={set("temperature")} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm"><option value="">Not sure</option>{DESK_TEMPS.map((s) => <option key={s}>{s}</option>)}</select></div>
-        <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="a-owner">Who calls</Label><select id="a-owner" value={f.ownerId} onChange={set("ownerId")} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm">{owners.map((u) => <option key={u.id} value={u.id}>{`${u.firstName || ""} ${u.lastName || ""}`.trim()}{noDesk(u) ? " (no Lead Desk access)" : ""}</option>)}</select></div>
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div className="space-y-2"><Label htmlFor="a-name">Name</Label><Input id="a-name" value={f.name} onChange={set("name")} className="h-10" data-testid="add-name" /></div>
+        <div className="space-y-2"><Label htmlFor="a-phone">Phone</Label><Input id="a-phone" value={f.phone} onChange={set("phone")} inputMode="tel" className="h-10" data-testid="add-phone" /></div>
+        <div className="space-y-2"><Label htmlFor="a-company">Business / company</Label><Input id="a-company" value={f.company} onChange={set("company")} className="h-10" /></div>
+        <div className="space-y-2"><Label htmlFor="a-email">Email</Label><Input id="a-email" value={f.email} onChange={set("email")} className="h-10" /></div>
+        <div className="space-y-2"><Label htmlFor="a-source">Source</Label><select id="a-source" value={f.source} onChange={set("source")} className="w-full h-10 rounded-md border border-input bg-transparent px-4 text-sm">{DESK_SOURCES.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div className="space-y-2"><Label htmlFor="a-temp">Temperature</Label><select id="a-temp" value={f.temperature} onChange={set("temperature")} className="w-full h-10 rounded-md border border-input bg-transparent px-4 text-sm"><option value="">Not sure</option>{DESK_TEMPS.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div className="space-y-2 sm:col-span-2"><Label htmlFor="a-owner">Who calls</Label><select id="a-owner" value={f.ownerId} onChange={set("ownerId")} className="w-full h-10 rounded-md border border-input bg-transparent px-4 text-sm">{owners.map((u) => <option key={u.id} value={u.id}>{`${u.firstName || ""} ${u.lastName || ""}`.trim()}{noDesk(u) ? " (no Lead Desk access)" : ""}</option>)}</select></div>
       </div>
       {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300" data-testid="add-error">{error} {dupId && <button type="button" className="underline text-primary" onClick={() => onAdded(dupId)}>Open it</button>}</p>}
-      <Button onClick={submit} disabled={create.isPending} className="min-h-[44px]" data-testid="add-submit">{create.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Add lead</Button>
+      <Button onClick={submit} disabled={create.isPending} className="min-h-[48px]" data-testid="add-submit">{create.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Add lead</Button>
     </CardContent></Card>
   );
 }
@@ -91,8 +91,8 @@ function Import({ onDone }: { onDone: () => void }) {
   return (
     <Card className="macos-card border-none" data-testid="import"><CardContent className="p-4 space-y-4">
       <div><h3 className="font-semibold">Import many leads</h3><p className="text-sm text-muted-foreground">First row = headings (Name, Phone, Status, Remarks…). Repeated numbers are skipped.</p></div>
-      <div className="grid sm:grid-cols-2 gap-3">
-        <button type="button" onClick={() => fileRef.current?.click()} className="rounded-xl border-2 border-dashed p-5 text-center hover:bg-muted/40 min-h-[96px]" data-testid="pick-file">
+      <div className="grid sm:grid-cols-2 gap-4">
+        <button type="button" onClick={() => fileRef.current?.click()} className="rounded-xl border-2 border-dashed p-6 text-center hover:bg-muted/40 min-h-[96px]" data-testid="pick-file">
           <FileSpreadsheet className="h-6 w-6 mx-auto text-primary mb-1" /><span className="block text-sm font-medium">Choose an Excel or CSV file</span><span className="text-xs text-muted-foreground">.xlsx · .csv</span>
         </button>
         <input ref={fileRef} type="file" accept=".xlsx,.csv,.tsv,.txt" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} data-testid="file-input" />
@@ -105,7 +105,7 @@ function Import({ onDone }: { onDone: () => void }) {
       {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300" data-testid="import-error">{error}</p>}
 
       {parsed && check && (
-        <div className="space-y-3 rounded-xl border p-3" data-testid="import-preview">
+        <div className="space-y-4 rounded-xl border p-4" data-testid="import-preview">
           <p className="font-medium">I read {check.rows} leads{parsed.blank ? ` (${parsed.blank} empty rows ignored)` : ""}:</p>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-green-100 dark:bg-green-500/20 py-2"><p className="text-xl font-bold" data-testid="pv-new">{check.added}</p><p className="text-xs">new</p></div>
@@ -116,13 +116,13 @@ function Import({ onDone }: { onDone: () => void }) {
           <div className="overflow-x-auto"><table className="w-full text-xs min-w-[420px]"><thead className="text-muted-foreground"><tr><th className="text-left py-1">Name</th><th className="text-left">Phone</th><th className="text-left">Status</th><th className="text-left">Owner</th><th className="text-right">History</th></tr></thead>
             <tbody>{sample.map((l) => <tr key={l.rowNo} className="border-t"><td className="py-1 truncate max-w-[150px]">{l.name}</td><td>{l.phone}</td><td>{l.status}</td><td>{l.ownerName ?? "—"}</td><td className="text-right">{l.history.length}</td></tr>)}</tbody></table></div>
           <p className="text-xs text-muted-foreground">Long remarks are split into dated history entries. Calls made in your sheet become each lead's starting frequency.</p>
-          <Button onClick={commit} disabled={imp.isPending || check.added === 0} className="min-h-[44px] gap-2" data-testid="import-commit"><Upload className="h-4 w-4" />Import {check.added} new lead{check.added === 1 ? "" : "s"}</Button>
+          <Button onClick={commit} disabled={imp.isPending || check.added === 0} className="min-h-[48px] gap-2" data-testid="import-commit"><Upload className="h-4 w-4" />Import {check.added} new lead{check.added === 1 ? "" : "s"}</Button>
         </div>
       )}
       {done && (
-        <div className="rounded-xl border border-green-300 dark:border-green-500/40 bg-green-50 dark:bg-green-500/10 p-3 space-y-2" data-testid="import-done">
+        <div className="rounded-xl border border-green-300 dark:border-green-500/40 bg-green-50 dark:bg-green-500/10 p-4 space-y-2" data-testid="import-done">
           <p className="font-medium flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-green-600" />{done.added} leads added · {done.duplicates} were already there · {done.skipped} skipped</p>
-          <Button onClick={onDone} className="min-h-[44px]">Start calling</Button>
+          <Button onClick={onDone} className="min-h-[48px]">Start calling</Button>
         </div>
       )}
       {history.length > 0 && (

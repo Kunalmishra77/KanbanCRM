@@ -27,11 +27,11 @@ function Card({ c, tone, showOwner, onOpen, kind }: { c: DemoCard & { demoConfir
   const reminder = `Hi ${first(c.name)}, a reminder about your AGENTiX demo ${dayWord} at ${t ? fmtTime(t) : ""}. Please reply to confirm you will be available.`;
   const followUp = `Hi ${first(c.name)}, thank you for your time in the demo. Do you have any questions, or shall we go ahead and get you started?`;
   return (
-    <li className={cn("rounded-xl border p-3 space-y-2", tone)} data-testid={`demo-card-${kind}`}>
+    <li className={cn("rounded-xl border p-4 space-y-2", tone)} data-testid={`demo-card-${kind}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <button type="button" onClick={() => onOpen(c.id)} className="text-left min-w-0">
-          <p className="font-semibold leading-tight truncate">{c.temperature && <span className={cn("inline-block h-2 w-2 rounded-full mr-1.5", TEMP_TONE[c.temperature])} />}{c.name}{c.company ? <span className="font-normal text-muted-foreground"> · {c.company}</span> : null}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="font-semibold leading-tight truncate">{c.temperature && <span className={cn("inline-block h-2 w-2 rounded-full mr-2", TEMP_TONE[c.temperature])} />}{c.name}{c.company ? <span className="font-normal text-muted-foreground"> · {c.company}</span> : null}</p>
+          <p className="text-xs text-muted-foreground mt-1">
             {kind === "convert"
               ? <>Demo {c.daysSinceDemo === null ? "done" : c.daysSinceDemo === 0 ? "done today" : `${c.daysSinceDemo} day${c.daysSinceDemo === 1 ? "" : "s"} ago`} · {c.followUpOverdue ? <b className="text-red-600 dark:text-red-300">{c.nextFollowUpAt ? `follow-up overdue ${relative(c.nextFollowUpAt).replace(" ago", "")}` : "no follow-up set"}</b> : <>next call {fmtWhen(c.nextFollowUpAt)}</>}</>
               : <>{t ? <b className="text-foreground">{fmtWhen(t)}</b> : <b className="text-red-600">time not set</b>}{t && ` · ${relative(t)}`}{c.demoByName ? ` · given by ${c.demoByName}` : ""}</>}
@@ -39,20 +39,20 @@ function Card({ c, tone, showOwner, onOpen, kind }: { c: DemoCard & { demoConfir
           </p>
         </button>
         {kind === "coming" && (c.demoConfirmedAt
-          ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300" data-testid="demo-confirmed-badge"><ShieldCheck className="h-3.5 w-3.5" />Client confirmed</span>
-          : <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="demo-unconfirmed-badge">Not confirmed yet</span>)}
+          ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300" data-testid="demo-confirmed-badge"><ShieldCheck className="h-4 w-4" />Client confirmed</span>
+          : <span className="rounded-full bg-amber-500/15 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="demo-unconfirmed-badge">Not confirmed yet</span>)}
       </div>
       {c.nextStep && kind !== "result" && <p className="text-xs text-muted-foreground">Next: {c.nextStep}</p>}
-      <div className="flex flex-wrap gap-1.5">
-        <Button asChild size="sm" variant={kind === "coming" ? "default" : "outline"} className="h-9 gap-1.5"><a href={telLink(c.phone)} data-testid="demo-call"><Phone className="h-3.5 w-3.5" />Call</a></Button>
-        <Button asChild size="sm" variant="outline" className="h-9 gap-1.5"><a href={wa(c.phone, kind === "convert" ? followUp : reminder)} target="_blank" rel="noreferrer" data-testid="demo-wa"><MessageCircle className="h-3.5 w-3.5" />{kind === "convert" ? "WhatsApp follow-up" : "WhatsApp reminder"}</a></Button>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild size="sm" variant={kind === "coming" ? "default" : "outline"} className="h-10 gap-2"><a href={telLink(c.phone)} data-testid="demo-call"><Phone className="h-4 w-4" />Call</a></Button>
+        <Button asChild size="sm" variant="outline" className="h-10 gap-2"><a href={wa(c.phone, kind === "convert" ? followUp : reminder)} target="_blank" rel="noreferrer" data-testid="demo-wa"><MessageCircle className="h-4 w-4" />{kind === "convert" ? "WhatsApp follow-up" : "WhatsApp reminder"}</a></Button>
         {kind === "coming" && (
-          <Button size="sm" variant="outline" className="h-9 gap-1.5" disabled={confirm.isPending} data-testid="demo-confirm-btn"
+          <Button size="sm" variant="outline" className="h-10 gap-2" disabled={confirm.isPending} data-testid="demo-confirm-btn"
             onClick={() => confirm.mutate({ id: c.id, confirmed: !c.demoConfirmedAt }, { onError: (e: Error) => toast({ title: "Could not save", description: e.message, variant: "destructive" }) })}>
-            <CheckCircle2 className="h-3.5 w-3.5" />{c.demoConfirmedAt ? "Undo confirmed" : "Client confirmed"}
+            <CheckCircle2 className="h-4 w-4" />{c.demoConfirmedAt ? "Undo confirmed" : "Client confirmed"}
           </Button>
         )}
-        <Button size="sm" variant={kind === "coming" ? "ghost" : "default"} className="h-9" onClick={() => onOpen(c.id)} data-testid="demo-open">{kind === "result" ? "Log the result" : kind === "convert" ? "Log the follow-up" : "Open"}</Button>
+        <Button size="sm" variant={kind === "coming" ? "ghost" : "default"} className="h-10" onClick={() => onOpen(c.id)} data-testid="demo-open">{kind === "result" ? "Log the result" : kind === "convert" ? "Log the follow-up" : "Open"}</Button>
       </div>
     </li>
   );
@@ -63,7 +63,7 @@ function Section({ title, tone, items, empty, ...rest }: { title: string; tone: 
   return (
     <section className="space-y-2" data-testid={`demo-section-${rest.kind}-${title.replace(/\W+/g, "").toLowerCase()}`}>
       <h3 className="font-semibold text-sm">{title} <span className="text-muted-foreground font-normal">· {items.length}</span></h3>
-      {items.length ? <ul className="grid gap-2 lg:grid-cols-2">{items.map((c) => <Card key={c.id} c={c as any} tone={tone} {...rest} />)}</ul> : <p className="text-sm text-muted-foreground rounded-lg border border-dashed p-3">{empty}</p>}
+      {items.length ? <ul className="grid gap-2 lg:grid-cols-2">{items.map((c) => <Card key={c.id} c={c as any} tone={tone} {...rest} />)}</ul> : <p className="text-sm text-muted-foreground rounded-lg border border-dashed p-4">{empty}</p>}
     </section>
   );
 }
@@ -81,14 +81,14 @@ export function DeskDemos({ leads, users, isManager, onOpen }: { leads: DeskLead
   }, [leads]);
   const showOwner = who === "all";
   const common = { showOwner, onOpen };
-  const stat = (label: string, value: number, tone = "") => <div className="rounded-xl border bg-card p-3 text-center"><p className={cn("text-2xl font-bold tabular-nums", tone)}>{value}</p><p className="text-xs text-muted-foreground leading-tight">{label}</p></div>;
+  const stat = (label: string, value: number, tone = "") => <div className="rounded-xl border bg-card p-4 text-center"><p className={cn("text-2xl font-bold tabular-nums", tone)}>{value}</p><p className="text-xs text-muted-foreground leading-tight">{label}</p></div>;
   return (
-    <div className="space-y-5" data-testid="desk-demos">
+    <div className="space-y-6" data-testid="desk-demos">
       <p className="text-sm text-muted-foreground" data-testid="demos-how">1) <b>Confirm</b> the demo · 2) <b>Log the result</b> · 3) <b>Follow up</b> until they buy or say no.</p>
       {isManager && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted-foreground">Show:</span>
-          {[{ id: "all", name: "Everyone" }, ...people].map((p: any) => <button key={p.id} type="button" onClick={() => setWho(p.id)} aria-pressed={who === p.id} data-testid={`demos-who-${p.id}`} className={cn("h-9 rounded-lg border px-3 text-sm", who === p.id ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")}>{p.name}{p.id !== "all" && p.b.attention > 0 && <span className="ml-1.5 rounded-full bg-red-500 px-1.5 text-xs text-white">{p.b.attention}</span>}</button>)}
+          {[{ id: "all", name: "Everyone" }, ...people].map((p: any) => <button key={p.id} type="button" onClick={() => setWho(p.id)} aria-pressed={who === p.id} data-testid={`demos-who-${p.id}`} className={cn("h-10 rounded-lg border px-4 text-sm", who === p.id ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")}>{p.name}{p.id !== "all" && p.b.attention > 0 && <span className="ml-2 rounded-full bg-red-500 px-2 text-xs text-white">{p.b.attention}</span>}</button>)}
         </div>
       )}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

@@ -44,7 +44,7 @@ export function AnnouncementGate() {
         onEscapeKeyDown={(e) => e.preventDefault()}
         data-testid="announcement-gate"
       >
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-4">
           <span className="h-10 w-10 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center"><Megaphone className="h-5 w-5" /></span>
           <div className="min-w-0 space-y-1">
             <p className="text-xs font-medium uppercase tracking-wider text-primary">
@@ -61,7 +61,7 @@ export function AnnouncementGate() {
         </div>
         {/* wrapped: the dialog hides its own direct-child buttons (the close ✕), this one must stay */}
         <div>
-          <Button className="w-full h-11" onClick={acknowledge} data-testid="announcement-ack">
+          <Button className="w-full h-12" onClick={acknowledge} data-testid="announcement-ack">
             Got it{pending.length > 1 ? " · next" : ""}
           </Button>
         </div>

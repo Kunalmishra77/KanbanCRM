@@ -121,7 +121,7 @@ console.log('\n@mention on a phone');
   await step('typing @ offers teammates; picking one inserts the full name; posting saves it', p, async () => {
     await go(p, '/global-kanban');
     await p.getByRole('tab', { name: /Review/ }).click();
-    await p.getByRole('button', { name: /View Details/ }).first().click();
+    await p.getByTestId('story-row').first().click();
     await p.getByRole('tab', { name: /Comments/ }).click();
     const box = p.getByTestId('input-comment');
     await box.click();

@@ -1,5 +1,5 @@
 // Anant's alarm. Office ends at 7 pm IST. From 6:45 pm (slot "out") every person gets a push that rings
-// until they answer Anant in the daily chat. They can only snooze for 5 or 10 minutes; the push comes again after that.
+// until they open the CRM from it. They can only snooze for 5 or 10 minutes; the push comes again after that.
 import type { Express } from "express";
 import webpush from "web-push";
 import { and, eq } from "drizzle-orm";
@@ -39,8 +39,8 @@ const realSender: Sender = async (sub, payload) => {
 };
 
 const MESSAGE: Record<Slot, string> = {
-  in: "Office has started. Open the app and give me your update now.",
-  out: "Office is closing. Open the app and give me your end of day update now.",
+  in: "Office has started. Open the CRM and update your work.",
+  out: "Office is closing. Open the CRM and update your work before you leave.",
 };
 
 async function stateOf(userId: string, date: string, slot: Slot) {
@@ -58,7 +58,7 @@ export async function ringingFor(userId: string, now = new Date()) {
   return { ringing: !snoozed, slot: a.slot, snoozeUntil: snoozed ? new Date(st!.snoozeUntil!).toISOString() : null };
 }
 
-/** The person answered Anant in the chat: the current alarm is done. */
+/** The person opened the CRM from the alarm: it is done for the day. */
 export async function markAlarmDone(userId: string, now = new Date()) {
   const a = activeSlot(now);
   if (!a) return;
@@ -81,7 +81,7 @@ export async function alarmTick(now = new Date(), send: Sender = realSender): Pr
     if (st?.doneAt) continue;
     const due = st?.snoozeUntil ? new Date(st.snoozeUntil).getTime() <= now.getTime() : !st?.lastSentAt || now.getTime() - new Date(st.lastSentAt).getTime() >= GAP_MS;
     if (!due) continue;
-    const payload = { title: "Anant Sanadhya", body: MESSAGE[a.slot], slot: a.slot, tag: "anant-alarm", url: "/alarm" };
+    const payload = { title: "Anant Sanadhya", body: MESSAGE[a.slot], slot: a.slot, tag: "anant-alarm", url: "/?alarm=open" };
     let any = false;
     for (const s of list) {
       const r = await send(s, payload);
@@ -109,6 +109,9 @@ export function registerAlarmRoutes(app: Express, isAuthenticated: any) {
   app.get("/api/alarm/key", isAuthenticated, (_req, res) => res.json({ key: vapidReady() ? process.env.VAPID_PUBLIC_KEY : null }));
   app.get("/api/alarm/status", isAuthenticated, async (req: any, res) => {
     try { res.json(await ringingFor(req.user.id, nowOf(req))); } catch (e) { console.error("Alarm status error:", e); res.status(500).json({ error: "Could not read the alarm" }); }
+  });
+  app.post("/api/alarm/done", isAuthenticated, async (req: any, res) => {
+    try { await markAlarmDone(req.user.id, nowOf(req)); res.json({ ok: true }); } catch (e) { console.error("Alarm done error:", e); res.status(500).json({ error: "Could not stop the alarm" }); }
   });
   app.post("/api/alarm/snooze", isAuthenticated, async (req: any, res) => {
     try {
@@ -139,6 +142,5 @@ export function registerAlarmRoutes(app: Express, isAuthenticated: any) {
       const rang = await alarmTick(nowOf(req), async (sub) => { sent.push(sub.endpoint); return "ok"; });
       res.json({ rang, sent });
     });
-    app.post("/api/alarm/_done", isAuthenticated, async (req: any, res) => { await markAlarmDone(req.user.id, nowOf(req)); res.json({ ok: true }); });
   }
 }

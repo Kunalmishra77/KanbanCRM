@@ -6,6 +6,7 @@ import { Clock, AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { Story } from "@shared/schema";
 import { cn } from "@/lib/utils";
 import { ClientTag } from "./ClientTag";
+import { dueWords, preview } from "@/lib/storyWords";
 import { partyId } from "@shared/party";
 import { format, differenceInHours } from "date-fns";
 import { getStoryBottleneck } from "@/lib/bottleneck";
@@ -85,6 +86,7 @@ export function StoryCard({ story, index, onClick, clientName }: StoryCardProps)
   const by = assignedByLabel(story as any, users as any[]);
   const byLong = assignedByLabel(story as any, users as any[], true);
   const status = getDeadlineStatus(story);
+  const due = dueWords(story);
   const styles = DEADLINE_STYLES[status];
 
   const priorityLabel = story.priority === 'Medium' ? 'Med' : story.priority || "—";
@@ -118,7 +120,7 @@ export function StoryCard({ story, index, onClick, clientName }: StoryCardProps)
           {...provided.draggableProps}
           {...provided.dragHandleProps}
           className={cn(
-            "mb-3 group outline-none",
+            "mb-4 group outline-none",
             snapshot.isDragging && "z-50 opacity-95"
           )}
           style={provided.draggableProps.style}
@@ -152,50 +154,43 @@ export function StoryCard({ story, index, onClick, clientName }: StoryCardProps)
               snapshot.isDragging && "ring-2 ring-ring"
             )}
           >
-            <CardContent className="p-3 space-y-2">
+            <CardContent className="p-4 space-y-2">
               {clientName && <ClientTag id={partyId(story)} name={clientName} />}
               <h4 className={cn(
-                "text-sm leading-snug line-clamp-2 break-words",
+                "text-sm font-semibold leading-6 line-clamp-2 break-words",
                 styles.titleClass || "text-foreground"
               )} title={story.title}>
                 {story.title}
               </h4>
+              {preview(story) && <p className="text-xs text-muted-foreground line-clamp-2 break-words" data-testid="story-preview">{preview(story)}</p>}
 
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 {status === 'done' && (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
+                  <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
                 )}
-                {story.dueDate && (
-                  <span className={cn("inline-flex items-center gap-1", styles.dateClass)}>
-                    <Clock className="h-3 w-3" />
-                    {format(new Date(story.dueDate), "MMM d")}
-                  </span>
-                )}
-                {bottleneck && (
-                  <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 font-medium whitespace-nowrap", bottleneck.color)}>
+                <span className={cn("inline-flex items-center gap-1", due.tone === 'late' ? "text-destructive font-semibold" : due.tone === 'soon' ? "text-amber-700 dark:text-amber-300 font-semibold" : "")}>
+                  <Clock className="h-3 w-3" />
+                  {due.text}
+                </span>
+                {bottleneck && bottleneck.type !== 'Overdue' && (
+                  <span className={cn("inline-flex items-center gap-1 rounded-md border px-2 font-medium whitespace-nowrap", bottleneck.color)}>
                     <AlertTriangle className="h-3 w-3" />
                     {bottleneck.type}
-                  </span>
-                )}
-                {!bottleneck && styles.badge && (
-                  <span className={cn("inline-flex items-center rounded-md border px-1.5 font-medium whitespace-nowrap", styles.badge.className)}>
-                    {styles.badge.icon}
-                    {styles.badge.label}
                   </span>
                 )}
                 <span className={cn(story.priority === 'High' && "font-medium text-foreground")}>{priorityLabel}</span>
               </div>
 
               {story.tags.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   {story.tags.map(tag => (
-                    <span key={tag} className="max-w-[140px] truncate rounded bg-muted px-1.5" title={tag}>{tag}</span>
+                    <span key={tag} className="max-w-[140px] truncate rounded bg-muted px-2" title={tag}>{tag}</span>
                   ))}
                 </div>
               )}
 
               {assignee && (
-                <div className="flex items-center justify-end gap-1.5 min-w-0" title={`Assigned to ${assignee.name}${byLong ? ` · ${byLong}` : ""}`}>
+                <div className="flex items-center justify-end gap-2 min-w-0" title={`Assigned to ${assignee.name}${byLong ? ` · ${byLong}` : ""}`}>
                   {by && <span className="text-xs text-muted-foreground truncate" data-testid="card-assigned-by">{by}</span>}
                   <Avatar className="h-6 w-6 shrink-0">
                     <AvatarImage src={assignee.avatarUrl} />

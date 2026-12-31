@@ -1,4 +1,4 @@
-import { Switch, Route, useLocation } from "wouter";
+import { Switch, Route, useLocation, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -9,7 +9,6 @@ import Login from "@/pages/Login";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { startPersistedCache } from "@/lib/persistCache";
 import { useLiveSync } from "@/lib/liveSync";
-import { rememberScreen } from "@/lib/lastScreen";
 import { syncServerTime } from "@/lib/serverTime";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { roleOf } from "@shared/roles";
@@ -19,7 +18,6 @@ import AlarmEnable from "@/components/AlarmEnable";
 
 // Each page is its own chunk so the first screen only downloads what it shows
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
-const DailyChat = lazy(() => import("@/pages/DailyChat"));
 const Alarm = lazy(() => import("@/pages/Alarm"));
 const GlobalKanban = lazy(() => import("@/pages/GlobalKanban"));
 const Clients = lazy(() => import("@/pages/Clients"));
@@ -62,26 +60,12 @@ function ProtectedRoute({ component: Component, bare, ...rest }: any) {
   return (
     <Layout>
       {checkIn}
-      <div className="px-4 pt-3 md:px-8"><AlarmEnable /></div>
+      <div className="px-4 pt-4 md:px-8"><AlarmEnable /></div>
       <Suspense fallback={<div className="h-[50vh] flex items-center justify-center text-sm text-muted-foreground">Loading…</div>}>
         <Component {...rest} />
       </Suspense>
     </Layout>
   );
-}
-
-// Employees land on the simple daily chat; the full app is still one tap away
-function Home() {
-  const { user } = useAuth();
-  const [, setLocation] = useLocation();
-  // Only when the app is opened: later taps on "Dashboard" go to the dashboard
-  const [toChat] = useState(() => {
-    if (sessionStorage.getItem("crm-landed")) return false;
-    const pref = localStorage.getItem("crm-home"); // "chat" | "dashboard", chosen by the person
-    return pref ? pref === "chat" : ["employee", "hr", "accountant"].includes(roleOf(user));
-  });
-  useEffect(() => { sessionStorage.setItem("crm-landed", "1"); if (toChat) setLocation("/update"); }, [toChat, setLocation]);
-  return toChat ? null : <Dashboard />;
 }
 
 function Router() {
@@ -92,11 +76,10 @@ function Router() {
       <Route path="/alarm">
         <ProtectedRoute component={Alarm} bare />
       </Route>
-      <Route path="/update">
-        <ProtectedRoute component={DailyChat} bare />
-      </Route>
+      {/* the daily chat is gone: old bookmarks land on the dashboard */}
+      <Route path="/update"><Redirect to="/" /></Route>
       <Route path="/">
-        <ProtectedRoute component={Home} />
+        <ProtectedRoute component={Dashboard} />
       </Route>
       <Route path="/global-kanban">
         <ProtectedRoute component={GlobalKanban} />
@@ -163,7 +146,6 @@ function Router() {
 
 function LiveSync() {
   const [path] = useLocation();
-  useEffect(() => rememberScreen(path), [path]); // tells Anant what you were looking at
   const { user } = useAuth();
   useEffect(() => { void syncServerTime(); const t = setInterval(() => void syncServerTime(), 10 * 60_000); return () => clearInterval(t); }, []);
   useLiveSync(!!user);

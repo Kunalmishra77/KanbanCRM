@@ -32,7 +32,7 @@ const HEALTH: Record<Health, { label: string; dot: string; chip: string }> = {
 function Chip({ health }: { health: Health }) {
   const h = HEALTH[health];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs border rounded-full px-2 py-0.5 shrink-0 whitespace-nowrap", h.chip)}>
+    <span className={cn("inline-flex items-center gap-2 text-xs border rounded-full px-2 py-1 shrink-0 whitespace-nowrap", h.chip)}>
       <span className={cn("h-1.5 w-1.5 rounded-full", h.dot)} />{h.label}
     </span>
   );
@@ -108,7 +108,7 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
 
   return (
     <section className="space-y-4" data-testid="founder-overview">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           <p className="text-xs text-muted-foreground min-h-[16px]">
@@ -118,7 +118,7 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
         <div className="inline-flex rounded-xl border bg-muted/30 p-1 overflow-x-auto max-w-full" role="tablist" aria-label="Period">
           {PERIODS.map((p) => (
             <button key={p.id} role="tab" aria-selected={period === p.id} onClick={() => setPeriod(p.id)} data-testid={`period-${p.id}`}
-              className={cn("shrink-0 min-h-[36px] px-3 rounded-lg border text-sm font-medium transition-colors", period === p.id ? "bg-card border-border text-foreground" : "border-transparent text-muted-foreground")}>
+              className={cn("shrink-0 min-h-[40px] px-4 rounded-lg border text-sm font-medium transition-colors", period === p.id ? "bg-card border-border text-foreground" : "border-transparent text-muted-foreground")}>
               {p.label}
             </button>
           ))}
@@ -127,9 +127,9 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
       {period === "custom" && (
         <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="overview-range">
           <span className="text-muted-foreground">From</span>
-          <input type="date" value={rangeFrom} max={rangeTo} onChange={(e) => e.target.value && setRangeFrom(e.target.value)} className="h-9 rounded-lg border border-border bg-background px-2" data-testid="overview-from" aria-label="From date" />
+          <input type="date" value={rangeFrom} max={rangeTo} onChange={(e) => e.target.value && setRangeFrom(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-2" data-testid="overview-from" aria-label="From date" />
           <span className="text-muted-foreground">to</span>
-          <input type="date" value={rangeTo} min={rangeFrom} onChange={(e) => e.target.value && setRangeTo(e.target.value)} className="h-9 rounded-lg border border-border bg-background px-2" data-testid="overview-to" aria-label="To date" />
+          <input type="date" value={rangeTo} min={rangeFrom} onChange={(e) => e.target.value && setRangeTo(e.target.value)} className="h-10 rounded-lg border border-border bg-background px-2" data-testid="overview-to" aria-label="To date" />
           {[{ l: "Last 7 days", d: 6 }, { l: "Last 30 days", d: 29 }].map((q) => (
             <button key={q.l} type="button" className="text-xs underline min-h-[32px]" onClick={() => { setRangeFrom(ymdLocal(new Date(Date.now() - q.d * 86400000))); setRangeTo(ymdLocal(new Date())); }}>{q.l}</button>
           ))}
@@ -139,7 +139,7 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
       {(error || (data && !valid)) && <p className="text-sm text-red-600 dark:text-red-300">Could not load the overview{error ? `: ${(error as Error).message}` : "."}</p>}
 
       {!valid && !error && (
-        <div className="space-y-3" aria-busy={isLoading}>
+        <div className="space-y-4" aria-busy={isLoading}>
           <Placeholder h="h-[72px]" /><Placeholder h="h-[88px]" /><Placeholder h="h-[320px]" />
         </div>
       )}
@@ -147,7 +147,7 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
       {data && valid && (
         <>
           {/* 1. Needs attention: only what needs someone to act. Late client work is red; missed routines orange. */}
-          <div className="rounded-xl border bg-card p-3" data-testid="needs-attention">
+          <div className="rounded-xl border bg-card p-4" data-testid="needs-attention">
             <p className="text-xs font-semibold text-muted-foreground mb-2">Needs attention</p>
             <div className="flex flex-wrap gap-2">
               {[
@@ -159,7 +159,7 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
                 { key: "requests", n: data.summary.pendingRequests || 0, label: "leave / WFH requests to approve", icon: CalendarClock, tone: "text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/15 border-sky-200 dark:border-sky-500/30", go: () => setLocation("/services") },
               ].filter((x) => x.n > 0).map((x) => (
                 <button key={x.key} type="button" onClick={x.go} data-testid={`summary-${x.key}`}
-                  className={cn("inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 min-h-[40px] text-left text-sm font-medium hover:brightness-95 transition-colors", x.tone)}>
+                  className={cn("inline-flex items-center gap-2 rounded-xl border px-4 py-2 min-h-[40px] text-left text-sm font-medium hover:brightness-95 transition-colors", x.tone)}>
                   <x.icon className="h-4 w-4 shrink-0" /><span className="text-base font-semibold">{x.n}</span> {x.label}
                 </button>
               ))}
@@ -176,14 +176,14 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
           </div>
 
           {/* 2. The numbers for the period */}
-          <div className="grid grid-cols-3 gap-3 [&>*]:min-w-0" data-testid="overview-summary">
+          <div className="grid grid-cols-3 gap-4 [&>*]:min-w-0" data-testid="overview-summary">
             {[
               { key: "active", value: `${data.summary.peopleActive}/${data.summary.peopleWorking}`, label: `people updated ${word}`, go: () => { setActiveOnly(true); setOnlyNoUpdate(false); showPeople(); } },
               { key: "planned", value: `${data.summary.plannedDone}/${data.summary.planned}`, label: `due ${word}: done`, go: () => go(`scope=planned&from=${encodeURIComponent(data.from)}&to=${encodeURIComponent(data.to)}`) },
               { key: "completed", value: String(data.summary.completed), label: `finished ${word}`, go: () => go(`scope=completed&from=${encodeURIComponent(data.from)}&to=${encodeURIComponent(data.to)}`) },
             ].map((t) => (
               <button key={t.key} type="button" onClick={t.go} data-testid={`summary-${t.key}`}
-                className="text-left rounded-xl border bg-card p-3 sm:p-4 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                className="text-left rounded-xl border bg-card p-4 sm:p-4 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <p className="text-2xl font-semibold leading-none tabular-nums">{t.value}</p>
                 <p className="text-xs text-muted-foreground mt-1">{t.label}</p>
               </button>
@@ -193,10 +193,10 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
           {/* 3. Late work and blocked: client work that is stuck */}
           {stuck.length > 0 && (
             <Card data-testid="stuck-work">
-              <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-1"><CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-red-500" />Late or blocked work ({stuck.length})</CardTitle></CardHeader>
-              <CardContent className="p-2 sm:p-3 pt-0 sm:pt-0 space-y-0.5">
+              <CardHeader className="p-4 pb-1 sm:p-4 sm:pb-1"><CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-red-500" />Late or blocked work ({stuck.length})</CardTitle></CardHeader>
+              <CardContent className="p-2 sm:p-4 pt-0 sm:pt-0 space-y-1">
                 {(showAllStuck ? stuck : stuck.slice(0, 5)).map(({ s, blocked, days }) => (
-                  <button key={s.id} type="button" onClick={() => setLocation(`/global-kanban?story=${s.id}`)} className="w-full grid grid-cols-[1fr_auto] gap-2 items-center text-left rounded-lg px-2 py-2 hover:bg-muted/60 min-h-[44px]">
+                  <button key={s.id} type="button" onClick={() => setLocation(`/global-kanban?story=${s.id}`)} className="w-full grid grid-cols-[1fr_auto] gap-2 items-center text-left rounded-lg px-2 py-2 hover:bg-muted/60 min-h-[48px]">
                     <span className="min-w-0">
                       <span className="block text-sm font-medium truncate">{s.title}</span>
                       <span className="block text-xs text-muted-foreground truncate">{personName(s.assignedTo)} · {labelOf(s)}</span>
@@ -214,13 +214,13 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
           {/* 4. Teams: one row each */}
           {visibleTeams.length > 1 && (
             <Card>
-              <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-1"><CardTitle className="text-sm">Teams {team && <button className="ml-2 text-xs font-normal underline" onClick={() => setTeam(null)}>show all people</button>}</CardTitle></CardHeader>
-              <CardContent className="p-2 sm:p-3 pt-0 sm:pt-0" data-testid="overview-teams">
-                <div className="hidden sm:grid grid-cols-[1.3fr_1.1fr_0.7fr_1.2fr_0.6fr_0.6fr] gap-3 px-2 py-1 text-xs text-muted-foreground">
+              <CardHeader className="p-4 pb-1 sm:p-4 sm:pb-1"><CardTitle className="text-sm">Teams {team && <button className="ml-2 text-xs font-normal underline" onClick={() => setTeam(null)}>show all people</button>}</CardTitle></CardHeader>
+              <CardContent className="p-2 sm:p-4 pt-0 sm:pt-0" data-testid="overview-teams">
+                <div className="hidden sm:grid grid-cols-[1.3fr_1.1fr_0.7fr_1.2fr_0.6fr_0.6fr] gap-4 px-2 py-1 text-xs text-muted-foreground">
                   <span>Team</span><span>Status</span><span className="text-center">Updated</span><span>Due {word}: done</span><span className="text-center">Late</span><span className="text-center">Missed</span>
                 </div>
                 {visibleTeams.map((t) => (
-                  <div key={t.team} className={cn("grid grid-cols-[1fr_auto] sm:grid-cols-[1.3fr_1.1fr_0.7fr_1.2fr_0.6fr_0.6fr] items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted/60", team === t.team && "bg-muted ring-1 ring-foreground/30")}>
+                  <div key={t.team} className={cn("grid grid-cols-[1fr_auto] sm:grid-cols-[1.3fr_1.1fr_0.7fr_1.2fr_0.6fr_0.6fr] items-center gap-4 rounded-xl px-2 py-2 hover:bg-muted/60", team === t.team && "bg-muted ring-1 ring-foreground/30")}>
                     <button type="button" onClick={() => { setTeam(team === t.team ? null : t.team); showPeople(); }} className="text-left min-w-0 min-h-[32px]" title="Show this team's people">
                       <span className="block font-medium truncate">{t.team}</span>
                       {t.health !== "good" && t.reason && <span className="block text-xs text-muted-foreground break-words">{t.reason}</span>}
@@ -239,18 +239,18 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
 
           {/* 5. People: one row each, problems first */}
           <Card>
-            <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-1">
+            <CardHeader className="p-4 pb-1 sm:p-4 sm:pb-1">
               <CardTitle className="text-sm flex flex-wrap items-center gap-2">
                 {onlyNoUpdate ? `No update ${word}` : activeOnly ? `Updated ${word}` : "People"}{team ? ` · ${team}` : ""} ({people.length})
                 {(onlyNoUpdate || activeOnly || team) && <button type="button" className="text-xs font-normal underline" onClick={() => { setOnlyNoUpdate(false); setActiveOnly(false); setTeam(null); }} data-testid="people-show-all">show everyone</button>}
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-2 sm:p-3 pt-0 sm:pt-0" data-testid="overview-people">
-              <div className="hidden md:grid grid-cols-[1.5fr_1.1fr_1.3fr_0.55fr_0.55fr_0.55fr_1fr] gap-3 px-2 py-1 text-xs text-muted-foreground">
+            <CardContent className="p-2 sm:p-4 pt-0 sm:pt-0" data-testid="overview-people">
+              <div className="hidden md:grid grid-cols-[1.5fr_1.1fr_1.3fr_0.55fr_0.55fr_0.55fr_1fr] gap-4 px-2 py-1 text-xs text-muted-foreground">
                 <span>Person</span><span>Status</span><span>Due {word}: done</span><span className="text-center">Late</span><span className="text-center">Missed</span><span className="text-center">Open</span><span>Last update</span>
               </div>
               {people.map((p) => <PersonRowView key={p.id} p={p} />)}
-              {people.length === 0 && <p className="text-sm text-muted-foreground px-2 py-3">Nobody here.</p>}
+              {people.length === 0 && <p className="text-sm text-muted-foreground px-2 py-4">Nobody here.</p>}
               {idle.length > 0 && !onlyNoUpdate && !activeOnly && (
                 <p className="text-xs text-muted-foreground px-2 pt-2" data-testid="people-idle">No work assigned: {idle.filter((p) => !team || p.team === team).map((p) => p.name).join(", ") || "nobody"}</p>
               )}
@@ -260,10 +260,10 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
           {/* 6. Missed routines, grouped by task and day */}
           {missedGroups.length > 0 && (
             <Card data-testid="missed-routines">
-              <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-1"><CardTitle className="text-sm flex items-center gap-2"><Repeat className="h-4 w-4 text-orange-500" />Missed routines ({missedTotal})</CardTitle></CardHeader>
-              <CardContent className="p-2 sm:p-3 pt-0 sm:pt-0 space-y-0.5">
+              <CardHeader className="p-4 pb-1 sm:p-4 sm:pb-1"><CardTitle className="text-sm flex items-center gap-2"><Repeat className="h-4 w-4 text-orange-500" />Missed routines ({missedTotal})</CardTitle></CardHeader>
+              <CardContent className="p-2 sm:p-4 pt-0 sm:pt-0 space-y-1">
                 {(showAllMissed ? missedGroups : missedGroups.slice(0, 6)).map((g) => (
-                  <button key={g.title + g.date} type="button" onClick={() => go("scope=missed")} className="w-full grid grid-cols-[1fr_auto] gap-2 items-center text-left rounded-lg px-2 py-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] min-h-[44px]">
+                  <button key={g.title + g.date} type="button" onClick={() => go("scope=missed")} className="w-full grid grid-cols-[1fr_auto] gap-2 items-center text-left rounded-lg px-2 py-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] min-h-[48px]">
                     <span className="min-w-0">
                       <span className="block text-sm font-medium truncate">{g.title}</span>
                       <span className="block text-xs text-muted-foreground truncate">Not done by {g.people.join(", ")}</span>
@@ -277,13 +277,13 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
           )}
 
           {/* 7. Review queue and latest comments */}
-          <div className="grid gap-3 lg:grid-cols-2 [&>*]:min-w-0">
+          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
             <Card data-testid="overview-review">
-              <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-1"><CardTitle className="text-sm flex items-center gap-2"><Eye className="h-4 w-4 text-muted-foreground" /> Waiting for review ({data.review.length})</CardTitle></CardHeader>
-              <CardContent className="space-y-0.5 p-2 sm:p-3 pt-0 sm:pt-0">
+              <CardHeader className="p-4 pb-1 sm:p-4 sm:pb-1"><CardTitle className="text-sm flex items-center gap-2"><Eye className="h-4 w-4 text-muted-foreground" /> Waiting for review ({data.review.length})</CardTitle></CardHeader>
+              <CardContent className="space-y-1 p-2 sm:p-4 pt-0 sm:pt-0">
                 {data.review.length === 0 && <p className="text-sm text-muted-foreground px-2">Nothing is waiting for review.</p>}
                 {data.review.slice(0, 6).map((r) => (
-                  <button key={r.storyId} onClick={() => setLocation(`/global-kanban?story=${r.storyId}`)} className="w-full text-left rounded-lg px-2 py-2 hover:bg-black/5 dark:hover:bg-white/10 min-h-[44px]">
+                  <button key={r.storyId} onClick={() => setLocation(`/global-kanban?story=${r.storyId}`)} className="w-full text-left rounded-lg px-2 py-2 hover:bg-black/5 dark:hover:bg-white/10 min-h-[48px]">
                     <span className="block text-sm font-medium truncate">{r.title}</span>
                     <span className="block text-xs text-muted-foreground truncate">{r.assignee} · {r.client} · waiting {r.waitingDays === 0 ? "since today" : `${r.waitingDays} day${r.waitingDays === 1 ? "" : "s"}`}</span>
                   </button>
@@ -291,11 +291,11 @@ export function FounderOverview({ title = "Company overview", stories = [] }: { 
               </CardContent>
             </Card>
             <Card data-testid="overview-comments">
-              <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-1"><CardTitle className="text-sm flex items-center gap-2"><MessageSquare className="h-4 w-4 text-muted-foreground" />Latest comments ({data.summary.comments})</CardTitle></CardHeader>
-              <CardContent className="space-y-0.5 p-2 sm:p-3 pt-0 sm:pt-0 max-h-[360px] overflow-y-auto">
+              <CardHeader className="p-4 pb-1 sm:p-4 sm:pb-1"><CardTitle className="text-sm flex items-center gap-2"><MessageSquare className="h-4 w-4 text-muted-foreground" />Latest comments ({data.summary.comments})</CardTitle></CardHeader>
+              <CardContent className="space-y-1 p-2 sm:p-4 pt-0 sm:pt-0 max-h-[360px] overflow-y-auto">
                 {data.recentComments.length === 0 && <p className="text-sm text-muted-foreground px-2">No comments {word}.</p>}
                 {data.recentComments.slice(0, 10).map((c) => (
-                  <button key={c.id} onClick={() => setLocation(c.storyId ? `/global-kanban?story=${c.storyId}` : pathOf(c))} className="w-full text-left rounded-lg px-2 py-2 hover:bg-black/5 dark:hover:bg-white/10 min-h-[44px]">
+                  <button key={c.id} onClick={() => setLocation(c.storyId ? `/global-kanban?story=${c.storyId}` : pathOf(c))} className="w-full text-left rounded-lg px-2 py-2 hover:bg-black/5 dark:hover:bg-white/10 min-h-[48px]">
                     <span className="block text-sm break-words line-clamp-2"><span className="font-semibold">{c.author}</span>: {c.body}</span>
                     <span className="block text-xs text-muted-foreground truncate">{c.storyTitle} · {formatDistanceToNow(new Date(c.at), { addSuffix: true })}</span>
                   </button>
@@ -313,7 +313,7 @@ function PersonRowView({ p }: { p: PersonRow }) {
   const [, setLocation] = useLocation();
   const board = (scope?: string) => `/global-kanban?assignee=${encodeURIComponent(p.name)}${scope ? `&scope=${scope}` : ""}`;
   return (
-    <div className="grid grid-cols-[1fr_auto] md:grid-cols-[1.5fr_1.1fr_1.3fr_0.55fr_0.55fr_0.55fr_1fr] items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] border-b border-black/[0.04] dark:border-white/[0.06] last:border-0" data-testid={`person-${p.name}`}>
+    <div className="grid grid-cols-[1fr_auto] md:grid-cols-[1.5fr_1.1fr_1.3fr_0.55fr_0.55fr_0.55fr_1fr] items-center gap-x-4 gap-y-1 rounded-xl px-2 py-2 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] border-b border-black/[0.04] dark:border-white/[0.06] last:border-0" data-testid={`person-${p.name}`}>
       <button type="button" onClick={() => setLocation(board())} className="text-left min-w-0" title="Open their stories">
         <span className="block text-sm font-medium truncate">{p.name}</span>
         <span className="block text-xs text-muted-foreground truncate">{p.team}{p.away === "wfh" ? " · WFH today" : ""}</span>

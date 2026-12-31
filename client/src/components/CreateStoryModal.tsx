@@ -178,7 +178,7 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId, defaultL
                 </SelectTrigger>
                 <SelectContent>
                   {clients.length === 0 && openLeads.length === 0 && (
-                    <div className="py-2 px-3 text-sm text-muted-foreground">
+                    <div className="py-2 px-4 text-sm text-muted-foreground">
                       No clients or leads yet. Create one first.
                     </div>
                   )}
@@ -236,7 +236,7 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId, defaultL
           </div>
 
           {(
-            <div className="space-y-3 rounded-xl border bg-white/50 dark:bg-white/[0.08] p-3" data-testid="repeat-section">
+            <div className="space-y-4 rounded-xl border bg-white/50 dark:bg-white/[0.08] p-4" data-testid="repeat-section">
               <div className="space-y-2">
                 <Label>Repeat</Label>
                 <Select value={repeat} onValueChange={setRepeat}>
@@ -250,7 +250,7 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId, defaultL
                 </Select>
               </div>
               {repeat !== "none" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {repeat === "weekly" && (
                     <div className="space-y-2 sm:col-span-2">
                       <Label>On these days</Label>
@@ -267,7 +267,7 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId, defaultL
                               onClick={() => setDays((cur) => (on ? cur.filter((x) => x !== d) : [...cur, d]))}
                               data-testid={`day-${d}`}
                               className={cn(
-                                "h-11 w-11 rounded-full border text-sm font-semibold transition-colors",
+                                "h-12 w-12 rounded-full border text-sm font-semibold transition-colors",
                                 on ? "bg-primary text-primary-foreground border-primary" : "bg-transparent text-muted-foreground border-border hover:border-primary/60",
                               )}
                             >
@@ -305,12 +305,12 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId, defaultL
                   )}
                   <div className="space-y-2 sm:col-span-2" data-testid="repeat-end">
                     <Label htmlFor="repeat-end-date">Last day <span className="font-normal text-muted-foreground">(optional · empty = keeps repeating)</span></Label>
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Input id="repeat-end-date" type="date" min={istDate()} className="macos-input w-[11rem]" value={endDate} onChange={(e) => setEndDate(e.target.value)} data-testid="input-end-date" />
                       {[["1 week", 7], ["2 weeks", 14], ["4 weeks", 28], ["3 months", 90]].map(([l, n]) => (
-                        <button key={l as string} type="button" onClick={() => setEndDate(istDate(Date.now() + (n as number) * 86_400_000))} className="h-9 rounded-md border px-2.5 text-xs font-medium hover:bg-muted" data-testid={`end-${(l as string).replace(" ", "")}`}>{l}</button>
+                        <button key={l as string} type="button" onClick={() => setEndDate(istDate(Date.now() + (n as number) * 86_400_000))} className="h-10 rounded-md border px-2 text-xs font-medium hover:bg-muted" data-testid={`end-${(l as string).replace(" ", "")}`}>{l}</button>
                       ))}
-                      {endDate && <button type="button" onClick={() => setEndDate("")} className="h-9 rounded-md px-2 text-xs text-primary underline" data-testid="end-clear">No end</button>}
+                      {endDate && <button type="button" onClick={() => setEndDate("")} className="h-10 rounded-md px-2 text-xs text-primary underline" data-testid="end-clear">No end</button>}
                     </div>
                     {endDate && <p className="text-xs text-muted-foreground">It stops after {new Date(endDate + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}. Open copies stay; no new ones are made.</p>}
                   </div>
@@ -344,7 +344,7 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId, defaultL
                         {(users as any[]).filter((u) => u.team === (leadTeam || team) && u.userType !== "founder").map((u) => {
                           const on = !excluded.includes(u.id);
                           return (
-                            <label key={u.id} className="flex items-center gap-3 px-3 min-h-11 cursor-pointer text-sm">
+                            <label key={u.id} className="flex items-center gap-4 px-4 min-h-12 cursor-pointer text-sm">
                               <input
                                 type="checkbox"
                                 className="h-4 w-4 accent-primary"
@@ -357,7 +357,7 @@ export function CreateStoryModal({ open, onOpenChange, defaultClientId, defaultL
                           );
                         })}
                         {(users as any[]).filter((u) => u.team === (leadTeam || team) && u.userType !== "founder").length === 0 && (
-                          <p className="px-3 py-3 text-sm text-muted-foreground">No one is on this team yet.</p>
+                          <p className="px-4 py-4 text-sm text-muted-foreground">No one is on this team yet.</p>
                         )}
                       </div>
                     </div>

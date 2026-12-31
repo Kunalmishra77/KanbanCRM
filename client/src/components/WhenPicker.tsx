@@ -15,10 +15,10 @@ export function WhenPicker({ value, onChange, id, className }: { value: string; 
   const today = istDate(serverNow()), tomorrow = istDate(serverNow() + 86_400_000);
   const options = useMemo(() => (time && !slots.includes(time) ? [...slots, time].sort() : slots), [time]);
   const set = (d: string, t: string) => onChange(d ? `${d}T${t || "11:00"}` : "");
-  const chip = (on: boolean) => cn("h-8 rounded-md border px-2.5 text-xs font-medium", on ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border");
+  const chip = (on: boolean) => cn("h-8 rounded-md border px-2 text-xs font-medium", on ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border");
   const field = "h-8 rounded-md border bg-background px-2 text-sm";
   return (
-    <div className={cn("flex flex-wrap items-center gap-1.5", className)} data-testid={id}>
+    <div className={cn("flex flex-wrap items-center gap-2", className)} data-testid={id}>
       <button type="button" className={chip(date === today)} onClick={() => set(today, time)} data-testid={`${id}-today`}>Today</button>
       <button type="button" className={chip(date === tomorrow)} onClick={() => set(tomorrow, time)} data-testid={`${id}-tomorrow`}>Tomorrow</button>
       <input type="date" value={date} min={today} onChange={(e) => set(e.target.value, time)} className={cn(field, "w-[9.5rem]")} aria-label="Date" data-testid={`${id}-date`} />

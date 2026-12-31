@@ -249,31 +249,31 @@ export default function Leads() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Lead Pipeline</h1>
           <p className="text-sm text-muted-foreground mt-1">{leads.length} total leads</p>
         </div>
-        <div className="flex w-full sm:w-auto items-center gap-3">
+        <div className="flex w-full sm:w-auto items-center gap-4">
           
           {/* VIEW MODE TOGGLE */}
-          <div className="flex border border-border rounded-lg p-0.5 bg-muted/30 shrink-0">
+          <div className="flex border border-border rounded-lg p-1 bg-muted/30 shrink-0">
             <Button
               variant={viewMode === 'list' ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setViewMode('list')}
-              className="h-8 px-3 gap-1.5 text-xs font-medium"
+              className="h-8 px-4 gap-2 text-xs font-medium"
             >
-              <List className="h-3.5 w-3.5" />
+              <List className="h-4 w-4" />
               <span className="hidden sm:inline">List</span>
             </Button>
             <Button
               variant={viewMode === 'board' ? 'secondary' : 'ghost'}
               size="sm"
               onClick={() => setViewMode('board')}
-              className="h-8 px-3 gap-1.5 text-xs font-medium"
+              className="h-8 px-4 gap-2 text-xs font-medium"
             >
-              <LayoutGrid className="h-3.5 w-3.5" />
+              <LayoutGrid className="h-4 w-4" />
               <span className="hidden sm:inline">Board</span>
             </Button>
           </div>
@@ -294,10 +294,10 @@ export default function Leads() {
             {LEAD_STAGES.map(stage => {
               const count = leadsByStage[stage]?.length || 0;
               return (
-                <TabsTrigger key={stage} value={stage} className="data-[state=active]:bg-background py-1.5 px-3 text-xs sm:text-sm font-medium rounded-md gap-2 shrink-0">
-                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STAGE_DOT[stage]}`} aria-hidden />
+                <TabsTrigger key={stage} value={stage} className="data-[state=active]:bg-background py-2 px-4 text-xs sm:text-sm font-medium rounded-md gap-2 shrink-0">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${STAGE_DOT[stage]}`} aria-hidden />
                   {stage}
-                  <Badge variant="secondary" className="h-5 px-1.5 text-xs bg-muted text-muted-foreground font-normal rounded-full">
+                  <Badge variant="secondary" className="h-5 px-2 text-xs bg-muted text-muted-foreground font-normal rounded-full">
                     {count}
                   </Badge>
                 </TabsTrigger>
@@ -308,7 +308,7 @@ export default function Leads() {
           {LEAD_STAGES.map(stage => {
             const stageLeads = leadsByStage[stage] || [];
             return (
-              <TabsContent key={stage} value={stage} className="space-y-3 focus-visible:outline-none">
+              <TabsContent key={stage} value={stage} className="space-y-4 focus-visible:outline-none">
                 {stageLeads.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-16 border border-dashed rounded-xl">
                     <Trophy className="h-8 w-8 text-muted-foreground/60 mb-2" />
@@ -316,12 +316,12 @@ export default function Leads() {
                   </div>
                 ) : (
                   // Container queries: the row follows the space left beside the sidebar, not the window
-                  <div className="@container flex flex-col gap-3 w-full">
+                  <div className="@container flex flex-col gap-4 w-full">
                     {stageLeads.map(lead => {
                       return (
                         <Card key={lead.id} className="shadow-none relative overflow-hidden">
                           <span className={`absolute inset-y-0 left-0 w-1 ${STAGE_DOT[stage]}`} aria-hidden />
-                          <CardContent className="p-4 grid grid-cols-1 gap-3 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,0.8fr)] @2xl:items-center @2xl:gap-x-4 @6xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,0.7fr)_25rem]">
+                          <CardContent className="p-4 grid grid-cols-1 gap-4 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,0.8fr)] @2xl:items-center @2xl:gap-x-4 @6xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,0.7fr)_25rem]">
 
                             {/* Lead Identity & Industry */}
                             <div className="min-w-0 space-y-1">
@@ -347,26 +347,26 @@ export default function Leads() {
                             {/* Contact Details */}
                             <div className="min-w-0 space-y-1 text-sm">
                               {lead.contactName && (
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                  <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <User className="h-4 w-4 text-muted-foreground shrink-0" />
                                   <span className="truncate">{lead.contactName}</span>
                                 </div>
                               )}
                               {lead.contactPhone && (
-                                <a href={telHref(lead.contactPhone)} className="flex w-fit max-w-full items-center gap-1.5 py-1 hover:underline">
-                                  <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                <a href={telHref(lead.contactPhone)} className="flex w-fit max-w-full items-center gap-2 py-1 hover:underline">
+                                  <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
                                   <span className="truncate">{lead.contactPhone}</span>
                                 </a>
                               )}
                               {lead.contactEmail && (
-                                <a href={`mailto:${lead.contactEmail}`} className="flex w-fit max-w-full items-center gap-1.5 hover:underline">
-                                  <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                <a href={`mailto:${lead.contactEmail}`} className="flex w-fit max-w-full items-center gap-2 hover:underline">
+                                  <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
                                   <span className="truncate">{lead.contactEmail}</span>
                                 </a>
                               )}
                               {lead.updatedAt && (
-                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                  <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                  <MessageSquare className="h-4 w-4 shrink-0" />
                                   <span>Last Contact: {new Date(lead.updatedAt).toLocaleDateString()}</span>
                                 </div>
                               )}
@@ -378,7 +378,7 @@ export default function Leads() {
                                 <div>
                                   <span className="text-xs text-muted-foreground">Est. Value</span>
                                   <div className="flex items-center text-base font-semibold tabular-nums">
-                                    <IndianRupee className="h-4 w-4 mr-0.5 shrink-0" />
+                                    <IndianRupee className="h-4 w-4 mr-1 shrink-0" />
                                     {Number(lead.estimatedValue).toLocaleString("en-IN")}
                                   </div>
                                 </div>
@@ -392,17 +392,17 @@ export default function Leads() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className={cn("h-10 sm:h-9 text-xs px-3 gap-1.5", tasksByLead[lead.id]?.overdue && "border-destructive/50 text-destructive hover:text-destructive")}
+                                className={cn("h-10 sm:h-10 text-xs px-4 gap-2", tasksByLead[lead.id]?.overdue && "border-destructive/50 text-destructive hover:text-destructive")}
                                 onClick={() => setLocation(`/leads/${lead.id}`)}
                                 data-testid={`lead-tasks-${lead.id}`}
                               >
-                                <ListTodo className="h-3.5 w-3.5" />
+                                <ListTodo className="h-4 w-4" />
                                 {taskText(lead.id)}
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-10 sm:h-9 text-xs px-3"
+                                className="h-10 sm:h-10 text-xs px-4"
                                 onClick={() => openEditModal(lead)}
                               >
                                 View Details & Notes
@@ -468,10 +468,10 @@ export default function Leads() {
                   className={`min-w-[260px] w-[80vw] sm:w-[280px] flex flex-col snap-center shrink-0 rounded-xl border border-t-4 ${STAGE_HEADER_COLORS[stage]} bg-muted/30 h-full`}
                 >
                   {/* Column Header */}
-                  <div className="px-4 py-3 flex items-center justify-between shrink-0">
+                  <div className="px-4 py-4 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-sm">{stage}</span>
-                      <Badge variant="outline" className="text-xs h-5 px-1.5">
+                      <Badge variant="outline" className="text-xs h-5 px-2">
                         {stageLeads.length}
                       </Badge>
                     </div>
@@ -483,7 +483,7 @@ export default function Leads() {
                         {...provided.droppableProps}
                         ref={provided.innerRef}
                         className={cn(
-                          "rounded-xl p-2 min-h-[120px] transition-colors flex-1 overflow-y-auto no-scrollbar flex flex-col gap-3",
+                          "rounded-xl p-2 min-h-[120px] transition-colors flex-1 overflow-y-auto no-scrollbar flex flex-col gap-4",
                           snapshot.isDraggingOver
                             ? "bg-primary/10 ring-2 ring-primary/20"
                             : ""
@@ -498,7 +498,7 @@ export default function Leads() {
                                 {...provided.dragHandleProps}
                                 style={provided.draggableProps.style}
                                 className={cn(
-                                  "mb-3 group outline-none",
+                                  "mb-4 group outline-none",
                                   snapshot.isDragging && "z-50 opacity-95"
                                 )}
                                 onMouseDown={(e) => {
@@ -522,7 +522,7 @@ export default function Leads() {
                               >
                                 <div
                                   className={cn(
-                                    "rounded-xl border bg-card p-3 space-y-2 relative group/card cursor-grab group-active:cursor-grabbing hover:border-foreground/20 transition-colors",
+                                    "rounded-xl border bg-card p-4 space-y-2 relative group/card cursor-grab group-active:cursor-grabbing hover:border-foreground/20 transition-colors",
                                     snapshot.isDragging && "ring-2 ring-primary/30"
                                   )}
                                 >
@@ -543,7 +543,7 @@ export default function Leads() {
                                           <Button
                                             variant="ghost"
                                             size="icon"
-                                            className="h-9 w-9 flex-shrink-0 -mt-2 -mr-2"
+                                            className="h-10 w-10 flex-shrink-0 -mt-2 -mr-2"
                                             aria-label={`Actions for ${lead.name}`}
                                             onClick={(e) => e.stopPropagation()}
                                             onMouseDown={(e) => e.stopPropagation()}
@@ -609,7 +609,7 @@ export default function Leads() {
                                   {/* Tasks before the sale: opens the lead's task board (not the edit window) */}
                                   <button
                                     type="button"
-                                    className={cn("flex items-center gap-1.5 text-xs font-medium min-h-[32px] hover:underline", tasksByLead[lead.id]?.overdue ? "text-destructive" : "text-foreground")}
+                                    className={cn("flex items-center gap-2 text-xs font-medium min-h-[32px] hover:underline", tasksByLead[lead.id]?.overdue ? "text-destructive" : "text-foreground")}
                                     onClick={(e) => { e.stopPropagation(); setLocation(`/leads/${lead.id}`); }}
                                     onMouseDown={(e) => e.stopPropagation()}
                                     onMouseUp={(e) => e.stopPropagation()}
@@ -617,7 +617,7 @@ export default function Leads() {
                                     onTouchEnd={(e) => e.stopPropagation()}
                                     data-testid={`lead-card-tasks-${lead.id}`}
                                   >
-                                    <ListTodo className="h-3.5 w-3.5" />
+                                    <ListTodo className="h-4 w-4" />
                                     {taskText(lead.id)}
                                   </button>
 
@@ -626,13 +626,13 @@ export default function Leads() {
                                     {lead.industry && (
                                       <Badge
                                         variant="outline"
-                                        className="text-xs px-1.5 py-0 border-0 bg-muted text-muted-foreground font-normal"
+                                        className="text-xs px-2 py-0 border-0 bg-muted text-muted-foreground font-normal"
                                       >
                                         {lead.industry}
                                       </Badge>
                                     )}
                                     {lead.estimatedValue && (
-                                      <div className="flex items-center gap-0.5 text-xs font-semibold tabular-nums ml-auto">
+                                      <div className="flex items-center gap-1 text-xs font-semibold tabular-nums ml-auto">
                                         <IndianRupee className="h-3 w-3" />
                                         {Number(lead.estimatedValue).toLocaleString("en-IN")}
                                       </div>
@@ -713,7 +713,7 @@ export default function Leads() {
                   <Label htmlFor="lead-industry">Industry</Label>
                   <select
                     id="lead-industry"
-                    className="macos-input w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    className="macos-input w-full h-10 rounded-md border border-input bg-transparent px-4 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                     value={form.industry}
                     onChange={(e) => setForm((p) => ({ ...p, industry: e.target.value }))}
                   >
@@ -727,7 +727,7 @@ export default function Leads() {
                   <Label htmlFor="lead-stage">Stage</Label>
                   <select
                     id="lead-stage"
-                    className="macos-input w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    className="macos-input w-full h-10 rounded-md border border-input bg-transparent px-4 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                     value={form.stage}
                     onChange={(e) => setForm((p) => ({ ...p, stage: e.target.value as LeadStage }))}
                   >
@@ -805,7 +805,7 @@ export default function Leads() {
                 <Label htmlFor="lead-industry">Industry</Label>
                 <select
                   id="lead-industry"
-                  className="macos-input w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="macos-input w-full h-10 rounded-md border border-input bg-transparent px-4 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                   value={form.industry}
                   onChange={(e) => setForm((p) => ({ ...p, industry: e.target.value }))}
                 >
@@ -819,7 +819,7 @@ export default function Leads() {
                 <Label htmlFor="lead-stage">Stage</Label>
                 <select
                   id="lead-stage"
-                  className="macos-input w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="macos-input w-full h-10 rounded-md border border-input bg-transparent px-4 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                   value={form.stage}
                   onChange={(e) => setForm((p) => ({ ...p, stage: e.target.value as LeadStage }))}
                 >

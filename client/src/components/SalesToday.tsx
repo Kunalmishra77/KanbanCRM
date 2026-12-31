@@ -29,15 +29,15 @@ export function SalesToday() {
 
   return (
     <Card data-testid="sales-today">
-      <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm flex items-center gap-2"><IndianRupee className="h-4 w-4 text-muted-foreground" />My sales</CardTitle></CardHeader>
-      <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
+      <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm flex items-center gap-2"><IndianRupee className="h-4 w-4 text-muted-foreground" />My sales</CardTitle></CardHeader>
+      <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-xl border p-3 min-w-0">
+          <div className="rounded-xl border p-4 min-w-0">
             <p className="text-xs text-muted-foreground">Today</p>
             <p className="text-xl sm:text-2xl font-semibold tabular-nums break-words" data-testid="sales-today-value">{rupees(todays.orderValue)}</p>
             <p className="text-xs text-muted-foreground">{todays.orders} orders · {todays.calls} calls</p>
           </div>
-          <div className="rounded-xl border p-3 min-w-0">
+          <div className="rounded-xl border p-4 min-w-0">
             <p className="text-xs text-muted-foreground">This month</p>
             <p className="text-xl sm:text-2xl font-semibold tabular-nums break-words" data-testid="sales-month-value">{rupees(month.orderValue)}</p>
             <p className="text-xs text-muted-foreground">{month.orders} orders · {new Set(mine.map((r) => r.reportDate)).size} days reported</p>
@@ -47,7 +47,7 @@ export function SalesToday() {
           <p className="text-sm text-green-700 dark:text-green-300 flex items-center gap-2" data-testid="sales-filed"><CheckCircle2 className="h-4 w-4" />Today's numbers are filed. Thank you.</p>
         )}
         {[...todaysPending, ...older.slice(0, 2)].map((p) => (
-          <Button key={p.storyId} variant={p.occurrenceDate === today ? "default" : "outline"} className="w-full justify-start gap-2 h-11" onClick={() => setLocation(`/global-kanban?story=${p.storyId}`)} data-testid="sales-fill">
+          <Button key={p.storyId} variant={p.occurrenceDate === today ? "default" : "outline"} className="w-full justify-start gap-2 h-12" onClick={() => setLocation(`/global-kanban?story=${p.storyId}`)} data-testid="sales-fill">
             <ClipboardList className="h-4 w-4 shrink-0" />
             <span className="truncate">{p.occurrenceDate === today ? "Fill today's numbers" : `Numbers missing for ${p.occurrenceDate}`} · {p.title}</span>
           </Button>
@@ -72,7 +72,7 @@ export function SalesGlance() {
   return (
     <button type="button" onClick={() => setLocation("/sales")} className="w-full text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="sales-glance">
       <Card className="transition-colors hover:bg-muted/40">
-        <CardContent className="p-3 sm:p-4 grid grid-cols-3 gap-2 items-start [&>*]:min-w-0">
+        <CardContent className="p-4 sm:p-4 grid grid-cols-3 gap-2 items-start [&>*]:min-w-0">
           <div><p className="text-xs text-muted-foreground">Sales today</p><p className="text-base sm:text-2xl font-semibold tabular-nums break-words">{rupees(t.orderValue)}</p></div>
           <div><p className="text-xs text-muted-foreground">This month</p><p className="text-base sm:text-2xl font-semibold tabular-nums break-words">{rupees(m.orderValue)}</p></div>
           <div><p className="text-xs text-muted-foreground">Filed today</p><p className="text-base sm:text-2xl font-semibold tabular-nums">{filed}<span className="text-sm font-normal text-muted-foreground">/{day.data!.people.length}</span></p></div>

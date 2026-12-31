@@ -21,12 +21,12 @@ export function FileActions({ a, onView, compact }: { a: Attachment; onView?: ()
   const viewProps = onView ? { onClick: onView } : { href: a.url, target: "_blank", rel: "noopener noreferrer" };
   const ViewTag: any = onView ? "button" : "a";
   return (
-    <div className={cn("flex items-center gap-1.5 shrink-0", compact && "gap-1")}>
+    <div className={cn("flex items-center gap-2 shrink-0", compact && "gap-1")}>
       <ViewTag {...viewProps} type={onView ? "button" : undefined} className="inline-flex items-center gap-1 rounded-md border px-2 h-8 text-xs hover:bg-black/5 dark:hover:bg-white/10" data-testid="file-view">
-        <ExternalLink className="h-3.5 w-3.5" />{!compact && "View"}
+        <ExternalLink className="h-4 w-4" />{!compact && "View"}
       </ViewTag>
       <a href={downloadHref(a)} download={needsDownloadAttr(a) ? a.name : undefined} className="inline-flex items-center gap-1 rounded-md border px-2 h-8 text-xs hover:bg-black/5 dark:hover:bg-white/10" data-testid="file-download">
-        <Download className="h-3.5 w-3.5" />{!compact && "Download"}
+        <Download className="h-4 w-4" />{!compact && "Download"}
       </a>
     </div>
   );
@@ -51,15 +51,15 @@ export function ImageViewer({ images, index, onIndex, onClose }: { images: Attac
         <DialogDescription className="sr-only">Image attached to this story</DialogDescription>
         {a && (
           <>
-            <div className="flex items-center justify-between gap-3 px-4 py-3 text-white">
+            <div className="flex items-center justify-between gap-4 px-4 py-4 text-white">
               <div className="min-w-0">
                 <p className="text-sm font-medium truncate">{a.name}</p>
                 <p className="text-xs text-white/60">{index! + 1} of {images.length}{a.by ? ` · ${a.by}` : ""}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <a href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md bg-white/10 hover:bg-white/20 px-3 h-9 text-sm"><ExternalLink className="h-4 w-4" />Open</a>
-                <a href={downloadHref(a)} download={needsDownloadAttr(a) ? a.name : undefined} className="inline-flex items-center gap-1 rounded-md bg-white/10 hover:bg-white/20 px-3 h-9 text-sm" data-testid="viewer-download"><Download className="h-4 w-4" />Download</a>
-                <button type="button" onClick={onClose} aria-label="Close" className="inline-flex items-center justify-center rounded-md bg-white/10 hover:bg-white/20 h-9 w-9"><X className="h-4 w-4" /></button>
+                <a href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md bg-white/10 hover:bg-white/20 px-4 h-10 text-sm"><ExternalLink className="h-4 w-4" />Open</a>
+                <a href={downloadHref(a)} download={needsDownloadAttr(a) ? a.name : undefined} className="inline-flex items-center gap-1 rounded-md bg-white/10 hover:bg-white/20 px-4 h-10 text-sm" data-testid="viewer-download"><Download className="h-4 w-4" />Download</a>
+                <button type="button" onClick={onClose} aria-label="Close" className="inline-flex items-center justify-center rounded-md bg-white/10 hover:bg-white/20 h-10 w-10"><X className="h-4 w-4" /></button>
               </div>
             </div>
             <div className="relative flex-1 min-h-0 flex items-center justify-center px-12 pb-6">

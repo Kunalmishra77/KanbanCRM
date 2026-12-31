@@ -50,12 +50,12 @@ export function AcceptDecline({ story, giverName, compact = false, onDone }: { s
     <>
       <div className={compact ? "flex gap-2 shrink-0" : "flex gap-2"}>
         {!isRoutine && (
-          <Button variant="outline" size="sm" className="h-9 gap-1.5 flex-1 sm:flex-none" onClick={() => { setReason(""); setMode("decline"); }} data-testid="waiting-decline">
-            <X className="h-3.5 w-3.5" /> Decline
+          <Button variant="outline" size="sm" className="h-10 gap-2 flex-1 sm:flex-none" onClick={() => { setReason(""); setMode("decline"); }} data-testid="waiting-decline">
+            <X className="h-4 w-4" /> Decline
           </Button>
         )}
-        <Button size="sm" className="h-9 gap-1.5 flex-1 sm:flex-none text-white" onClick={() => { setWhen(defaultWhen(story)); setMode("accept"); }} data-testid="waiting-accept">
-          <Check className="h-3.5 w-3.5" /> Accept
+        <Button size="sm" className="h-10 gap-2 flex-1 sm:flex-none text-white" onClick={() => { setWhen(defaultWhen(story)); setMode("accept"); }} data-testid="waiting-accept">
+          <Check className="h-4 w-4" /> Accept
         </Button>
       </div>
 
@@ -66,7 +66,7 @@ export function AcceptDecline({ story, giverName, compact = false, onDone }: { s
             <DialogDescription className="break-words">"{story.title}" moves into <b>Mine</b> with this date and time. {giverName} will see it.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="accept-when" className="flex items-center gap-1.5"><CalendarClock className="h-4 w-4" />Date and time</Label>
+            <Label htmlFor="accept-when" className="flex items-center gap-2"><CalendarClock className="h-4 w-4" />Date and time</Label>
             <Input id="accept-when" type="datetime-local" value={when} min={format(new Date(), "yyyy-MM-dd'T'HH:mm")} onChange={(e) => setWhen(e.target.value)} data-testid="accept-when" />
           </div>
           <DialogFooter className="gap-2">

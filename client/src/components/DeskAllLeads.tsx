@@ -118,7 +118,7 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
     setSort((cur) => (cur === (defaultFirst === "desc" ? desc : asc) ? (defaultFirst === "desc" ? asc : desc) : cur === (defaultFirst === "desc" ? asc : desc) ? "" : (defaultFirst === "desc" ? desc : asc)));
   };
   const sortIcon = (asc: SortKey, desc: SortKey) =>
-    sort === asc ? <ArrowUp className="h-3.5 w-3.5 text-primary" /> : sort === desc ? <ArrowDown className="h-3.5 w-3.5 text-primary" /> : <ArrowUpDown className="h-3.5 w-3.5 opacity-50" />;
+    sort === asc ? <ArrowUp className="h-4 w-4 text-primary" /> : sort === desc ? <ArrowDown className="h-4 w-4 text-primary" /> : <ArrowUpDown className="h-4 w-4 opacity-50" />;
   // How many leads were added (or given out) on each day (other filters applied): the last 14 days, or the picked range
   const days = useMemo(() => {
     const count = new Map<string, number>();
@@ -170,9 +170,9 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
   };
 
   return (
-    <div className="space-y-3" data-testid="desk-all">
+    <div className="space-y-4" data-testid="desk-all">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[180px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone, company, email" className="pl-9 h-10" data-testid="all-search" /></div>
+        <div className="relative flex-1 min-w-[180px]"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone, company, email" className="pl-10 h-10" data-testid="all-search" /></div>
         <Button variant="outline" className="h-10 gap-2 sm:hidden" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} data-testid="filters-toggle"><SlidersHorizontal className="h-4 w-4" />Filters{filterCount > 0 && ` (${filterCount})`}</Button>
         <div className={cn(filtersOpen ? "grid w-full grid-cols-2 gap-2 [&>*]:min-w-0" : "hidden", "sm:contents")}>
         <MultiPicker allLabel="Any status" noun="status" plural="statuses" options={opts(DESK_STATUSES)} selected={status} onChange={setStatus} testId="f-status" className={FILTER} />
@@ -199,14 +199,14 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
         </div>
         <Button variant="outline" className="h-10 gap-2" onClick={download} data-testid="download"><Download className="h-4 w-4" /><span className="hidden sm:inline">Download</span></Button>
       </div>
-      <div className={cn("flex-wrap items-center gap-1.5", filtersOpen ? "flex" : "hidden sm:flex")} data-testid="date-filter">
-        <div className="mr-1 inline-flex rounded-md border p-0.5" role="group" aria-label="Which date">
+      <div className={cn("flex-wrap items-center gap-2", filtersOpen ? "flex" : "hidden sm:flex")} data-testid="date-filter">
+        <div className="mr-1 inline-flex rounded-md border p-1" role="group" aria-label="Which date">
           {([["added", "Added on"], ["assigned", "Assigned on"]] as const).map(([v, l]) => (
-            <button key={v} type="button" onClick={() => setDateBy(v)} aria-pressed={dateBy === v} data-testid={`by-${v}`} className={cn("h-7 rounded px-2.5 text-xs font-medium", dateBy === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>{l}</button>
+            <button key={v} type="button" onClick={() => setDateBy(v)} aria-pressed={dateBy === v} data-testid={`by-${v}`} className={cn("h-8 rounded px-2 text-xs font-medium", dateBy === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>{l}</button>
           ))}
         </div>
         {([["Today", today, today], ["Yesterday", addDays(today, -1), addDays(today, -1)], ["Last 7 days", addDays(today, -6), today], ["This month", `${today.slice(0, 7)}-01`, today]] as const).map(([l, a, b]) => (
-          <button key={l} type="button" onClick={() => setRange(a, b)} aria-pressed={from === a && to === b} data-testid={`as-${l.replace(/\s/g, "")}`} className={cn("h-8 rounded-md border px-2.5 text-xs font-medium", from === a && to === b ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")}>{l}</button>
+          <button key={l} type="button" onClick={() => setRange(a, b)} aria-pressed={from === a && to === b} data-testid={`as-${l.replace(/\s/g, "")}`} className={cn("h-8 rounded-md border px-2 text-xs font-medium", from === a && to === b ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")}>{l}</button>
         ))}
         <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-8 rounded-md border bg-background px-2 text-sm" aria-label={dateBy === "added" ? "Added from" : "Assigned from"} data-testid="as-from" />
         <span className="text-xs text-muted-foreground">to</span>
@@ -215,10 +215,10 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
         {anyFilter && <button type="button" onClick={clearAll} className="h-8 rounded-md px-2 text-xs text-primary underline" data-testid="clear-filters">Clear all filters</button>}
       </div>
       {perDay && (
-        <div className="flex flex-wrap gap-1.5 rounded-xl border p-2" data-testid="per-day">
+        <div className="flex flex-wrap gap-2 rounded-xl border p-2" data-testid="per-day">
           <p className="w-full text-xs text-muted-foreground">{dateBy === "added" ? "Leads first put into the CRM on each day" : "Leads by the day they were last given to their owner"}{addedBy.length ? `, added by ${addedBy.join(", ")}` : ""}. Tap a day to see them.</p>
           {days.map(({ day, n }) => (
-            <button key={day} type="button" onClick={() => (from === day && to === day ? setRange("", "") : setRange(day, day))} aria-pressed={from === day && to === day} className={cn("rounded-lg border px-2.5 py-1.5 text-xs text-left min-w-[5.5rem]", from === day && to === day ? "border-primary bg-primary/10" : "hover:bg-muted/50", n === 0 && "opacity-50")} data-testid={`day-${day}`}>
+            <button key={day} type="button" onClick={() => (from === day && to === day ? setRange("", "") : setRange(day, day))} aria-pressed={from === day && to === day} className={cn("rounded-lg border px-2 py-2 text-xs text-left min-w-[5.5rem]", from === day && to === day ? "border-primary bg-primary/10" : "hover:bg-muted/50", n === 0 && "opacity-50")} data-testid={`day-${day}`}>
               <span className="block text-muted-foreground">{fmtDay(`${day}T12:00:00+05:30`)}</span><b className="text-sm tabular-nums">{n}</b> <span className="text-muted-foreground">lead{n === 1 ? "" : "s"}</span>
             </button>
           ))}
@@ -226,30 +226,30 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
       )}
       <p className="text-sm text-muted-foreground" data-testid="all-count">{rows.length} of {leads.length} leads</p>
       {(canAssign || canDelete) && selected.size > 0 && (
-        <div className="sticky top-0 z-10 space-y-2 rounded-xl border bg-background/95 backdrop-blur p-2.5 shadow" data-testid="assign-bar">
+        <div className="sticky top-0 z-10 space-y-2 rounded-xl border bg-background/95 backdrop-blur p-2 shadow" data-testid="assign-bar">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">{selected.size} selected</span>
             {canAssign && !splitOpen && <>
               <select className={sel} value={assignTo} onChange={(e) => setAssignTo(e.target.value)} aria-label="Assign to" data-testid="assign-to"><option value="">Give all to…</option>{people.map((u) => <option key={u.id} value={u.id}>{nameOf(u)}{noDesk(u) ? " (no Lead Desk access)" : ""}</option>)}<option value="none">Nobody (unassign)</option></select>
-              <Button className="min-h-[40px] gap-1.5" disabled={!assignTo || assign.isPending} onClick={doAssign} data-testid="assign-go"><UserPlus className="h-4 w-4" />Assign</Button>
+              <Button className="min-h-[40px] gap-2" disabled={!assignTo || assign.isPending} onClick={doAssign} data-testid="assign-go"><UserPlus className="h-4 w-4" />Assign</Button>
             </>}
-            {canAssign && <Button variant={splitOpen ? "default" : "outline"} className="min-h-[40px] gap-1.5" onClick={() => setSplitOpen((v) => !v)} aria-expanded={splitOpen} data-testid="split-toggle"><Users className="h-4 w-4" />Share between people</Button>}
-            {canDelete && <Button variant="outline" className="min-h-[40px] gap-1.5 text-red-600" disabled={trash.isPending} onClick={doTrash} data-testid="trash-go"><Trash2 className="h-4 w-4" />Delete (to Bin)</Button>}
+            {canAssign && <Button variant={splitOpen ? "default" : "outline"} className="min-h-[40px] gap-2" onClick={() => setSplitOpen((v) => !v)} aria-expanded={splitOpen} data-testid="split-toggle"><Users className="h-4 w-4" />Share between people</Button>}
+            {canDelete && <Button variant="outline" className="min-h-[40px] gap-2 text-red-600" disabled={trash.isPending} onClick={doTrash} data-testid="trash-go"><Trash2 className="h-4 w-4" />Delete (to Bin)</Button>}
             <Button variant="ghost" className="min-h-[40px]" onClick={() => { setSelected(new Set()); setSplitOpen(false); setPicked([]); setTyped({}); }}>Clear</Button>
           </div>
           {canAssign && splitOpen && (
             <div className="space-y-2" data-testid="split-box">
               <p className="text-xs text-muted-foreground">Tick the people. The {selected.size} leads are shared out evenly; change a number to give someone more or fewer.</p>
-              <div className="flex flex-wrap gap-1.5">
-                {people.map((u) => <button key={u.id} type="button" aria-pressed={picked.includes(u.id)} onClick={() => togglePerson(u.id)} className={cn("min-h-[40px] rounded-lg border px-3 text-sm font-medium", picked.includes(u.id) ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")} data-testid={`split-person-${u.id}`}>{nameOf(u)}{noDesk(u) ? " (no Lead Desk access)" : ""}</button>)}
+              <div className="flex flex-wrap gap-2">
+                {people.map((u) => <button key={u.id} type="button" aria-pressed={picked.includes(u.id)} onClick={() => togglePerson(u.id)} className={cn("min-h-[40px] rounded-lg border px-4 text-sm font-medium", picked.includes(u.id) ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted")} data-testid={`split-person-${u.id}`}>{nameOf(u)}{noDesk(u) ? " (no Lead Desk access)" : ""}</button>)}
               </div>
               {picked.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
                   {picked.map((id, i) => { const u = people.find((p) => p.id === id); return (
-                    <label key={id} className="flex items-center gap-1.5 rounded-lg border px-2 py-1 text-sm">{u ? nameOf(u) : id}
-                      <Input inputMode="numeric" className="h-9 w-16 text-center" value={shownCount(i, id)} onChange={(e) => setTyped({ ...Object.fromEntries(picked.map((p, j) => [p, shownCount(j, p)])), [id]: e.target.value.replace(/\D/g, "") })} aria-label={`Leads for ${u ? nameOf(u) : id}`} data-testid={`split-count-${id}`} /></label>); })}
+                    <label key={id} className="flex items-center gap-2 rounded-lg border px-2 py-1 text-sm">{u ? nameOf(u) : id}
+                      <Input inputMode="numeric" className="h-10 w-16 text-center" value={shownCount(i, id)} onChange={(e) => setTyped({ ...Object.fromEntries(picked.map((p, j) => [p, shownCount(j, p)])), [id]: e.target.value.replace(/\D/g, "") })} aria-label={`Leads for ${u ? nameOf(u) : id}`} data-testid={`split-count-${id}`} /></label>); })}
                   {"error" in plan ? <span className="text-xs font-medium text-red-600" data-testid="split-problem">{plan.error}</span> : <span className="text-xs text-emerald-700" data-testid="split-ok">Adds up to {selected.size}</span>}
-                  <Button className="min-h-[40px] gap-1.5" disabled={"error" in plan || assign.isPending} onClick={doSplit} data-testid="split-go"><UserPlus className="h-4 w-4" />Share out</Button>
+                  <Button className="min-h-[40px] gap-2" disabled={"error" in plan || assign.isPending} onClick={doSplit} data-testid="split-go"><UserPlus className="h-4 w-4" />Share out</Button>
                 </div>
               )}
             </div>
@@ -264,9 +264,9 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
       <div className="grid gap-2 md:grid-cols-2 xl:hidden" data-testid="all-cards">
         {cardRows.map((l) => { const fu = followUpState(l, now); return (
           <div key={l.id} className="flex items-start gap-2">{(canAssign || canDelete) && <span className="pt-4 pl-1">{box(l.id, l.name)}</span>}
-          <button type="button" onClick={() => open(l.id)} className="flex-1 min-w-0 text-left rounded-xl border bg-card p-3 min-h-[64px]" data-testid={`all-row-${l.id}`}>
-            <div className="flex items-center gap-2">{l.temperature && <span className={cn("h-2.5 w-2.5 rounded-full", TEMP_TONE[l.temperature])} />}<span className="font-semibold truncate">{l.name}</span><span className="ml-auto text-xs text-muted-foreground">×{l.frequency}</span></div>
-            <div className="flex flex-wrap items-center gap-1.5 mt-1.5"><span className={cn("rounded-full px-2 py-0.5 text-xs", STATUS_TONE[l.status])}>{l.status}</span><span className={cn("rounded-full border px-2 py-0.5 text-xs", TONE[fu.tone])}>{fu.label}</span><span className="text-xs text-muted-foreground">{l.ownerName || "Unassigned"}</span>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <span className="rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 text-xs">Not lifting ×{l.attemptsSinceConnect}</span>}</div>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1">{l.nextStep}</p>}
+          <button type="button" onClick={() => open(l.id)} className="flex-1 min-w-0 text-left rounded-xl border bg-card p-4 min-h-[64px]" data-testid={`all-row-${l.id}`}>
+            <div className="flex items-center gap-2">{l.temperature && <span className={cn("h-2 w-2 rounded-full", TEMP_TONE[l.temperature])} />}<span className="font-semibold truncate">{l.name}</span><span className="ml-auto text-xs text-muted-foreground">×{l.frequency}</span></div>
+            <div className="flex flex-wrap items-center gap-2 mt-2"><span className={cn("rounded-full px-2 py-1 text-xs", STATUS_TONE[l.status])}>{l.status}</span><span className={cn("rounded-full border px-2 py-1 text-xs", TONE[fu.tone])}>{fu.label}</span><span className="text-xs text-muted-foreground">{l.ownerName || "Unassigned"}</span>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <span className="rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-1 text-xs">Not lifting ×{l.attemptsSinceConnect}</span>}</div>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1">{l.nextStep}</p>}
             {l.createdAt && <p className="mt-1 text-xs text-muted-foreground" data-testid="added-line">Added {fmtDay(l.createdAt)} by {addedByName(l)}</p>}
             {l.assignedAt && <p className="text-xs text-muted-foreground">Assigned {fmtDay(l.assignedAt)} · {relative(l.assignedAt)}</p>}
           </button></div>); })}
@@ -274,27 +274,27 @@ export function DeskAllLeads({ leads, users = [], canAssign = false, canDelete =
       <div className="hidden xl:block rounded-xl border overflow-x-auto bg-card">
         <table className="w-full text-sm" data-testid="all-table">
           <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground"><tr>
-            {(canAssign || canDelete) && <th className="px-3 py-2 w-8"><input type="checkbox" className="h-5 w-5 accent-[hsl(var(--primary))] cursor-pointer" checked={allOn} onChange={() => setSelected(allOn ? new Set() : new Set(shown.map((l) => l.id)))} aria-label="Select all shown" data-testid="pick-all" /></th>}
-            <th className="text-left px-3 py-2"><button type="button" onClick={() => toggleSort("name_asc", "name_desc", "asc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-name">Lead {sortIcon("name_asc", "name_desc")}</button></th>
-            <th className="text-left px-3 py-2">Status</th>
-            <th className="text-left px-3 py-2"><button type="button" onClick={() => toggleSort("owner_asc", "owner_desc", "asc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-owner">Owner {sortIcon("owner_asc", "owner_desc")}</button></th>
-            <th className="text-left px-3 py-2"><button type="button" onClick={() => toggleSort("added_asc", "added_desc", "desc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-added">Added {sortIcon("added_asc", "added_desc")}</button></th>
-            <th className="text-left px-3 py-2"><button type="button" onClick={() => toggleSort("assigned_asc", "assigned_desc", "desc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-assigned">Assigned {sortIcon("assigned_asc", "assigned_desc")}</button></th>
-            <th className="text-right px-3 py-2"><button type="button" onClick={() => toggleSort("touches_asc", "touches_desc", "desc")} className="inline-flex items-center justify-end gap-1 uppercase hover:text-foreground transition-colors ml-auto" data-testid="sort-col-touches">Touches {sortIcon("touches_asc", "touches_desc")}</button></th>
-            <th className="text-left px-3 py-2"><button type="button" onClick={() => toggleSort("last_touch_asc", "last_touch_desc", "desc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-last-touch">Last touch {sortIcon("last_touch_asc", "last_touch_desc")}</button></th>
-            <th className="text-left px-3 py-2">Next follow-up</th></tr></thead>
+            {(canAssign || canDelete) && <th className="px-4 py-2 w-8"><input type="checkbox" className="h-5 w-5 accent-[hsl(var(--primary))] cursor-pointer" checked={allOn} onChange={() => setSelected(allOn ? new Set() : new Set(shown.map((l) => l.id)))} aria-label="Select all shown" data-testid="pick-all" /></th>}
+            <th className="text-left px-4 py-2"><button type="button" onClick={() => toggleSort("name_asc", "name_desc", "asc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-name">Lead {sortIcon("name_asc", "name_desc")}</button></th>
+            <th className="text-left px-4 py-2">Status</th>
+            <th className="text-left px-4 py-2"><button type="button" onClick={() => toggleSort("owner_asc", "owner_desc", "asc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-owner">Owner {sortIcon("owner_asc", "owner_desc")}</button></th>
+            <th className="text-left px-4 py-2"><button type="button" onClick={() => toggleSort("added_asc", "added_desc", "desc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-added">Added {sortIcon("added_asc", "added_desc")}</button></th>
+            <th className="text-left px-4 py-2"><button type="button" onClick={() => toggleSort("assigned_asc", "assigned_desc", "desc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-assigned">Assigned {sortIcon("assigned_asc", "assigned_desc")}</button></th>
+            <th className="text-right px-4 py-2"><button type="button" onClick={() => toggleSort("touches_asc", "touches_desc", "desc")} className="inline-flex items-center justify-end gap-1 uppercase hover:text-foreground transition-colors ml-auto" data-testid="sort-col-touches">Touches {sortIcon("touches_asc", "touches_desc")}</button></th>
+            <th className="text-left px-4 py-2"><button type="button" onClick={() => toggleSort("last_touch_asc", "last_touch_desc", "desc")} className="inline-flex items-center gap-1 uppercase hover:text-foreground transition-colors" data-testid="sort-col-last-touch">Last touch {sortIcon("last_touch_asc", "last_touch_desc")}</button></th>
+            <th className="text-left px-4 py-2">Next follow-up</th></tr></thead>
           <tbody>
             {rows.slice(0, 500).map((l) => { const fu = followUpState(l, now); return (
               <tr key={l.id} onClick={() => open(l.id)} className="border-t cursor-pointer hover:bg-muted/40" data-testid={`all-row-${l.id}`}>
-                {(canAssign || canDelete) && <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>{box(l.id, l.name)}</td>}
-                <td className="px-3 py-2"><div className="flex items-center gap-2">{l.temperature && <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", TEMP_TONE[l.temperature])} />}<div className="min-w-0"><p className="font-medium truncate max-w-[260px]">{l.name}</p><p className="text-xs text-muted-foreground">{l.phone}{l.company ? ` · ${l.company}` : ""}</p></div></div></td>
-                <td className="px-3 py-2"><Badge className={cn("text-xs hover:opacity-100", STATUS_TONE[l.status])}>{l.status}</Badge>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <p className="text-xs text-red-600 dark:text-red-300 mt-0.5">Not lifting ×{l.attemptsSinceConnect}</p>}</td>
-                <td className="px-3 py-2 text-muted-foreground">{l.ownerName || "Unassigned"}</td>
-                <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap" data-testid="added-cell">{l.createdAt ? <><span className="text-foreground">{fmtDay(l.createdAt)}</span><br />by {addedByName(l)}</> : "–"}</td>
-                <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap" data-testid="assigned-cell">{l.assignedAt ? <>{fmtDay(l.assignedAt)}<br />{relative(l.assignedAt)}</> : "–"}</td>
-                <td className="px-3 py-2 text-right tabular-nums font-semibold">{l.frequency}</td>
-                <td className="px-3 py-2 text-xs text-muted-foreground">{l.lastTouchAt ? <>{relative(l.lastTouchAt)}<br />{fmtWhen(l.lastTouchAt)}</> : "never"}</td>
-                <td className="px-3 py-2"><span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", TONE[fu.tone])}>{fu.label}</span>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1 max-w-[220px]">{l.nextStep}</p>}</td>
+                {(canAssign || canDelete) && <td className="px-4 py-2" onClick={(e) => e.stopPropagation()}>{box(l.id, l.name)}</td>}
+                <td className="px-4 py-2"><div className="flex items-center gap-2">{l.temperature && <span className={cn("h-2 w-2 rounded-full shrink-0", TEMP_TONE[l.temperature])} />}<div className="min-w-0"><p className="font-medium truncate max-w-[260px]">{l.name}</p><p className="text-xs text-muted-foreground">{l.phone}{l.company ? ` · ${l.company}` : ""}</p></div></div></td>
+                <td className="px-4 py-2"><Badge className={cn("text-xs hover:opacity-100", STATUS_TONE[l.status])}>{l.status}</Badge>{(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <p className="text-xs text-red-600 dark:text-red-300 mt-1">Not lifting ×{l.attemptsSinceConnect}</p>}</td>
+                <td className="px-4 py-2 text-muted-foreground">{l.ownerName || "Unassigned"}</td>
+                <td className="px-4 py-2 text-xs text-muted-foreground whitespace-nowrap" data-testid="added-cell">{l.createdAt ? <><span className="text-foreground">{fmtDay(l.createdAt)}</span><br />by {addedByName(l)}</> : "–"}</td>
+                <td className="px-4 py-2 text-xs text-muted-foreground whitespace-nowrap" data-testid="assigned-cell">{l.assignedAt ? <>{fmtDay(l.assignedAt)}<br />{relative(l.assignedAt)}</> : "–"}</td>
+                <td className="px-4 py-2 text-right tabular-nums font-semibold">{l.frequency}</td>
+                <td className="px-4 py-2 text-xs text-muted-foreground">{l.lastTouchAt ? <>{relative(l.lastTouchAt)}<br />{fmtWhen(l.lastTouchAt)}</> : "never"}</td>
+                <td className="px-4 py-2"><span className={cn("rounded-full border px-2 py-1 text-xs font-medium", TONE[fu.tone])}>{fu.label}</span>{l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1 max-w-[220px]">{l.nextStep}</p>}</td>
               </tr>); })}
           </tbody>
         </table>

@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useCanViewFinance } from "@/lib/auth";
 
-const ROW = "rounded-lg border p-3 sm:p-4 hover:bg-muted/50 transition-colors cursor-pointer";
+const ROW = "rounded-lg border p-4 sm:p-4 hover:bg-muted/50 transition-colors cursor-pointer";
 
 const TOOLTIP_STYLE = {
   borderRadius: '8px',
@@ -111,7 +111,7 @@ export function RevenueInsight() {
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-4">
         <Button variant="ghost" size="icon" onClick={() => setLocation('/')} data-testid="button-back" aria-label="Back to dashboard">
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -122,7 +122,7 @@ export function RevenueInsight() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 [&>*]:min-w-0 gap-3 sm:gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 sm:gap-4 md:grid-cols-3">
         <Stat label="Total Revenue" value={`₹${totalRevenue.toLocaleString('en-IN')}`} />
         <Stat label="Avg per Client" value={`₹${Math.round(totalRevenue / (clients.length || 1)).toLocaleString('en-IN')}`} />
         <Stat label="Top Client" value={sortedClients[0]?.name.split(' ')[0] || 'N/A'} />
@@ -176,7 +176,7 @@ export function RevenueInsight() {
       <Section title="All Clients by Revenue">
         <div className="space-y-2">
           {sortedClients.map((client, index) => (
-            <div key={client.id} className={cn(ROW, "flex items-center gap-3")} onClick={() => setLocation(`/clients/${client.id}`)} data-testid={`revenue-client-${client.id}`}>
+            <div key={client.id} className={cn(ROW, "flex items-center gap-4")} onClick={() => setLocation(`/clients/${client.id}`)} data-testid={`revenue-client-${client.id}`}>
               <span className="w-6 shrink-0 text-sm text-muted-foreground tabular-nums">{index + 1}</span>
               <div className="flex-1 min-w-0">
                 <p className="font-medium truncate">{client.name}</p>
@@ -222,14 +222,14 @@ export function ClientsInsight() {
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon" onClick={() => setLocation('/')} data-testid="button-back" aria-label="Back to dashboard">
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <h1 className="text-2xl font-semibold tracking-tight">Active Clients</h1>
       </div>
 
-      <div className="grid grid-cols-3 [&>*]:min-w-0 gap-3 sm:gap-4">
+      <div className="grid grid-cols-3 [&>*]:min-w-0 gap-4 sm:gap-4">
         <Stat label="Hot Clients" value={hotClients.length} valueClass="text-red-600 dark:text-red-300" />
         <Stat label="Warm Clients" value={warmClients.length} valueClass="text-orange-600 dark:text-orange-300" />
         <Stat label="Cold Clients" value={coldClients.length} valueClass="text-blue-600 dark:text-blue-300" />
@@ -300,14 +300,14 @@ export function StoriesInsight() {
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon" onClick={() => setLocation('/')} data-testid="button-back" aria-label="Back to dashboard">
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <h1 className="text-2xl font-semibold tracking-tight">Pending Stories</h1>
       </div>
 
-      <div className="grid grid-cols-2 [&>*]:min-w-0 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 [&>*]:min-w-0 gap-4 sm:gap-4 lg:grid-cols-4">
         <Stat label="Total Pending" value={pendingStories.length} />
         <Stat label="To Do" value={todoStories.length} />
         <Stat label="In Progress" value={inProgressStories.length} />
@@ -322,7 +322,7 @@ export function StoriesInsight() {
                 <p className="font-medium break-words @2xl:truncate">{story.title}</p>
                 <p className="text-sm text-muted-foreground truncate">{labelOf(story)}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 @2xl:shrink-0 @2xl:flex-nowrap">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 @2xl:shrink-0 @2xl:flex-nowrap">
                 <Badge variant="outline" className={cn(
                   "w-20 justify-center border-0",
                   story.priority === 'High' ? 'bg-red-500/10 text-red-700 dark:text-red-300' :
@@ -353,7 +353,7 @@ export function StoriesInsight() {
           ))}
           {sortedPending.length === 0 && (
             <div className="text-center py-8 text-muted-foreground">
-              <CheckCircle2 className="h-12 w-12 mx-auto mb-3 text-green-500" />
+              <CheckCircle2 className="h-12 w-12 mx-auto mb-4 text-green-500" />
               <p>All stories are completed!</p>
             </div>
           )}
@@ -404,14 +404,14 @@ export function CompletionInsight() {
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon" onClick={() => setLocation('/')} data-testid="button-back" aria-label="Back to dashboard">
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <h1 className="text-2xl font-semibold tracking-tight">Completion Rate</h1>
       </div>
 
-      <div className="grid grid-cols-2 [&>*]:min-w-0 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 [&>*]:min-w-0 gap-4 sm:gap-4 lg:grid-cols-4">
         <Card className="shadow-none">
           <CardContent className="p-4 sm:p-6">
             <div className="relative h-32 w-32 mx-auto">

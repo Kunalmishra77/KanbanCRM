@@ -59,12 +59,12 @@ function PeriodWork({ stories, user }: { stories: Story[]; user: any }) {
   ];
   const periodPct = c.planned > 0 ? Math.min(100, Math.round((c.finished / c.planned) * 100)) : c.finished > 0 ? 100 : 0;
   const cheer = periodPct >= 100 && c.planned > 0 ? "Target smashed!" : periodPct >= 80 ? "Awesome pace, almost there!" : periodPct >= 50 ? "Great momentum, keep going!" : c.planned > 0 ? "You've got this — one story at a time." : "No stories due in this period.";
-  const chip = (on: boolean) => cn("h-8 rounded-md border px-2.5 text-xs font-medium", on ? "bg-secondary border-foreground/40 text-foreground" : "bg-background hover:bg-muted border-border text-muted-foreground");
+  const chip = (on: boolean) => cn("h-8 rounded-md border px-2 text-xs font-medium", on ? "bg-secondary border-foreground/40 text-foreground" : "bg-background hover:bg-muted border-border text-muted-foreground");
   return (
     <Card data-testid="period-work">
-      <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm flex items-center gap-2"><CalendarClock className="h-4 w-4 text-muted-foreground" />My work in a period</CardTitle></CardHeader>
-      <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm flex items-center gap-2"><CalendarClock className="h-4 w-4 text-muted-foreground" />My work in a period</CardTitle></CardHeader>
+      <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
+        <div className="flex flex-wrap items-center gap-2">
           {PRESETS.map((p) => <button key={p.id} type="button" className={chip(preset === p.id)} onClick={() => pick(p.id)} data-testid={`period-${p.id}`}>{p.label}</button>)}
           <span className="mx-1 text-xs text-muted-foreground">or pick days:</span>
           <input type="date" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPreset("custom"); }} className="h-8 rounded-md border bg-background px-2 text-sm" aria-label="From" data-testid="period-from" />
@@ -75,14 +75,14 @@ function PeriodWork({ stories, user }: { stories: Story[]; user: any }) {
           <>
             <div className="grid grid-cols-3 gap-2">
               {tiles.map((t) => (
-                <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`period-${t.key}`} className="text-left rounded-xl border p-3 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
+                <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`period-${t.key}`} className="text-left rounded-xl border p-4 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
                   <p className={cn("text-2xl font-semibold leading-none tabular-nums", t.tone)}>{t.value}</p>
                   <p className="text-xs text-muted-foreground mt-1">{t.label}</p>
                 </button>
               ))}
             </div>
             {(c.planned > 0 || c.finished > 0) && (
-              <div className="space-y-1.5 pt-1" data-testid="period-progress">
+              <div className="space-y-2 pt-1" data-testid="period-progress">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">{cheer}</span>
                   <span className={cn("font-semibold tabular-nums", periodPct >= 80 ? "text-emerald-600 dark:text-emerald-300" : periodPct >= 50 ? "text-foreground" : "text-amber-600 dark:text-amber-300")}>
@@ -212,8 +212,8 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
   const givenBoard = (q: string) => `/global-kanban?board=given${q ? "&" + q : ""}`;
   const delegatedBlock = d.open + d.doneToday > 0 && (
     <Card data-testid="work-given-out">
-      <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm flex items-center gap-2"><Send className="h-4 w-4 text-muted-foreground" />Work I gave out</CardTitle></CardHeader>
-      <CardContent className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 p-3 pt-0 sm:p-6 sm:pt-0">
+      <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm flex items-center gap-2"><Send className="h-4 w-4 text-muted-foreground" />Work I gave out</CardTitle></CardHeader>
+      <CardContent className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 p-4 pt-0 sm:p-6 sm:pt-0">
         {[
           { key: "open", label: "open", value: d.open, to: givenBoard(""), tone: "text-foreground", icon: KanbanSquare },
           { key: "unaccepted", label: "not accepted yet", value: d.notAccepted, to: givenBoard("scope=unaccepted"), tone: d.notAccepted ? "text-amber-600 dark:text-amber-300" : "text-muted-foreground", icon: UserCheck },
@@ -223,7 +223,7 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
           { key: "done", label: "done today", value: d.doneToday, to: givenBoard(`scope=completed&from=${encodeURIComponent(stats.dayStart)}`), tone: d.doneToday ? "text-green-600 dark:text-green-300" : "text-muted-foreground", icon: CheckCircle2 },
         ].map((t) => (
           <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`given-${t.key}`}
-            className="text-left rounded-xl border p-3 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
+            className="text-left rounded-xl border p-4 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
             <p className={cn("text-2xl font-semibold leading-none tabular-nums", t.tone)}>{t.value}</p>
             <p className="text-xs text-muted-foreground mt-1">{t.label}</p>
           </button>
@@ -233,7 +233,7 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
   );
 
   return (
-    <section className="space-y-3" data-testid="my-work">
+    <section className="space-y-4" data-testid="my-work">
       <h2 className="text-lg font-semibold tracking-tight">My day</h2>
 
       {perms.leadDeskAccess(user as any) && <DeskToday />}
@@ -241,12 +241,12 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
 
       {delegatesMost && delegatedBlock}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 [&>*]:min-w-0">
         {tiles.map((t) => (
           <button key={t.label} type="button" onClick={() => setLocation(t.to)} data-testid={`mywork-${t.key}`} title={`Show: ${t.label}`}
             className="text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <Card className="h-full transition-colors hover:bg-muted/40 cursor-pointer">
-            <CardContent className="p-3 sm:p-4">
+            <CardContent className="p-4 sm:p-4">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-xs font-medium text-muted-foreground">{t.label}</p>
                 <t.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -260,10 +260,10 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
       </div>
 
       {/* What to do next, and who is waiting for an answer. MentionInbox renders nothing when empty. */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 items-start [&>*]:min-w-0 lg:[&>*:only-child]:col-span-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start [&>*]:min-w-0 lg:[&>*:only-child]:col-span-2">
         <Card>
-          <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm">Up next</CardTitle></CardHeader>
-          <CardContent className="space-y-1 p-3 pt-0 sm:p-6 sm:pt-0">
+          <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm">Up next</CardTitle></CardHeader>
+          <CardContent className="space-y-1 p-4 pt-0 sm:p-6 sm:pt-0">
             {stats.upNext.length === 0 && <p className="text-sm text-muted-foreground">Nothing open. You're all caught up.</p>}
             {stats.upNext.map((s) => {
               const late = new Date(s.dueDate).getTime() < Date.now();
@@ -272,7 +272,7 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
                   key={s.id}
                   type="button"
                   onClick={() => setLocation(`/global-kanban?story=${s.id}`)}
-                  className="w-full min-w-0 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted/60 min-h-[44px]"
+                  className="w-full min-w-0 flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-left hover:bg-muted/60 min-h-[48px]"
                 >
                   <span className="min-w-0 flex-1">
                     <ClientTag id={partyId(s)} name={labelOf(s)} />
@@ -289,10 +289,10 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
         <MentionInbox />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 [&>*]:min-w-0" data-testid="my-boards">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 [&>*]:min-w-0" data-testid="my-boards">
         {boardTiles.map((t) => (
           <button key={t.key} type="button" onClick={() => setLocation(t.to)} data-testid={`mywork-${t.key}`} title={`Open ${t.label}`}
-            className="text-left rounded-xl border bg-card p-3 sm:p-4 flex items-center gap-3 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
+            className="text-left rounded-xl border bg-card p-4 sm:p-4 flex items-center gap-4 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-w-0">
             <t.icon className="h-5 w-5 text-muted-foreground shrink-0" />
             <span className="min-w-0">
               <span className="block text-sm font-semibold">{t.label}{t.value !== undefined && <span className="ml-1 tabular-nums">{t.value}</span>}</span>
@@ -308,9 +308,9 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
 
       {/* Individual Progress Visualization */}
       {stats.overallProgress.total > 0 && (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0" data-testid="my-progress-charts">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0" data-testid="my-progress-charts">
           <Card>
-            <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2">
+            <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
@@ -324,14 +324,14 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
                   {stats.overallProgress.percent}%
                 </span>
               </div>
-              <div className="h-2 w-full rounded-full bg-secondary overflow-hidden mt-1.5 flex">
+              <div className="h-2 w-full rounded-full bg-secondary overflow-hidden mt-2 flex">
                 {stats.overallProgress.counts.done > 0 && <div className="h-full bg-emerald-500 transition-all duration-700" style={{ width: `${(stats.overallProgress.counts.done / stats.overallProgress.total) * 100}%` }} />}
                 {stats.overallProgress.counts.review > 0 && <div className="h-full bg-violet-500 transition-all duration-700" style={{ width: `${(stats.overallProgress.counts.review / stats.overallProgress.total) * 100}%` }} />}
                 {stats.overallProgress.counts.inProgress > 0 && <div className="h-full bg-blue-500 transition-all duration-700" style={{ width: `${(stats.overallProgress.counts.inProgress / stats.overallProgress.total) * 100}%` }} />}
                 {stats.overallProgress.counts.blocked > 0 && <div className="h-full bg-red-500 transition-all duration-700" style={{ width: `${(stats.overallProgress.counts.blocked / stats.overallProgress.total) * 100}%` }} />}
               </div>
             </CardHeader>
-            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <div className="h-[160px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stats.statusChart} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
@@ -354,7 +354,7 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
           </Card>
 
           <Card>
-            <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2">
+            <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Trophy className="h-4 w-4 text-muted-foreground" />
@@ -365,7 +365,7 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
                 </span>
               </div>
             </CardHeader>
-            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <div className="h-[168px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stats.last7Days} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
@@ -387,10 +387,10 @@ export function MyWork({ stories, clients }: { stories: Story[]; clients: Client
       )}
 
       <Card>
-        <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm">My open stories by client temperature</CardTitle></CardHeader>
-        <CardContent className="grid grid-cols-3 gap-2 p-3 pt-0 sm:p-6 sm:pt-0">
+        <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2"><CardTitle className="text-sm">My open stories by client temperature</CardTitle></CardHeader>
+        <CardContent className="grid grid-cols-3 gap-2 p-4 pt-0 sm:p-6 sm:pt-0">
           {TEMPS.map(({ stage, icon: Icon, tone }) => (
-            <button key={stage} type="button" onClick={() => setLocation(mineBoard(`scope=open&stage=${stage}`))} title={`Show my open stories for ${stage} clients`} className={cn("rounded-xl border p-2 sm:p-3 text-center min-w-0 transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary", tone)} data-testid={`my-temp-${stage}`}>
+            <button key={stage} type="button" onClick={() => setLocation(mineBoard(`scope=open&stage=${stage}`))} title={`Show my open stories for ${stage} clients`} className={cn("rounded-xl border p-2 sm:p-4 text-center min-w-0 transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary", tone)} data-testid={`my-temp-${stage}`}>
               <Icon className="h-4 w-4 mx-auto mb-1" />
               <p className="text-2xl font-semibold leading-none">{stats.byTemp[stage]}</p>
               <p className="text-xs mt-1">{stage}</p>

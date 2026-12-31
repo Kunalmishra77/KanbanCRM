@@ -116,7 +116,7 @@ export default function Announcements() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Announcements</h1>
         {isFounder && (
           <Button className="gap-2" onClick={openAddModal}>
@@ -129,7 +129,7 @@ export default function Announcements() {
       {/* Announcements List */}
       {sorted.length === 0 ? (
         <div className="rounded-xl border bg-card p-8 sm:p-12 text-center">
-          <Megaphone className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+          <Megaphone className="h-10 w-10 mx-auto text-muted-foreground mb-4" />
           <p className="text-muted-foreground font-medium">No announcements yet</p>
         </div>
       ) : (
@@ -138,9 +138,9 @@ export default function Announcements() {
             <div
               key={ann.id}
               data-ann={ann.id}
-              className={`rounded-xl border bg-card p-4 sm:p-5 space-y-3 ${ann.isPinned ? "border-foreground/30" : ""}`}
+              className={`rounded-xl border bg-card p-4 sm:p-6 space-y-4 ${ann.isPinned ? "border-foreground/30" : ""}`}
             >
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-2 flex-wrap min-w-0">
                   {ann.isPinned && (
                     <Badge variant="secondary" className="gap-1 text-xs">
@@ -156,29 +156,29 @@ export default function Announcements() {
                       variant="ghost"
                       size="icon"
                       aria-label={ann.isPinned ? "Unpin announcement" : "Pin announcement"}
-                      className={`h-9 w-9 sm:h-7 sm:w-7 ${ann.isPinned ? "text-foreground" : "text-muted-foreground"}`}
+                      className={`h-10 w-10 sm:h-8 sm:w-8 ${ann.isPinned ? "text-foreground" : "text-muted-foreground"}`}
                       onClick={() => handleTogglePin(ann)}
                       title={ann.isPinned ? "Unpin" : "Pin"}
                     >
-                      <Pin className="h-3.5 w-3.5" />
+                      <Pin className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label="Edit announcement"
-                      className="h-9 w-9 sm:h-7 sm:w-7 text-muted-foreground"
+                      className="h-10 w-10 sm:h-8 sm:w-8 text-muted-foreground"
                       onClick={() => openEditModal(ann)}
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label="Delete announcement"
-                      className="h-9 w-9 sm:h-7 sm:w-7 text-destructive hover:text-destructive"
+                      className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive"
                       onClick={() => setToDelete(ann)}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 )}
@@ -225,7 +225,7 @@ export default function Announcements() {
                 rows={5}
               />
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               <input
                 id="ann-pinned"
                 type="checkbox"
@@ -233,8 +233,8 @@ export default function Announcements() {
                 checked={form.isPinned}
                 onChange={(e) => setForm((p) => ({ ...p, isPinned: e.target.checked }))}
               />
-              <Label htmlFor="ann-pinned" className="cursor-pointer flex items-center gap-1.5">
-                <Pin className="h-3.5 w-3.5 text-muted-foreground" />
+              <Label htmlFor="ann-pinned" className="cursor-pointer flex items-center gap-2">
+                <Pin className="h-4 w-4 text-muted-foreground" />
                 Pin this announcement
               </Label>
             </div>

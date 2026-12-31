@@ -106,13 +106,13 @@ export function ProposalAnalyzer({ clientId, clientName }: { clientId: string; c
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-lg bg-muted/40 p-3 text-sm space-y-1">
+              <div className="rounded-lg bg-muted/40 p-4 text-sm space-y-1">
                 <p>{analysis.projectSummary}</p>
                 {analysis.suggestedTimeline && <p className="text-muted-foreground">Timeline: {analysis.suggestedTimeline}</p>}
               </div>
               <div className="space-y-2">
                 {analysis.suggestedTasks.map((t, i) => (
-                  <label key={i} className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer">
+                  <label key={i} className="flex items-start gap-4 rounded-lg border p-4 cursor-pointer">
                     <Checkbox checked={selected.has(i)} onCheckedChange={() => toggle(i)} className="mt-1" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">

@@ -41,7 +41,7 @@ export default function LeadDetail() {
 
   if (!lead) {
     return (
-      <div className="p-10 text-center space-y-3">
+      <div className="p-10 text-center space-y-4">
         <p>This lead is no longer here. It may have been converted to a client or deleted.</p>
         <Link href="/leads" className="text-primary underline">Back to leads</Link>
       </div>
@@ -55,7 +55,7 @@ export default function LeadDetail() {
 
   return (
     <div className="flex flex-col space-y-4 animate-in fade-in duration-500">
-      <div className="flex flex-col gap-3 border-b pb-4">
+      <div className="flex flex-col gap-4 border-b pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/leads">
             <Button variant="ghost" size="sm" className="h-10 w-10 p-0 rounded-full shrink-0" aria-label="Back to leads">

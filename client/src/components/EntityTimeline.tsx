@@ -57,7 +57,7 @@ export function EntityTimeline({ clientId }: { clientId: string }) {
               </span>
             </div>
 
-            <div className="bg-white/40 dark:bg-white/[0.05] border border-black/5 dark:border-white/10 rounded-xl p-3 shadow-sm inline-block min-w-[280px] max-w-full">
+            <div className="bg-white/40 dark:bg-white/[0.05] border border-black/5 dark:border-white/10 rounded-xl p-4 shadow-sm inline-block min-w-[280px] max-w-full">
               {item.type === 'story' && (
                 <div>
                   <div className="font-medium">{item.data.title}</div>

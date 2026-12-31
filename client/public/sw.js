@@ -77,7 +77,7 @@ self.addEventListener("push", (event) => {
   try { d = event.data ? event.data.json() : {}; } catch { /* plain text push */ }
   event.waitUntil(
     self.registration.showNotification(d.title || "Anant Sanadhya", {
-      body: d.body || "Open the app and give me your update now.",
+      body: d.body || "Open the CRM and update your work.",
       icon: "/anant.png",
       badge: "/icon-192.png",
       tag: d.tag || "anant-alarm",
@@ -85,7 +85,7 @@ self.addEventListener("push", (event) => {
       requireInteraction: true,
       vibrate: [600, 200, 600, 200, 600, 200, 600, 200, 600, 200, 600],
       actions: [{ action: "snooze5", title: "Snooze 5 min" }, { action: "snooze10", title: "Snooze 10 min" }],
-      data: { url: d.url || "/alarm" },
+      data: { url: d.url || "/?alarm=open" },
     }),
   );
 });
@@ -99,7 +99,7 @@ self.addEventListener("notificationclick", (event) => {
     );
     return;
   }
-  const url = (event.notification.data && event.notification.data.url) || "/alarm";
+  const url = (event.notification.data && event.notification.data.url) || "/?alarm=open";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) { if ("navigate" in c) { c.focus(); return c.navigate(url); } }

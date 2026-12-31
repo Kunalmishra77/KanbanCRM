@@ -3,6 +3,8 @@ import type { Story } from "@shared/schema";
 import { partyId } from "@shared/party";
 import { useParties } from "@/lib/parties";
 import { sortStories } from "@/lib/storyOrder";
+import { STATUS_HELP, COLUMNS, columnOf, isBacklog } from "@/lib/storyWords";
+import { useToast } from "@/hooks/use-toast";
 
 export type KanbanStatus = 'To Do' | 'In Progress' | 'Blocked' | 'Review' | 'Done';
 import { StoryCard } from "./StoryCard";
@@ -16,10 +18,9 @@ interface KanbanBoardProps {
   onStoryClick: (story: Story) => void;
 }
 
-const COLUMNS: KanbanStatus[] = ['To Do', 'In Progress', 'Blocked', 'Review', 'Done'];
-
 export function KanbanBoard({ stories, onStoryMove, onStoryClick }: KanbanBoardProps) {
   const [localStories, setLocalStories] = useState(stories);
+  const { toast } = useToast();
   const pendingMoves = useRef<Set<string>>(new Set());
 
   // Which sides have columns out of view (shows a fade and a scroll button there)
@@ -77,7 +78,14 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick }: KanbanBoardP
       return;
     }
 
+    // Backlog fills itself by date: nothing is dropped into it, and a passed date keeps a story out of To Do
+    const dragged = localStories.find((s) => s.id === draggableId);
+    if (destination.droppableId === 'Backlog' || !dragged) return;
     const newStatus = destination.droppableId as KanbanStatus;
+    if (newStatus === 'To Do' && isBacklog({ status: 'To Do', dueDate: dragged.dueDate })) {
+      toast({ title: "Set a new date first", description: "Open the story and give it a new due date to move it back to To Do." });
+      return;
+    }
 
     // Mark as pending
     pendingMoves.current.add(draggableId);
@@ -94,9 +102,9 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick }: KanbanBoardP
   return (
     <DragDropContext onDragEnd={onDragEnd}>
       <div className="relative h-full min-w-0">
-        <div ref={scroller} onScroll={measure} className="flex h-full gap-3 2xl:gap-4 overflow-x-auto pb-3 snap-x snap-mandatory sm:snap-none visible-scrollbar items-start">
+        <div ref={scroller} onScroll={measure} className="flex h-full gap-4 2xl:gap-4 overflow-x-auto pb-4 snap-x snap-mandatory sm:snap-none visible-scrollbar items-start">
           {COLUMNS.map((status) => {
-            const columnStories = sortStories(localStories.filter((s: Story) => s.status === status), status);
+            const columnStories = sortStories(localStories.filter((s: Story) => columnOf(s) === status), status);
 
             return (
               // Phones: one column at a time with the next one peeking. Wider: the five share the width.
@@ -106,7 +114,8 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick }: KanbanBoardP
                   <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
                     <span className={cn(
                       "w-2 h-2 rounded-full",
-                      status === 'To Do' ? "bg-muted-foreground/60" :
+                      status === 'Backlog' ? "bg-rose-400" :
+                        status === 'To Do' ? "bg-muted-foreground/60" :
                         status === 'In Progress' ? "bg-blue-500" :
                           status === 'Blocked' ? "bg-destructive" :
                             status === 'Review' ? "bg-amber-500" :
@@ -119,8 +128,10 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick }: KanbanBoardP
                   </span>
                 </div>
 
+                <p className="px-2 mb-2 text-xs text-muted-foreground shrink-0">{STATUS_HELP[status].means}</p>
+
                 {/* Droppable zone — internal scroll for stories, hidden scrollbar */}
-                <Droppable droppableId={status}>
+                <Droppable droppableId={status} isDropDisabled={status === 'Backlog'}>
                   {(provided, snapshot) => (
                     <div
                       {...provided.droppableProps}
@@ -151,7 +162,7 @@ export function KanbanBoard({ stories, onStoryMove, onStoryClick }: KanbanBoardP
           <div key={side} className={cn("pointer-events-none absolute inset-y-0 flex w-12 items-center from-background to-transparent",
             side === 'left' ? "left-0 justify-start bg-gradient-to-r" : "right-0 justify-end bg-gradient-to-l")}>
             <button type="button" onClick={() => scrollColumns(side === 'left' ? -1 : 1)} aria-label={`Scroll columns ${side}`}
-              className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground">
+              className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground">
               {side === 'left' ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
           </div>

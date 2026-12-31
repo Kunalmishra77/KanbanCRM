@@ -120,7 +120,7 @@ export default function Internal() {
     <div className="space-y-6">
       <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Internal Dashboard</h1>
 
-      <div className="grid grid-cols-1 [&>*]:min-w-0 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-3">
         <Card data-testid="stat-card-team">
           <CardContent className="p-4">
             <div>
@@ -234,7 +234,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <Building2 className="h-5 w-5 text-muted-foreground" />
           Founders ({coFounders.length})
@@ -252,7 +252,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
           {coFounders.map(user => (
             <Card key={user.id} data-testid={`user-card-${user.id}`}>
               <CardContent className="p-4">
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-4">
                   <Avatar className="h-12 w-12">
                     <AvatarImage src={user.profileImageUrl || undefined} />
                     <AvatarFallback>{user.firstName?.charAt(0) || 'U'}</AvatarFallback>
@@ -293,7 +293,7 @@ function TeamSection({ users, coFounders, employees }: { users: User[], coFounde
             {employees.map(user => (
               <Card key={user.id} data-testid={`user-card-${user.id}`}>
                 <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-4">
                     <Avatar className="h-12 w-12">
                       <AvatarImage src={user.profileImageUrl || undefined} />
                       <AvatarFallback>{user.firstName?.charAt(0) || 'U'}</AvatarFallback>
@@ -367,8 +367,8 @@ function MemberActions({ member }: { member: User }) {
   };
 
   return (
-    <div className="flex items-center gap-2 mt-3">
-      <Button variant="ghost" size="sm" className="w-full mt-3" onClick={openEdit} data-testid={`edit-user-${member.id}`}>
+    <div className="flex items-center gap-2 mt-4">
+      <Button variant="ghost" size="sm" className="w-full mt-4" onClick={openEdit} data-testid={`edit-user-${member.id}`}>
         Edit
       </Button>
       <Dialog open={isEditing} onOpenChange={setIsEditing}>
@@ -378,7 +378,7 @@ function MemberActions({ member }: { member: User }) {
             <DialogDescription>Update the details for {userFullName(member)}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>First name</Label>
                 <Input value={editFirstName} onChange={e => setEditFirstName(e.target.value)} />
@@ -421,14 +421,14 @@ function MemberActions({ member }: { member: User }) {
               </Select>
             </div>
             {iAmFounder || (member as any).access?.leadDeskAccess !== undefined ? (
-              <p className="text-xs text-muted-foreground rounded-lg border p-3" data-testid="desk-access">{iAmFounder ? "Lead Desk and every other access is set on the Access tab." : "A founder has set this person's Lead Desk access."}</p>
+              <p className="text-xs text-muted-foreground rounded-lg border p-4" data-testid="desk-access">{iAmFounder ? "Lead Desk and every other access is set on the Access tab." : "A founder has set this person's Lead Desk access."}</p>
             ) : !perms.leadDeskAccess({ userType, team: editTeam === 'none' ? null : editTeam } as any) || deskAccess ? (
-              <label className="flex items-start gap-3 rounded-lg border p-3 cursor-pointer" data-testid="desk-access">
-                <input type="checkbox" className="h-4 w-4 mt-0.5 accent-primary" checked={deskAccess} onChange={(e) => setDeskAccess(e.target.checked)} />
+              <label className="flex items-start gap-4 rounded-lg border p-4 cursor-pointer" data-testid="desk-access">
+                <input type="checkbox" className="h-4 w-4 mt-1 accent-primary" checked={deskAccess} onChange={(e) => setDeskAccess(e.target.checked)} />
                 <span className="text-sm"><span className="font-semibold">Lead Desk access</span><br /><span className="text-muted-foreground">Can see every lead, call and log. Founders, the Chief of Staff and the Sales team lead always have it.</span></span>
               </label>
             ) : (
-              <p className="text-xs text-muted-foreground rounded-lg border p-3">Lead Desk access: always on for this role.</p>
+              <p className="text-xs text-muted-foreground rounded-lg border p-4">Lead Desk access: always on for this role.</p>
             )}
             {iAmFounder && (
               <div className="space-y-2">
@@ -456,7 +456,7 @@ function MemberActions({ member }: { member: User }) {
       {canRemove && (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Remove team member" className="mt-3 shrink-0 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">
+            <Button variant="ghost" size="icon" aria-label="Remove team member" className="mt-4 shrink-0 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">
               <Trash2 className="h-4 w-4" />
             </Button>
           </AlertDialogTrigger>
@@ -522,7 +522,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h3 className="text-lg font-semibold">Investment Records</h3>
         <Dialog open={isAddingInvestment} onOpenChange={setIsAddingInvestment}>
           <DialogTrigger asChild>
@@ -591,7 +591,7 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
         {investmentsByUser.map(({ user, total }) => (
           <Card key={user.id}>
             <CardContent className="p-4">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-4">
                 <Avatar className="h-10 w-10">
                   <AvatarImage src={user.profileImageUrl || undefined} />
                   <AvatarFallback>{user.firstName?.charAt(0) || 'U'}</AvatarFallback>
@@ -614,14 +614,14 @@ function InvestmentsSection({ investments, users }: { investments: FounderInvest
           {investments.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">No investments recorded yet.</p>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {investments.map(inv => (
                 <div
                   key={inv.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-muted/30"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-lg bg-muted/30"
                   data-testid={`investment-row-${inv.id}`}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-4">
                     <div className="p-2 rounded-lg bg-muted">
                       <IndianRupee className="h-4 w-4 text-muted-foreground" />
                     </div>
@@ -724,7 +724,7 @@ function ShareholdingSection({ coFounders, totalShareholding }: { coFounders: Us
           <CardContent className="space-y-4">
             {coFounders.map((user, index) => (
               <div key={user.id} className="space-y-2">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-2">
                     <div
                       className="w-3 h-3 rounded-full"
@@ -738,7 +738,7 @@ function ShareholdingSection({ coFounders, totalShareholding }: { coFounders: Us
               </div>
             ))}
             <div className="pt-4 border-t">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-muted" />
                   <span className="font-medium text-muted-foreground">Unallocated</span>
@@ -782,7 +782,7 @@ function ActivitySection({ activityLog, users }: { activityLog: ActivityLog[], u
             {activityLog.map(log => (
               <div
                 key={log.id}
-                className="flex items-start gap-3 p-3 rounded-lg bg-muted/30"
+                className="flex items-start gap-4 p-4 rounded-lg bg-muted/30"
                 data-testid={`activity-row-${log.id}`}
               >
                 <Avatar className="h-8 w-8">
@@ -936,7 +936,7 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h3 className="text-lg font-semibold">Company Documents</h3>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
@@ -1051,7 +1051,7 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
           {documents.map(doc => (
             <Card key={doc.id} data-testid={`document-card-${doc.id}`}>
               <CardContent className="p-4">
-                <div className="flex items-start justify-between mb-3">
+                <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <div className="p-2 rounded-lg bg-muted">
                       <FileText className="h-5 w-5 text-muted-foreground" />
@@ -1078,7 +1078,7 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
                   </div>
                 </div>
                 {doc.description && (
-                  <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{doc.description}</p>
+                  <p className="text-xs text-muted-foreground mb-4 line-clamp-2">{doc.description}</p>
                 )}
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>Uploaded by {getUserName(doc.uploadedById)}</span>
@@ -1088,7 +1088,7 @@ function DocumentsSection({ documents, users }: { documents: InternalDocument[],
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full mt-3"
+                    className="w-full mt-4"
                     onClick={() => handleDownload(doc)}
                     data-testid={`button-download-document-${doc.id}`}
                   >

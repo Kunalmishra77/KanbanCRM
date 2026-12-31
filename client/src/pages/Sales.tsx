@@ -36,7 +36,7 @@ function Delta({ now, before, label }: { now: number; before: number; label: str
 function Tile({ label, value, sub, icon: Icon, testId }: { label: string; value: string; sub: React.ReactNode; icon: any; testId: string }) {
   return (
     <Card data-testid={testId}>
-      <CardContent className="p-3 sm:p-4">
+      <CardContent className="p-4 sm:p-4">
         <div className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">{label}<Icon className="h-4 w-4 shrink-0" /></div>
         <p className="mt-1 text-xl sm:text-2xl font-semibold tabular-nums tracking-tight break-words">{value}</p>
         <div className="mt-1 min-h-[16px]">{sub}</div>
@@ -94,23 +94,23 @@ export default function Sales() {
   const loading = now.isLoading || before.isLoading;
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-500" data-testid="sales-page">
+    <div className="space-y-6 animate-in fade-in duration-500" data-testid="sales-page">
       <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Sales</h1>
 
       <div className="space-y-2">
         <div className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/30 p-1 w-full sm:w-fit" role="tablist" aria-label="Period" data-testid="sales-periods">
           {SALES_PERIODS.map((p) => (
             <button key={p.id} type="button" role="tab" aria-selected={period === p.id} onClick={() => setPeriod(p.id)} data-testid={`period-${p.id}`}
-              className={cn("shrink-0 rounded-lg border px-3 h-9 text-sm transition-colors", period === p.id ? "bg-card border-border text-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
+              className={cn("shrink-0 rounded-lg border px-4 h-10 text-sm transition-colors", period === p.id ? "bg-card border-border text-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
               {p.label}
             </button>
           ))}
         </div>
         {period === "custom" && (
           <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="sales-custom">
-            <Input type="date" value={custom.from} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} className="h-9 w-[150px]" aria-label="From" data-testid="custom-from" />
+            <Input type="date" value={custom.from} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} className="h-10 w-[150px]" aria-label="From" data-testid="custom-from" />
             <span className="text-muted-foreground">to</span>
-            <Input type="date" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} className="h-9 w-[150px]" aria-label="To" data-testid="custom-to" />
+            <Input type="date" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} className="h-10 w-[150px]" aria-label="To" data-testid="custom-to" />
           </div>
         )}
         <p className="text-sm text-muted-foreground" data-testid="sales-range">{rangeText(range)}{len > 1 ? ` · ${len} days` : ""}</p>
@@ -118,12 +118,12 @@ export default function Sales() {
       </div>
 
       {loading && !tooLong ? (
-        <div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>
+        <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
       ) : now.error ? (
         <p className="text-sm text-red-600 dark:text-red-300">{(now.error as Error).message}</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 [&>*]:min-w-0">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 [&>*]:min-w-0">
             <Tile testId="tile-revenue" label="Revenue" icon={IndianRupee} value={rupees(totals.orderValue)}
 sub={<Delta now={totals.orderValue} before={prevTotals.orderValue} label={vsLabel} />} />
             <Tile testId="tile-orders" label="Orders" icon={ShoppingBag} value={num(totals.orders)}
@@ -135,8 +135,8 @@ sub={<Delta now={totals.orderValue} before={prevTotals.orderValue} label={vsLabe
           </div>
 
           {merged.mismatches.length > 0 && (
-            <Card data-testid="sales-mismatch"><CardContent className="p-4 flex items-start gap-3">
-              <Scale className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+            <Card data-testid="sales-mismatch"><CardContent className="p-4 flex items-start gap-4">
+              <Scale className="h-5 w-5 text-amber-500 shrink-0 mt-1" />
               <div className="text-sm space-y-1">
                 <p className="font-medium">Team report and members' reports do not match</p>
                 {merged.mismatches.map((m) => (
@@ -175,9 +175,9 @@ sub={<Delta now={totals.orderValue} before={prevTotals.orderValue} label={vsLabe
           )}
 
           {products.length > 1 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-testid="sales-products">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-testid="sales-products">
               {products.map((p) => (
-                <Card key={p.product}><CardContent className="p-4 flex items-center justify-between gap-3">
+                <Card key={p.product}><CardContent className="p-4 flex items-center justify-between gap-4">
                   <div><p className="font-semibold">{productLabel(p.product)}</p><p className="text-xs text-muted-foreground">{num(p.totals.calls)} calls · {num(p.totals.orders)} orders · {rows.filter((r) => r.product === p.product).length} {rows.filter((r) => r.product === p.product).length === 1 ? "report" : "reports"}</p></div>
                   <p className="text-xl font-semibold tabular-nums">{rupees(p.totals.orderValue)}</p>
                 </CardContent></Card>
@@ -192,9 +192,9 @@ sub={<Delta now={totals.orderValue} before={prevTotals.orderValue} label={vsLabe
                 const isOpen = open === p.key;
                 return (
                   <Card key={p.key} data-testid={`person-${p.userName}`}>
-                    <CardContent className="p-3 sm:p-4">
+                    <CardContent className="p-4 sm:p-4">
                       <button type="button" onClick={() => setOpen(isOpen ? null : p.key)} className="w-full text-left" aria-expanded={isOpen}>
-                        <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center justify-between gap-4">
                           <div className="min-w-0">
                             <p className="font-semibold truncate">{p.userName || "Someone"}{leadIds.includes(p.userId ?? "") && <Badge variant="outline" className="ml-2 text-xs align-middle" data-testid="team-total-badge">Team total</Badge>}</p>
                             <p className="text-xs text-muted-foreground">{p.days} {p.days === 1 ? "day" : "days"} reported · last {nice(p.lastDate)}</p>
@@ -206,15 +206,15 @@ sub={<Delta now={totals.orderValue} before={prevTotals.orderValue} label={vsLabe
                         </div>
                         <div className="mt-2 grid grid-cols-4 gap-2 text-center">
                           {[["Calls", p.calls], ["CD", p.connected], ["Follow-ups", p.followUps], ["Orders", p.orders]].map(([l, v]) => (
-                            <div key={l as string} className="rounded-lg bg-muted/40 py-1.5"><p className="text-base font-semibold tabular-nums">{num(v as number)}</p><p className="text-xs text-muted-foreground break-words">{l}</p></div>
+                            <div key={l as string} className="rounded-lg bg-muted/40 py-2"><p className="text-base font-semibold tabular-nums">{num(v as number)}</p><p className="text-xs text-muted-foreground break-words">{l}</p></div>
                           ))}
                         </div>
                       </button>
                       {isOpen && (
-                        <div className="mt-3 divide-y divide-border rounded-lg border" data-testid={`daily-${p.userName}`}>
+                        <div className="mt-4 divide-y divide-border rounded-lg border" data-testid={`daily-${p.userName}`}>
                           {p.rows.map((r) => (
                             <button key={r.id} type="button" disabled={!r.storyId} onClick={() => r.storyId && setLocation(`/global-kanban?story=${r.storyId}`)}
-                              className="w-full text-left px-3 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/10 min-h-[44px] disabled:hover:bg-transparent">
+                              className="w-full text-left px-4 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/10 min-h-[48px] disabled:hover:bg-transparent">
                               <div className="flex items-center justify-between gap-2">
                                 <span className="font-medium">{nice(r.reportDate)} <Badge variant="outline" className="ml-1 text-xs">{productLabel(r.product)}</Badge></span>
                                 <span className="font-semibold tabular-nums">{rupees(Number(r.orderValue || 0))}</span>
@@ -224,7 +224,7 @@ sub={<Delta now={totals.orderValue} before={prevTotals.orderValue} label={vsLabe
                                 {r.demosBooked != null || r.demosDone != null ? ` · demos ${r.demosBooked ?? 0} booked, ${r.demosDone ?? 0} done` : ""}
                                 {r.targetValue ? ` · target ${rupees(Number(r.targetValue))}` : ""}
                               </p>
-                              {r.reason && <p className="text-xs mt-0.5 break-words">Reason: {r.reason}</p>}
+                              {r.reason && <p className="text-xs mt-1 break-words">Reason: {r.reason}</p>}
                             </button>
                           ))}
                         </div>
@@ -237,8 +237,8 @@ sub={<Delta now={totals.orderValue} before={prevTotals.orderValue} label={vsLabe
           )}
 
           {silent.length > 0 && (
-            <Card data-testid="sales-silent"><CardContent className="p-4 flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+            <Card data-testid="sales-silent"><CardContent className="p-4 flex items-start gap-4">
+              <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-1" />
               <p className="text-sm"><span className="font-semibold">No numbers filed in this period:</span> {silent.map((s) => s.name).join(", ")}</p>
             </CardContent></Card>
           )}
@@ -246,14 +246,14 @@ sub={<Delta now={totals.orderValue} before={prevTotals.orderValue} label={vsLabe
           {pendingByPerson.length > 0 && (
             <Card data-testid="sales-pending">
               <CardHeader className="pb-1"><CardTitle className="text-base">Daily reports without numbers</CardTitle></CardHeader>
-              <CardContent className="p-2 sm:p-3 pt-0 space-y-1">
+              <CardContent className="p-2 sm:p-4 pt-0 space-y-1">
                 {pendingByPerson.map(([name, list]) => (
-                  <div key={name} className="px-2 py-1.5">
+                  <div key={name} className="px-2 py-2">
                     <p className="text-sm font-medium">{name} <span className="text-muted-foreground font-normal">· {list.length}</span></p>
-                    <div className="flex flex-wrap gap-1.5 mt-1">
+                    <div className="flex flex-wrap gap-2 mt-1">
                       {list.slice(0, 12).map((p) => (
                         <button key={p.storyId} type="button" onClick={() => setLocation(`/global-kanban?story=${p.storyId}`)}
-                          className="rounded-full border px-2.5 min-h-[32px] text-xs hover:bg-black/5 dark:hover:bg-white/10">
+                          className="rounded-full border px-2 min-h-[32px] text-xs hover:bg-black/5 dark:hover:bg-white/10">
                           {p.occurrenceDate ? nice(p.occurrenceDate) : "—"} · {p.title.slice(0, 22)}{p.status === "Done" ? " · marked Done" : ""}
                         </button>
                       ))}
@@ -267,7 +267,7 @@ sub={<Delta now={totals.orderValue} before={prevTotals.orderValue} label={vsLabe
           {reasons.length > 0 && (
             <Card data-testid="sales-reasons">
               <CardHeader className="pb-1"><CardTitle className="text-base flex items-center gap-2"><MessageSquareWarning className="h-4 w-4 text-muted-foreground" />Why targets were missed</CardTitle></CardHeader>
-              <CardContent className="p-2 sm:p-3 pt-0 divide-y">
+              <CardContent className="p-2 sm:p-4 pt-0 divide-y">
                 {reasons.map((r) => (
                   <div key={r.id} className="px-2 py-2 text-sm"><span className="font-semibold">{r.userName}</span> <span className="text-muted-foreground">· {nice(r.reportDate)} · {productLabel(r.product)}</span><p className="break-words">{r.reason}</p></div>
                 ))}

@@ -12,7 +12,7 @@ const colourOf = (id: string) => COLOURS[Array.from(id).reduce((n, c) => (n * 31
 export function ClientTag({ id, name, className }: { id: string; name: string; className?: string }) {
   const initial = name.replace(/^Lead:\s*/, "").charAt(0).toUpperCase();
   return (
-    <span className={cn("flex items-center gap-1.5 min-w-0 text-sm font-semibold text-foreground", className)} title={name} data-testid="client-tag">
+    <span className={cn("flex items-center gap-2 min-w-0 text-sm font-semibold text-foreground", className)} title={name} data-testid="client-tag">
       <span aria-hidden="true" className={cn("inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[11px] font-bold text-white", colourOf(id))}>
         {initial}
       </span>

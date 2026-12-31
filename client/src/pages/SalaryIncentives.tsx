@@ -188,7 +188,7 @@ export default function SalaryIncentives() {
 
   return (
     <div className="flex flex-col gap-6 max-w-6xl mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Salary & Incentives</h1>
         {canManageTeam && (
           <Button className="gap-2 shrink-0" onClick={() => setAddEmpOpen(true)}>
@@ -204,7 +204,7 @@ export default function SalaryIncentives() {
         {/* Phones get a dropdown, so the records are not pushed below a long list of people */}
         <div className="sm:hidden">
           <Select value={selectedEmployeeId} onValueChange={setSelectedEmployeeId}>
-            <SelectTrigger className="h-11" aria-label="Select Employee"><SelectValue placeholder="Choose a person" /></SelectTrigger>
+            <SelectTrigger className="h-12" aria-label="Select Employee"><SelectValue placeholder="Choose a person" /></SelectTrigger>
             <SelectContent>
               {(allUsers as any[]).map((u: any) => {
                 const { name, title } = getEmployeeDisplay(u);
@@ -213,7 +213,7 @@ export default function SalaryIncentives() {
             </SelectContent>
           </Select>
         </div>
-        <div className="hidden sm:grid sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="hidden sm:grid sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {(allUsers as any[]).map((u: any) => {
             const { name, title, initials } = getEmployeeDisplay(u);
             const isSelected = u.id === selectedEmployeeId;
@@ -221,7 +221,7 @@ export default function SalaryIncentives() {
               <button
                 key={u.id}
                 aria-pressed={isSelected}
-                className={`text-left rounded-xl p-3 border transition-colors flex items-center gap-3 min-w-0 ${
+                className={`text-left rounded-xl p-4 border transition-colors flex items-center gap-4 min-w-0 ${
                   isSelected ? 'bg-muted border-foreground/40' : 'bg-card hover:bg-muted/40'
                 }`}
               >
@@ -234,7 +234,7 @@ export default function SalaryIncentives() {
                   <p className="text-sm font-semibold truncate text-foreground">{name}</p>
                   <p className="text-xs text-muted-foreground truncate">{title}</p>
                 </div>
-                {isSelected && <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
+                {isSelected && <ChevronRight className="h-4 w-4 shrink-0" />}
               </button>
             );
           })}
@@ -304,10 +304,10 @@ export default function SalaryIncentives() {
             {/* Salary Tab */}
             <TabsContent value="salary" className="mt-4">
               <Card>
-                <CardHeader className="p-4 pb-3 flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+                <CardHeader className="p-4 pb-4 flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
                   <CardTitle className="text-base">Salary History —{selectedEmployee.firstName} {selectedEmployee.lastName}</CardTitle>
-                  <Button size="sm" className="gap-1.5" onClick={openAddSalary}>
-                    <Plus className="h-3.5 w-3.5" />
+                  <Button size="sm" className="gap-2" onClick={openAddSalary}>
+                    <Plus className="h-4 w-4" />
                     Add Record
                   </Button>
                 </CardHeader>
@@ -341,11 +341,11 @@ export default function SalaryIncentives() {
                                 </TableCell>
                                 <TableCell>
                                   <div className="flex gap-1">
-                                    <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8" aria-label={`Edit salary record for ${periodLabel(record.period)}`} title="Edit" onClick={() => openEditSalary(record)}>
-                                      <Pencil className="h-3.5 w-3.5" />
+                                    <Button variant="ghost" size="icon" className="h-10 w-10 sm:h-8 sm:w-8" aria-label={`Edit salary record for ${periodLabel(record.period)}`} title="Edit" onClick={() => openEditSalary(record)}>
+                                      <Pencil className="h-4 w-4" />
                                     </Button>
-                                    <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8 text-destructive hover:text-destructive" aria-label={`Delete salary record for ${periodLabel(record.period)}`} title="Delete" onClick={() => deleteSalary(record.id, { onSuccess: () => toast({ title: "Record deleted" }) })}>
-                                      <Trash2 className="h-3.5 w-3.5" />
+                                    <Button variant="ghost" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive" aria-label={`Delete salary record for ${periodLabel(record.period)}`} title="Delete" onClick={() => deleteSalary(record.id, { onSuccess: () => toast({ title: "Record deleted" }) })}>
+                                      <Trash2 className="h-4 w-4" />
                                     </Button>
                                   </div>
                                 </TableCell>
@@ -362,10 +362,10 @@ export default function SalaryIncentives() {
             {/* Incentives Tab */}
             <TabsContent value="incentives" className="mt-4">
               <Card>
-                <CardHeader className="p-4 pb-3 flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+                <CardHeader className="p-4 pb-4 flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
                   <CardTitle className="text-base">Incentives —{selectedEmployee.firstName} {selectedEmployee.lastName}</CardTitle>
-                  <Button size="sm" className="gap-1.5" onClick={openAddIncentive}>
-                    <Plus className="h-3.5 w-3.5" />
+                  <Button size="sm" className="gap-2" onClick={openAddIncentive}>
+                    <Plus className="h-4 w-4" />
                     Add Incentive
                   </Button>
                 </CardHeader>
@@ -403,11 +403,11 @@ export default function SalaryIncentives() {
                                 </TableCell>
                                 <TableCell>
                                   <div className="flex gap-1">
-                                    <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8" aria-label={`Edit incentive for ${periodLabel(record.period)}`} title="Edit" onClick={() => openEditIncentive(record)}>
-                                      <Pencil className="h-3.5 w-3.5" />
+                                    <Button variant="ghost" size="icon" className="h-10 w-10 sm:h-8 sm:w-8" aria-label={`Edit incentive for ${periodLabel(record.period)}`} title="Edit" onClick={() => openEditIncentive(record)}>
+                                      <Pencil className="h-4 w-4" />
                                     </Button>
-                                    <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-8 sm:w-8 text-destructive hover:text-destructive" aria-label={`Delete incentive for ${periodLabel(record.period)}`} title="Delete" onClick={() => deleteIncentive(record.id, { onSuccess: () => toast({ title: "Record deleted" }) })}>
-                                      <Trash2 className="h-3.5 w-3.5" />
+                                    <Button variant="ghost" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive" aria-label={`Delete incentive for ${periodLabel(record.period)}`} title="Delete" onClick={() => deleteIncentive(record.id, { onSuccess: () => toast({ title: "Record deleted" }) })}>
+                                      <Trash2 className="h-4 w-4" />
                                     </Button>
                                   </div>
                                 </TableCell>
@@ -427,7 +427,7 @@ export default function SalaryIncentives() {
       {!selectedEmployee && (
         <Card>
           <CardContent className="flex flex-col items-center justify-center p-6 sm:py-12 text-center">
-            <IndianRupee className="h-10 w-10 text-muted-foreground/30 mb-3" />
+            <IndianRupee className="h-10 w-10 text-muted-foreground/30 mb-4" />
             <p className="text-sm text-muted-foreground">Select an employee above to view their salary and incentive records</p>
           </CardContent>
         </Card>
@@ -441,20 +441,20 @@ export default function SalaryIncentives() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label>First Name *</Label>
                 <Input placeholder="e.g. Rahul" value={empForm.firstName} onChange={e => setEmpForm(f => ({ ...f, firstName: e.target.value }))} />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label>Last Name (optional)</Label>
                 <Input placeholder="e.g. Sharma" value={empForm.lastName} onChange={e => setEmpForm(f => ({ ...f, lastName: e.target.value }))} />
               </div>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>Email *</Label>
               <Input type="email" placeholder="rahul@company.com" value={empForm.email} onChange={e => setEmpForm(f => ({ ...f, email: e.target.value }))} />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>Role</Label>
               <Select value={empForm.userType} onValueChange={v => setEmpForm(f => ({ ...f, userType: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -481,16 +481,16 @@ export default function SalaryIncentives() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label>Period (YYYY-MM) *</Label>
                 <Input type="month" placeholder="2025-03" value={salaryForm.period} onChange={e => setSalaryForm(f => ({ ...f, period: e.target.value }))} />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label>Base Salary (₹) *</Label>
                 <Input type="number" placeholder="50000" value={salaryForm.baseSalary} onChange={e => setSalaryForm(f => ({ ...f, baseSalary: e.target.value }))} />
               </div>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>Notes</Label>
               <Textarea rows={2} placeholder="Any notes..." value={salaryForm.notes} onChange={e => setSalaryForm(f => ({ ...f, notes: e.target.value }))} />
             </div>
@@ -510,16 +510,16 @@ export default function SalaryIncentives() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label>Period (YYYY-MM) *</Label>
                 <Input type="month" placeholder="2025-03" value={incentiveForm.period} onChange={e => setIncentiveForm(f => ({ ...f, period: e.target.value }))} />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label>Amount (₹) *</Label>
                 <Input type="number" placeholder="5000" value={incentiveForm.amount} onChange={e => setIncentiveForm(f => ({ ...f, amount: e.target.value }))} />
               </div>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>Type</Label>
               <Select value={incentiveForm.type} onValueChange={v => setIncentiveForm(f => ({ ...f, type: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -530,11 +530,11 @@ export default function SalaryIncentives() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>Description</Label>
               <Input placeholder="e.g. Q1 performance bonus" value={incentiveForm.description} onChange={e => setIncentiveForm(f => ({ ...f, description: e.target.value }))} />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>Notes</Label>
               <Textarea rows={2} placeholder="Any notes..." value={incentiveForm.notes} onChange={e => setIncentiveForm(f => ({ ...f, notes: e.target.value }))} />
             </div>

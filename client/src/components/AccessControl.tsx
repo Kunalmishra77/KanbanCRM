@@ -58,7 +58,7 @@ export function AccessControl({ users }: { users: Person[] }) {
       <p className="text-sm text-muted-foreground">Choose a person, then switch on what they may open and do. It applies straight away. Switches you leave alone follow their role. Founders always have everything.</p>
 
       {stuck.map((u) => (
-        <div key={u.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid={`access-warning-${u.id}`}>
+        <div key={u.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm" data-testid={`access-warning-${u.id}`}>
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
           <span className="flex-1 min-w-[12rem]"><b>{userFullName(u)}</b> has {leadsOf(u.id)} lead{leadsOf(u.id) === 1 ? "" : "s"} but cannot open the Lead Desk.</span>
           <Button size="sm" disabled={save.isPending} onClick={() => flip(u, "leadDeskAccess", true)} data-testid={`access-fix-${u.id}`}>Give Lead Desk access</Button>
@@ -67,12 +67,12 @@ export function AccessControl({ users }: { users: Person[] }) {
 
       <div className="grid gap-4 md:grid-cols-[17rem_1fr] items-start">
         <div className="rounded-xl border bg-card p-2 space-y-2">
-          <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a person or team" className="pl-9 h-10" data-testid="access-search" /></div>
+          <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a person or team" className="pl-10 h-10" data-testid="access-search" /></div>
           <ul className="max-h-56 md:max-h-[34rem] overflow-y-auto visible-scrollbar space-y-1">
             {shown.map((u) => (
               <li key={u.id}>
-                <button type="button" onClick={() => setPickedId(u.id)} aria-pressed={u.id === member.id} className={cn("w-full rounded-lg px-3 py-2 text-left", u.id === member.id ? "bg-primary/10 text-primary" : "hover:bg-muted/60")} data-testid={`access-person-${u.id}`}>
-                  <span className="flex items-center gap-2 text-sm font-medium"><span className="truncate">{userFullName(u)}</span>{locked(u) && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />}</span>
+                <button type="button" onClick={() => setPickedId(u.id)} aria-pressed={u.id === member.id} className={cn("w-full rounded-lg px-4 py-2 text-left", u.id === member.id ? "bg-primary/10 text-primary" : "hover:bg-muted/60")} data-testid={`access-person-${u.id}`}>
+                  <span className="flex items-center gap-2 text-sm font-medium"><span className="truncate">{userFullName(u)}</span>{locked(u) && <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />}</span>
                   <span className="block text-xs text-muted-foreground">{u.team || ROLE_LABELS[roleOf(u)]}{Object.keys(u.access ?? {}).length > 0 && ` · ${Object.keys(u.access).length} changed`}</span>
                 </button>
               </li>
@@ -80,7 +80,7 @@ export function AccessControl({ users }: { users: Person[] }) {
           </ul>
         </div>
 
-        <div key={member.id} className="space-y-3" data-testid="access-switches">
+        <div key={member.id} className="space-y-4" data-testid="access-switches">
           <div className="flex flex-wrap items-center gap-2">
             <div className="mr-auto">
               <h3 className="text-base font-semibold">{userFullName(member)}</h3>
@@ -90,13 +90,13 @@ export function AccessControl({ users }: { users: Person[] }) {
           </div>
           {GROUPS.map((group) => (
             <section key={group} className="rounded-xl border bg-card">
-              <h4 className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group}</h4>
+              <h4 className="px-4 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group}</h4>
               <ul className="divide-y">
                 {ACCESS_ITEMS.filter((i) => i.group === group).map((i) => (
                   <li key={i.key}>
-                    <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5">
+                    <label className="flex cursor-pointer items-center gap-4 px-4 py-2">
                       <span className="flex-1 min-w-0">
-                        <span className="flex flex-wrap items-center gap-2 text-sm font-medium">{i.label}{member.access?.[i.key] !== undefined && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">changed</span>}</span>
+                        <span className="flex flex-wrap items-center gap-2 text-sm font-medium">{i.label}{member.access?.[i.key] !== undefined && <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">changed</span>}</span>
                         <span className="block text-xs text-muted-foreground">{i.help}</span>
                       </span>
                       <Switch checked={can(member, i.key) && (!needsOf(i.key) || can(member, needsOf(i.key)!))} disabled={save.isPending} onCheckedChange={(on) => flip(member, i.key, on)} aria-label={i.label} data-testid={`access-${i.key}`} />
@@ -106,7 +106,7 @@ export function AccessControl({ users }: { users: Person[] }) {
               </ul>
             </section>
           ))}
-          <p className="text-xs text-muted-foreground">Everyone can always use: Daily update, Dashboard, My Work, Clients, Leads, Employee Services, Announcements and Settings.</p>
+          <p className="text-xs text-muted-foreground">Everyone can always use: Dashboard, My Work, Clients, Leads, Employee Services, Announcements and Settings.</p>
         </div>
       </div>
     </div>

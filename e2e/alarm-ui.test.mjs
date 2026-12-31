@@ -16,7 +16,7 @@ const BASE = `http://localhost:${server.address().port}`;
 const me = { id: 'e1', firstName: 'Riya', lastName: 'Test', email: 'r@example.com', userType: 'manager', role: 'editor', team: 'Sales' };
 let pass = 0; const fails = [];
 const ok = (c, n, x = '') => { if (c) pass++; else { fails.push(n); console.log('FAIL', n, x); } };
-let status = { ringing: true, slot: 'in', snoozeUntil: null }; const snoozes = [];
+let status = { ringing: true, slot: 'in', snoozeUntil: null }; const snoozes = []; let dones = 0;
 const b = await chromium.launch({ channel: 'chrome' });
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
 await ctx.route('**/api/**', (route) => {
@@ -24,6 +24,7 @@ await ctx.route('**/api/**', (route) => {
   if (p === '/api/events') return route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: 'retry: 600000\n\n' });
   if (p === '/api/alarm/status') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(status) });
   if (p === '/api/alarm/snooze') { const m = JSON.parse(req.postData()).minutes; snoozes.push(m); status = { ringing: false, slot: 'in', snoozeUntil: new Date(Date.now() + m * 60000).toISOString() }; return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); }
+  if (p === '/api/alarm/done') { dones++; status = { ringing: false }; return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); }
   if (p === '/api/alarm/key') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"key":null}' });
   if (p === '/api/auth/user') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(me) });
   if (p.startsWith('/api/notifications')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], unread: 0 }) });
@@ -38,22 +39,27 @@ ok((await pg.getByTestId('alarm-name').innerText()) === 'Anant Sanadhya', 'it sh
 ok(/calling/.test(await pg.getByTestId('alarm-sub').innerText()), 'it says Anant is calling');
 ok(await pg.locator('img[alt="Anant Sanadhya"]').first().isVisible(), 'it shows his photo');
 const buttons = await pg.locator('[data-testid="alarm-screen"] button').allInnerTexts();
-ok(buttons.length === 3 && buttons.some((t) => /Open and fill/.test(t)) && buttons.some((t) => /Snooze 5/.test(t)) && buttons.some((t) => /Snooze 10/.test(t)), 'only three buttons: open and fill, snooze 5, snooze 10', JSON.stringify(buttons));
+ok(buttons.length === 3 && buttons.some((t) => /Open the CRM/.test(t)) && buttons.some((t) => /Snooze 5/.test(t)) && buttons.some((t) => /Snooze 10/.test(t)), 'three buttons: open the CRM, snooze 5, snooze 10', JSON.stringify(buttons));
 ok(!(await pg.getByText(/cancel|close|dismiss|back/i).count()), 'there is no cancel, close or back');
 await pg.goBack().catch(() => {}); await pg.waitForTimeout(500);
 ok(pg.url().endsWith('/alarm'), 'going back keeps the call screen', pg.url());
 await pg.getByTestId('alarm-snooze-5').click(); await pg.waitForTimeout(1500);
 ok(snoozes[0] === 5, 'snooze 5 is sent', JSON.stringify(snoozes));
 ok(/will call again/.test(await pg.getByTestId('alarm-sub').innerText()), 'after snoozing it says when he calls again');
-ok(await pg.getByTestId('alarm-open').isVisible() && !(await pg.getByTestId('alarm-snooze-5').count()), 'while snoozed only "Open and fill" is left');
+ok(await pg.getByTestId('alarm-open').isVisible() && !(await pg.getByTestId('alarm-snooze-5').count()), 'while snoozed only "Open the CRM" is left');
 status = { ringing: true, slot: 'out', snoozeUntil: null }; await pg.reload(); await pg.waitForTimeout(2000);
-ok(/Give me your end of day update/.test(await pg.locator('[data-testid="alarm-screen"]').innerText()), 'the evening alarm says end of day update');
+ok(/before you leave/.test(await pg.locator('[data-testid="alarm-screen"]').innerText()), 'the evening alarm says end of day update');
 await pg.getByTestId('alarm-snooze-10').click(); await pg.waitForTimeout(1000);
 ok(snoozes[1] === 10, 'snooze 10 is sent');
 status = { ringing: true, slot: 'out', snoozeUntil: null }; await pg.reload(); await pg.waitForTimeout(1500);
 await pg.getByTestId('alarm-open').click(); await pg.waitForTimeout(1500);
-ok(pg.url().endsWith('/update'), '"Open and fill this" goes to the chat', pg.url());
-status = { ringing: true, slot: 'out', snoozeUntil: null }; await pg.waitForTimeout(32000);
-ok(pg.url().endsWith('/update'), 'the chat is not interrupted by the alarm', pg.url());
+ok(dones === 1 && new URL(pg.url()).pathname === '/', '"Open the CRM" stops the alarm and goes to the main CRM', pg.url());
+await pg.goto(BASE + '/global-kanban'); await pg.waitForTimeout(2000);
+ok(pg.url().endsWith('/global-kanban'), 'after that every page opens normally', pg.url());
+status = { ringing: true, slot: 'out', snoozeUntil: null };
+await pg.goto(BASE + '/?alarm=open'); await pg.waitForTimeout(2000);
+ok(dones === 2 && pg.url() === BASE + '/', 'tapping the phone notification goes straight to the CRM and stops the alarm', pg.url());
+await pg.goto(BASE + '/update'); await pg.waitForTimeout(1500);
+ok(pg.url() === BASE + '/', 'the old chat address now opens the CRM', pg.url());
 console.log(`alarm-ui: ${pass} passed${fails.length ? `, ${fails.length} FAILED` : ''}`);
 await b.close(); server.close();

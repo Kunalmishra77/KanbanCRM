@@ -59,7 +59,7 @@ const pg = await ctx.newPage();
 const visible = async (t) => pg.getByText(t, { exact: true }).first().isVisible().catch(() => false);
 const allTabsText = async () => { // every status tab's titles (list view shows one tab at a time)
   const seen = [];
-  for (const col of ['To Do', 'In Progress', 'Blocked', 'Review', 'Done']) {
+  for (const col of ['Backlog', 'To Do', 'In Progress', 'Blocked', 'Review', 'Done']) {
     await pg.getByRole('tab', { name: new RegExp(`^${col}`) }).click(); await pg.waitForTimeout(150);
     seen.push(...(await pg.locator('h3').allInnerTexts()));
   }

@@ -115,7 +115,7 @@ export default function EmployeeServices() {
           <CardContent className="space-y-2 p-4 pt-0">
             {pending.length === 0 && <p className="text-sm text-muted-foreground">Nothing to approve.</p>}
             {pending.map((r) => (
-              <div key={r.id} data-req={r.id} className="rounded-xl border p-3" data-testid={`pending-${nameOf(r.userId)}-${r.type}`}>
+              <div key={r.id} data-req={r.id} className="rounded-xl border p-4" data-testid={`pending-${nameOf(r.userId)}-${r.type}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold truncate">{nameOf(r.userId)} · {KIND_LABEL[r.type]}{r.type === "ot" ? ` · ${Number(r.hours)}h` : ""}</p>
@@ -160,29 +160,29 @@ export default function EmployeeServices() {
           </div>
           <p className="text-xs text-muted-foreground">{active.hint}</p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 [&>*]:min-w-0">
-            <div className="space-y-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 [&>*]:min-w-0">
+            <div className="space-y-2">
               <Label htmlFor="rq-start">{kind === "ot" ? "Date worked" : "From"}</Label>
-              <Input id="rq-start" type="date" className="h-11" value={start} onChange={(e) => { setStart(e.target.value); if (end < e.target.value) setEnd(e.target.value); }} data-testid="rq-start" />
+              <Input id="rq-start" type="date" className="h-12" value={start} onChange={(e) => { setStart(e.target.value); if (end < e.target.value) setEnd(e.target.value); }} data-testid="rq-start" />
             </div>
             {kind !== "ot" ? (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="rq-end">To</Label>
-                <Input id="rq-end" type="date" className="h-11" min={start} value={end} onChange={(e) => setEnd(e.target.value)} data-testid="rq-end" />
+                <Input id="rq-end" type="date" className="h-12" min={start} value={end} onChange={(e) => setEnd(e.target.value)} data-testid="rq-end" />
               </div>
             ) : (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="rq-hours">Hours worked</Label>
-                <Input id="rq-hours" inputMode="decimal" className="h-11" placeholder="e.g. 2.5" value={hours} onChange={(e) => setHours(e.target.value)} data-testid="rq-hours" />
+                <Input id="rq-hours" inputMode="decimal" className="h-12" placeholder="e.g. 2.5" value={hours} onChange={(e) => setHours(e.target.value)} data-testid="rq-hours" />
               </div>
             )}
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor="rq-reason">Reason</Label>
             <Textarea id="rq-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={kind === "ot" ? "What did you work on?" : "Why?"} data-testid="rq-reason" />
           </div>
           {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300 font-medium" data-testid="rq-error">{error}</p>}
-          <Button className="h-11 w-full sm:w-auto" onClick={submit} disabled={raise.isPending} data-testid="rq-submit">
+          <Button className="h-12 w-full sm:w-auto" onClick={submit} disabled={raise.isPending} data-testid="rq-submit">
             {raise.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Send for approval
           </Button>
         </CardContent>
@@ -194,7 +194,7 @@ export default function EmployeeServices() {
           <CardContent className="space-y-2 p-4 pt-0">
             {decided.length === 0 && <p className="text-sm text-muted-foreground">Nothing has been approved or rejected yet.</p>}
             {decided.map((r) => (
-              <div key={r.id} data-req={r.id} className="rounded-xl border p-3 flex items-start justify-between gap-2" data-testid={`logged-${r.id}`}>
+              <div key={r.id} data-req={r.id} className="rounded-xl border p-4 flex items-start justify-between gap-2" data-testid={`logged-${r.id}`}>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{nameOf(r.userId)} · {KIND_LABEL[r.type]}{r.type === "ot" ? ` · ${Number(r.hours)}h` : ""} <span className="font-normal text-muted-foreground">· {span(r)}</span></p>
                   <p className="text-xs text-muted-foreground">{decisionLine(r)}</p>
@@ -213,7 +213,7 @@ export default function EmployeeServices() {
           {isLoading && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
           {!isLoading && mine.length === 0 && <p className="text-sm text-muted-foreground">You have not raised any requests yet.</p>}
           {(mine as EmployeeRequest[]).map((r) => (
-            <div key={r.id} data-req={r.id} className="rounded-xl border p-3 flex items-start justify-between gap-2">
+            <div key={r.id} data-req={r.id} className="rounded-xl border p-4 flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-semibold">{KIND_LABEL[r.type]}{r.type === "ot" ? ` · ${Number(r.hours)}h` : ""} <span className="font-normal text-muted-foreground">· {span(r)}</span></p>
                 <p className="text-xs text-muted-foreground break-words">{r.reason}</p>
@@ -236,7 +236,7 @@ export default function EmployeeServices() {
           <CardContent className="space-y-1 p-4 pt-0">
             {otByPerson.length === 0 && <p className="text-sm text-muted-foreground">No approved overtime yet this month.</p>}
             {otByPerson.map(([id, h]) => (
-              <div key={id} className="flex items-center justify-between text-sm min-h-[36px]"><span className="truncate">{nameOf(id)}</span><span className="font-semibold">{h} h</span></div>
+              <div key={id} className="flex items-center justify-between text-sm min-h-[40px]"><span className="truncate">{nameOf(id)}</span><span className="font-semibold">{h} h</span></div>
             ))}
           </CardContent>
         </Card>

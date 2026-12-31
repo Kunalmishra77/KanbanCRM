@@ -21,18 +21,18 @@ export function DeskBin({ canPurge }: { canPurge: boolean }) {
 
   if (isLoading) return <p className="text-sm text-muted-foreground py-6 text-center">Opening the Bin…</p>;
   return (
-    <div className="space-y-3" data-testid="desk-bin">
+    <div className="space-y-4" data-testid="desk-bin">
       <p className="text-sm text-muted-foreground">Deleted leads keep their history until a founder empties the Bin.</p>
       {bin.length === 0 ? <p className="rounded-xl border p-8 text-center text-muted-foreground" data-testid="bin-empty">The Bin is empty.</p> : (
         <>
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-background/95 p-2.5" data-testid="bin-bar">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-background/95 p-2" data-testid="bin-bar">
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-[hsl(var(--primary))]" checked={allOn} onChange={() => setSel(allOn ? new Set() : new Set(bin.map((l) => l.id)))} data-testid="bin-all" />{sel.size ? `${sel.size} selected` : "Select all"}</label>
-            <Button className="min-h-[40px] gap-1.5" disabled={!sel.size || restore.isPending} onClick={() => doRestore(ids)} data-testid="bin-restore"><RotateCcw className="h-4 w-4" />Restore</Button>
-            {canPurge && <Button variant="outline" className="min-h-[40px] gap-1.5 text-red-600" disabled={!sel.size || purge.isPending} onClick={doPurge} data-testid="bin-purge"><Trash2 className="h-4 w-4" />Delete for good</Button>}
+            <Button className="min-h-[40px] gap-2" disabled={!sel.size || restore.isPending} onClick={() => doRestore(ids)} data-testid="bin-restore"><RotateCcw className="h-4 w-4" />Restore</Button>
+            {canPurge && <Button variant="outline" className="min-h-[40px] gap-2 text-red-600" disabled={!sel.size || purge.isPending} onClick={doPurge} data-testid="bin-purge"><Trash2 className="h-4 w-4" />Delete for good</Button>}
           </div>
           <ul className="grid gap-2" data-testid="bin-list">
             {bin.map((l) => (
-              <li key={l.id} className="flex items-center gap-3 rounded-xl border bg-card p-3" data-testid={`bin-row-${l.id}`}>
+              <li key={l.id} className="flex items-center gap-4 rounded-xl border bg-card p-4" data-testid={`bin-row-${l.id}`}>
                 <input type="checkbox" className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]" checked={sel.has(l.id)} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`} />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold truncate">{l.name}</p>

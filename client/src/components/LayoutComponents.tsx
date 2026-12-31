@@ -1,7 +1,7 @@
 import { roleOf } from "@shared/roles";
 import { Link, useLocation, useSearch } from "wouter";
 import { InstallAppButton } from "@/components/InstallAppButton";
-import { LayoutDashboard, Users, KanbanSquare, Settings, LogOut, ChevronLeft, ChevronRight, Search, Building2, Target, Megaphone, Menu, X, Wallet, Activity, TrendingUp, CalendarClock, Repeat, BadgeIndianRupee, Plus, Home, MoreHorizontal, Headset, MessageCircle } from "lucide-react";
+import { LayoutDashboard, Users, KanbanSquare, Settings, LogOut, ChevronLeft, ChevronRight, Search, Building2, Target, Megaphone, Menu, X, Wallet, Activity, TrendingUp, CalendarClock, Repeat, BadgeIndianRupee, Plus, Home, MoreHorizontal, Headset } from "lucide-react";
 import { useIsFounder, useCanManageTeam, useCanViewPayroll, useCanViewTeamStats, usePerm } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { useStories } from "@/lib/queries";
@@ -47,7 +47,6 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
   const canUseDesk = usePerm("leadDeskAccess");
 
   const allNavItems = [
-    { group: "Work", icon: MessageCircle, label: "Daily update", href: "/update", access: "all" },
     { group: "Work", icon: LayoutDashboard, label: "Dashboard", href: "/", access: "all" },
     // One menu item: inside, a switch picks Mine / Assigned to me / Assigned by me / Team. The red count = new work to accept.
     { group: "Work", icon: KanbanSquare, label: "My Work", href: "/global-kanban", access: "all", badge: waitingCount },
@@ -128,7 +127,7 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
         </Button>
       </div>
       {collapsed && (
-        <div className="px-3 mb-2 hidden lg:flex justify-center">
+        <div className="px-4 mb-2 hidden lg:flex justify-center">
           <Button
             variant="ghost"
             size="icon"
@@ -142,10 +141,10 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
       )}
 
       {/* Navigation: scrolls on its own, so Settings below is always reachable */}
-      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-3 no-scrollbar" aria-label="Sidebar">
+      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 no-scrollbar" aria-label="Sidebar">
         {groups.map((group, groupIndex) => (
-          <div key={group} className={cn("space-y-0.5", groupIndex > 0 && (collapsed ? "mt-2 border-t pt-2" : "mt-4"))}>
-            {!collapsed && <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group}</p>}
+          <div key={group} className={cn("space-y-1", groupIndex > 0 && (collapsed ? "mt-2 border-t pt-2" : "mt-4"))}>
+            {!collapsed && <p className="px-4 pb-1 text-xs font-medium text-muted-foreground">{group}</p>}
             {navItems.filter((item) => item.group === group).map((item) => {
               const [path, query] = item.href.split("?");
               const itemBoard = query ? new URLSearchParams(query).get("board") : null;
@@ -157,7 +156,7 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
                 <Link key={item.href} href={item.href} onClick={onMobileClose} className="block rounded-md" aria-current={isActive ? "page" : undefined} aria-label={collapsed ? item.label : undefined} title={collapsed ? item.label : undefined}>
                   <div
                     className={cn(
-                      "flex items-center min-h-9 px-3 rounded-md text-sm cursor-pointer transition-colors group relative",
+                      "flex items-center min-h-10 px-4 rounded-md text-sm cursor-pointer transition-colors group relative",
                       isActive
                         ? "bg-primary/10 text-primary font-semibold"
                         : "text-sidebar-foreground font-medium hover:bg-foreground/5 hover:text-foreground"
@@ -166,7 +165,7 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
                     <item.icon className={cn(
                       "h-[18px] w-[18px] shrink-0 transition-colors",
                       isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
-                      collapsed ? "mx-auto" : "mr-3"
+                      collapsed ? "mx-auto" : "mr-4"
                     )} />
                     {!collapsed && <span className="truncate">{item.label}</span>}
                     {!!badge && (
@@ -186,17 +185,17 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
       </nav>
 
       {/* Bottom Actions */}
-      <div className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-sidebar-border space-y-2">
+      <div className="shrink-0 p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-sidebar-border space-y-2">
         <Link href="/settings" onClick={onMobileClose} className="block rounded-md" aria-current={location.startsWith("/settings") ? "page" : undefined} aria-label={collapsed ? "Settings" : undefined} title={collapsed ? "Settings" : undefined}>
           <div
             className={cn(
-              "flex items-center min-h-9 px-3 rounded-md text-sm font-medium cursor-pointer transition-colors",
+              "flex items-center min-h-10 px-4 rounded-md text-sm font-medium cursor-pointer transition-colors",
               location.startsWith("/settings") ? "bg-primary/10 text-primary" : "text-sidebar-foreground hover:bg-foreground/5 hover:text-foreground",
               collapsed && "justify-center px-0"
             )}
           >
             <Settings className="h-[18px] w-[18px]" />
-            {!collapsed && <span className="ml-3">Settings</span>}
+            {!collapsed && <span className="ml-4">Settings</span>}
           </div>
         </Link>
         {/* Phones: installing the app lives in this menu (the top bar stays light) */}
@@ -243,8 +242,8 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const [, setLocation] = useLocation();
 
   return (
-    <header className="h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] sticky top-0 z-40 shrink-0 flex items-center justify-between gap-2 px-3 sm:px-6 lg:px-8 glass-bar border-b">
-      <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-xl">
+    <header className="h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] sticky top-0 z-40 shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 lg:px-8 glass-bar border-b">
+      <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0 max-w-xl">
         {/* Tablets have neither the sidebar column nor the phone bottom bar */}
         <Button variant="ghost" size="icon" onClick={onMenuClick} aria-label="Open menu" className="hidden sm:inline-flex lg:hidden shrink-0">
           <Menu className="h-5 w-5" />
@@ -255,22 +254,22 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
         <div className="hidden sm:block"><InstallAppButton /></div>
         <NotificationsDropdown />
         <AnnouncementGate />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" aria-label="Account menu" className="rounded-full h-9 w-9 p-0 border-border ml-1">
-              <Avatar className="h-9 w-9">
+            <Button variant="ghost" aria-label="Account menu" className="rounded-full h-10 w-10 p-0 border-border ml-1">
+              <Avatar className="h-10 w-10">
                 <AvatarImage src={user?.profileImageUrl || undefined} />
                 <AvatarFallback>{user?.firstName?.charAt(0) || 'U'}</AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56 macos-panel rounded-xl p-2 mt-2">
-            <DropdownMenuLabel className="px-2 py-1.5">
+            <DropdownMenuLabel className="px-2 py-2">
               <div className="flex flex-col space-y-1">
                 <p className="text-sm font-medium leading-none">{user?.firstName} {user?.lastName}</p>
                 <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
@@ -316,16 +315,15 @@ export function MobileNav({ onMore, onAdd }: { onMore: () => void; onAdd: () => 
   const waiting = allStories.filter((s) => isWaiting(s, me as any)).length;
   const canSales = usePerm("viewSales");
   const canDesk = usePerm("leadDeskAccess");
-  const simpleRole = ["employee", "hr", "accountant"].includes(roleOf(me as any));
   const items = [
-    simpleRole ? { icon: MessageCircle, label: "Update", href: "/update", badge: 0 } : { icon: Home, label: "Home", href: "/", badge: 0 },
+    { icon: Home, label: "Home", href: "/", badge: 0 },
     { icon: KanbanSquare, label: "My Work", href: "/global-kanban", badge: waiting },
   ];
   const right = canDesk ? { icon: Headset, label: "Desk", href: "/desk", badge: 0 } : canSales ? { icon: BadgeIndianRupee, label: "Sales", href: "/sales", badge: 0 } : { icon: Target, label: "Leads", href: "/leads", badge: 0 };
   const isOn = (href: string) => (href === "/" ? location === "/" : location.startsWith(href));
   const tab = (t: { icon: any; label: string; href: string; badge: number }) => (
     <Link key={t.href} href={t.href}>
-      <div className={cn("flex flex-col items-center justify-center gap-0.5 min-h-[56px] relative", isOn(t.href) ? "text-primary" : "text-muted-foreground")} data-testid={`mnav-${t.label}`} aria-current={isOn(t.href) ? "page" : undefined}>
+      <div className={cn("flex flex-col items-center justify-center gap-1 min-h-[56px] relative", isOn(t.href) ? "text-primary" : "text-muted-foreground")} data-testid={`mnav-${t.label}`} aria-current={isOn(t.href) ? "page" : undefined}>
         <t.icon className="h-6 w-6" />
         <span className="text-xs font-medium leading-none">{t.label}</span>
         {t.badge > 0 && <span className="absolute top-1.5 left-1/2 ml-2 rounded-full bg-destructive text-destructive-foreground text-xs font-semibold leading-none min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center">{t.badge}</span>}
@@ -338,12 +336,12 @@ export function MobileNav({ onMore, onAdd }: { onMore: () => void; onAdd: () => 
         {items.map(tab)}
         <div className="flex justify-center">
           <button type="button" onClick={onAdd} aria-label="Add a story" data-testid="mnav-add"
-            className="-mt-5 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-md flex items-center justify-center active:scale-95 transition-transform">
-            <Plus className="h-7 w-7" />
+            className="-mt-6 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-md flex items-center justify-center active:scale-95 transition-transform">
+            <Plus className="h-8 w-8" />
           </button>
         </div>
         {tab(right)}
-        <button type="button" onClick={onMore} className="flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-muted-foreground" data-testid="mnav-More">
+        <button type="button" onClick={onMore} className="flex flex-col items-center justify-center gap-1 min-h-[56px] text-muted-foreground" data-testid="mnav-More">
           <MoreHorizontal className="h-6 w-6" />
           <span className="text-xs font-medium leading-none">More</span>
         </button>

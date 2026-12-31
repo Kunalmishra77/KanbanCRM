@@ -5,16 +5,22 @@
 
 /* "Ink and one orange": neutral surfaces, ink text, orange only for primary actions, active navigation and key chart series. */
 
+/* 8-point grid. One spacing step is a fixed 4px (not rem, so phones' larger writing does not bend the grid):
+   use even steps (p-2 = 8, p-4 = 16, p-6 = 24, h-8/10/12 = 32/40/48); 1 (4px) only between an icon and its word. */
+@theme {
+  --spacing: 4px;
+}
+
 @theme inline {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
   /* Page titles, card titles and big figures */
   --font-display: "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --radius-sm: 0.375rem;  /* 6px  chips */
-  --radius-md: 0.5rem;    /* 8px  controls */
-  --radius-lg: 0.5rem;    /* 8px  controls */
-  --radius-xl: 0.625rem;  /* 10px cards */
-  --radius-2xl: 0.875rem; /* 14px dialogs */
+  --radius-sm: 4px;   /* chips */
+  --radius-md: 8px;   /* controls */
+  --radius-lg: 8px;   /* controls */
+  --radius-xl: 16px;  /* cards */
+  --radius-2xl: 24px; /* dialogs */
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -111,7 +117,8 @@
   --glass-card: 0.62;
   --glass-pop: 0.84;
   --glass-bar: 0.62;
-  --glass-edge: 0 0% 100% / 0.75;
+  --glass-edge: 0 0% 100% / 0.85;
+  --glass-sheen: 0 0% 100% / 0.45;
   --glass-shadow: 0 8px 28px -18px rgb(31 41 75 / 0.35);
   --glow-1: 21 96% 58% / 0.20;
   --glow-2: 217 90% 62% / 0.17;
@@ -142,7 +149,8 @@
   --glass-card: 0.58;
   --glass-pop: 0.86;
   --glass-bar: 0.55;
-  --glass-edge: 0 0% 100% / 0.09;
+  --glass-edge: 0 0% 100% / 0.12;
+  --glass-sheen: 0 0% 100% / 0.04;
   --glass-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.7);
   --glow-1: 21 90% 54% / 0.17;
   --glow-2: 217 80% 56% / 0.18;
@@ -318,25 +326,48 @@
 
 /* Unlayered on purpose: these must beat utilities written on individual pages */
 
-/* ---- Glass ---- */
+/* ---- Layered glass over ambient light ----
+   Layer 0: the light (soft coloured pools behind everything). Layer 1: bars. Layer 2: cards. Layer 3: menus and windows.
+   Each layer up is a little more solid and casts a deeper shadow, so it is clear what sits on what. */
 .app-backdrop {
+  isolation: isolate;
   background-color: hsl(var(--background));
+}
+.app-backdrop::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
   background-image:
-    radial-gradient(55rem 40rem at 8% -5%, hsl(var(--glow-1)), transparent 70%),
-    radial-gradient(60rem 45rem at 100% 12%, hsl(var(--glow-2)), transparent 70%),
-    radial-gradient(55rem 45rem at 55% 108%, hsl(var(--glow-3)), transparent 70%);
+    radial-gradient(48rem 36rem at 12% 6%, hsl(var(--glow-1)), transparent 70%),
+    radial-gradient(56rem 42rem at 92% 16%, hsl(var(--glow-2)), transparent 70%),
+    radial-gradient(52rem 42rem at 52% 96%, hsl(var(--glow-3)), transparent 70%),
+    radial-gradient(32rem 24rem at 72% 60%, hsl(var(--glow-1)), transparent 72%);
+}
+/* The light drifts very slowly on computers; phones keep it still to save battery */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .app-backdrop::before { animation: ambient-drift 40s ease-in-out infinite alternate; }
+}
+@keyframes ambient-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.06); }
 }
 /* Bars that sit over the page or over scrolling content */
 .glass-bar {
   background-color: hsl(var(--card) / var(--glass-bar));
-  backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 hsl(var(--glass-edge));
 }
 /* Menus, pickers and windows float over content, so they blur what is behind them */
 .bg-popover {
-  backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(32px) saturate(180%);
+  box-shadow: inset 0 1px 0 hsl(var(--glass-edge)), 0 24px 48px -16px rgb(16 24 48 / 0.32);
 }
+/* Cards: a light top edge, a faint sheen across the upper half, and a soft two-step shadow */
 .rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, .macos-card, .glass-card {
-  box-shadow: inset 0 1px 0 hsl(var(--glass-edge)), var(--glass-shadow);
+  background-image: linear-gradient(180deg, hsl(var(--glass-sheen)), transparent 48px);
+  box-shadow: inset 0 1px 0 hsl(var(--glass-edge)), 0 1px 2px rgb(16 24 48 / 0.04), var(--glass-shadow);
 }
 /* For people who ask their device for less transparency, and browsers that cannot blur: solid surfaces */
 @media (prefers-reduced-transparency: reduce) {

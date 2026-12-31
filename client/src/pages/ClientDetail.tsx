@@ -285,7 +285,7 @@ export default function ClientDetail() {
 
   return (
     <div className="flex flex-col space-y-4 animate-in fade-in duration-500">
-      <div className="flex flex-col gap-3 border-b pb-4">
+      <div className="flex flex-col gap-4 border-b pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/clients">
             <Button variant="ghost" size="sm" className="h-10 w-10 p-0 rounded-full shrink-0" aria-label="Back to clients">
@@ -336,15 +336,15 @@ export default function ClientDetail() {
         {(client.contactName || client.contactPhone || client.contactEmail) && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {client.contactName && (
-              <span className="flex items-center gap-1.5"><User className="h-4 w-4 text-muted-foreground" />{client.contactName}</span>
+              <span className="flex items-center gap-2"><User className="h-4 w-4 text-muted-foreground" />{client.contactName}</span>
             )}
             {client.contactPhone && (
-              <a href={`tel:${client.contactPhone.split(/[,/;|]/)[0].replace(/[^\d+]/g, '')}`} className="flex items-center gap-1.5 py-1 hover:underline">
+              <a href={`tel:${client.contactPhone.split(/[,/;|]/)[0].replace(/[^\d+]/g, '')}`} className="flex items-center gap-2 py-1 hover:underline">
                 <Phone className="h-4 w-4 text-muted-foreground" />{client.contactPhone}
               </a>
             )}
             {client.contactEmail && (
-              <a href={`mailto:${client.contactEmail}`} className="flex min-w-0 items-center gap-1.5 py-1 break-all hover:underline">
+              <a href={`mailto:${client.contactEmail}`} className="flex min-w-0 items-center gap-2 py-1 break-all hover:underline">
                 <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />{client.contactEmail}
               </a>
             )}
@@ -435,7 +435,7 @@ export default function ClientDetail() {
 
             return (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-4">
                   <Button
                     size="sm"
                     className="gap-2"
@@ -456,15 +456,15 @@ export default function ClientDetail() {
                   </div>
                 ) : sortedComms.length === 0 ? (
                   <div className="rounded-xl border bg-card p-6 sm:p-8 text-center">
-                    <Phone className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                    <Phone className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                     <p className="text-muted-foreground">No communication logs yet</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     {sortedComms.map((comm: any) => (
-                      <div key={comm.id} className="rounded-xl border bg-card p-4 flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
-                          <div className="p-2 rounded-lg bg-muted flex-shrink-0 mt-0.5">
+                      <div key={comm.id} className="rounded-xl border bg-card p-4 flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-4 min-w-0">
+                          <div className="p-2 rounded-lg bg-muted flex-shrink-0 mt-1">
                             {getCommIcon(comm.type)}
                           </div>
                           <div className="min-w-0">
@@ -474,7 +474,7 @@ export default function ClientDetail() {
                                 {comm.loggedAt ? format(new Date(comm.loggedAt), 'MMM d, yyyy') : ''}
                               </span>
                             </div>
-                            <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed break-words">{comm.summary}</p>
+                            <p className="text-sm text-muted-foreground mt-1 leading-relaxed break-words">{comm.summary}</p>
                           </div>
                         </div>
                         {canManageTeam && (
@@ -516,7 +516,7 @@ export default function ClientDetail() {
           <TabsContent value="invoices" className="mt-4">
             <div className="space-y-4">
               <div className="rounded-xl border bg-card p-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                   <div>
                     <h3 className="font-semibold">Revenue Tracking</h3>
                     <p className="text-sm text-muted-foreground">
@@ -531,7 +531,7 @@ export default function ClientDetail() {
                 <Progress value={revenueProgress} className="h-2" />
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-4">
                 <Button onClick={openAddInvoiceModal} size="sm" className="gap-2" data-testid="button-add-invoice">
                   <Plus className="h-4 w-4" />
                   Add Invoice
@@ -544,14 +544,14 @@ export default function ClientDetail() {
                 </div>
               ) : invoices.length === 0 ? (
                 <div className="rounded-xl border bg-card p-6 sm:p-8 text-center">
-                  <Receipt className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                  <Receipt className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                   <p className="text-muted-foreground">No invoices yet</p>
                 </div>
               ) : (
                 <div className="space-y-2">
                   {invoices.map((invoice: Invoice) => (
-                    <div key={invoice.id} className="rounded-xl border bg-card p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3" data-testid={`invoice-${invoice.id}`}>
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div key={invoice.id} className="rounded-xl border bg-card p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4" data-testid={`invoice-${invoice.id}`}>
+                      <div className="flex items-center gap-4 min-w-0">
                         <div className="p-2 rounded-lg bg-muted">
                           <FileText className="h-5 w-5 text-muted-foreground" />
                         </div>
@@ -563,13 +563,13 @@ export default function ClientDetail() {
                           </p>
                         </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                      <div className="flex flex-wrap items-center gap-4 sm:gap-4">
                         {invoice.status === 'paid' ? (
-                          <span className="text-xs bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-full font-medium">Paid</span>
+                          <span className="text-xs bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-300 px-2 py-1 rounded-full font-medium">Paid</span>
                         ) : new Date(invoice.issuedOn) < new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) ? (
-                          <span className="text-xs bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full font-medium">Overdue</span>
+                          <span className="text-xs bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-1 rounded-full font-medium">Overdue</span>
                         ) : (
-                          <span className="text-xs bg-yellow-100 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded-full font-medium">Pending</span>
+                          <span className="text-xs bg-yellow-100 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-300 px-2 py-1 rounded-full font-medium">Pending</span>
                         )}
                         <span className="font-semibold text-lg">₹{parseFloat(invoice.amount).toLocaleString('en-IN')}</span>
                         <div className="flex flex-wrap gap-1">
@@ -668,7 +668,7 @@ export default function ClientDetail() {
               <Label htmlFor="invoice-status">Status</Label>
               <select
                 id="invoice-status"
-                className="w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                className="w-full h-10 rounded-md border border-input bg-transparent px-4 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                 value={invoiceForm.status}
                 onChange={(e) => setInvoiceForm(prev => ({ ...prev, status: e.target.value }))}
                 data-testid="select-invoice-status"
@@ -740,7 +740,7 @@ export default function ClientDetail() {
               <Label htmlFor="comm-type">Type</Label>
               <select
                 id="comm-type"
-                className="macos-input w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                className="macos-input w-full h-10 rounded-md border border-input bg-transparent px-4 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                 value={commForm.type}
                 onChange={(e) => setCommForm(p => ({ ...p, type: e.target.value }))}
               >

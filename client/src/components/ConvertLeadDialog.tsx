@@ -76,7 +76,7 @@ export function ConvertLeadDialog({ lead, onClose, onConverted }: { lead: any | 
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2 max-h-[65vh] overflow-y-auto pr-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2 space-y-2">
               <Label htmlFor="convert-name">Company Name *</Label>
               <Input
@@ -89,7 +89,7 @@ export function ConvertLeadDialog({ lead, onClose, onConverted }: { lead: any | 
               <Label htmlFor="convert-industry">Industry *</Label>
               <select
                 id="convert-industry"
-                className="w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                className="w-full h-10 rounded-md border border-input bg-transparent px-4 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                 value={convertForm.industry}
                 onChange={(e) => setConvertForm(p => ({ ...p, industry: e.target.value }))}
               >
@@ -101,7 +101,7 @@ export function ConvertLeadDialog({ lead, onClose, onConverted }: { lead: any | 
               <Label htmlFor="convert-stage">Client Stage</Label>
               <select
                 id="convert-stage"
-                className="w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                className="w-full h-10 rounded-md border border-input bg-transparent px-4 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                 value={convertForm.stage}
                 onChange={(e) => setConvertForm(p => ({ ...p, stage: e.target.value }))}
               >

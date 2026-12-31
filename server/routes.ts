@@ -18,7 +18,6 @@ import { recurringTaskInputSchema, employeeRequestInputSchema } from "../shared/
 import { generateRecurringStories, generateNextOccurrences } from "./lib/recurring.js";
 import { eventsHandler, broadcastOnWrite } from "./lib/live.js";
 import { readCache, clearReadCache } from "./lib/readCache.js";
-import { registerBuddyRoutes } from "./lib/buddy.js";
 import { registerAlarmRoutes, startAlarmScheduler } from "./lib/alarm.js";
 import { calendarConfigured, upsertDemoEvent, deleteDemoEvent } from "./lib/googleCalendar.js";
 import { notifyRequestRaised, notifyRequestDecided, clearWithdrawn, personName as fullNameOf } from "./lib/notify.js";
@@ -454,7 +453,6 @@ export async function registerRoutes(
     } catch (e: any) { console.warn('notifyAssigned failed:', e?.message || e); }
   };
 
-  registerBuddyRoutes(app, isAuthenticated, { notifyAssigned });
   registerAlarmRoutes(app, isAuthenticated);
   startAlarmScheduler();
 
@@ -2868,8 +2866,8 @@ export async function registerRoutes(
       for (const d of days) {
         const u = byId.get(d.userId); if (!u) continue;
         const m = markOf.get(`${d.userId}|${d.date}`);
-        rows.set(`${d.userId}|${d.date}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: d.date, stories: d.stories, updated: d.updated, commented: d.commented, mark: (m?.mark as AttMark) ?? null, markedByName: m?.markedByName ?? null,
-          status: attendanceStatus({ date: d.date, today, updated: d.updated, commented: d.commented, mark: (m?.mark as AttMark) ?? null }) });
+        rows.set(`${d.userId}|${d.date}`, { userId: u.id, userName: fullNameOf(u), team: u.team ?? null, date: d.date, stories: d.stories, updated: d.updated, commented: d.commented, acted: d.acted, mark: (m?.mark as AttMark) ?? null, markedByName: m?.markedByName ?? null,
+          status: attendanceStatus({ date: d.date, today, updated: d.updated, commented: d.commented, acted: d.acted, mark: (m?.mark as AttMark) ?? null }) });
       }
       // a hand mark on a day without daily stories still counts
       for (const m of marks) {

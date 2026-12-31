@@ -57,9 +57,9 @@ export function GlobalSearch() {
         className="relative group cursor-pointer"
       >
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-        <div className="macos-input pl-9 pr-3 sm:pr-4 py-2 w-full sm:w-[240px] md:w-[320px] rounded-full text-sm text-muted-foreground flex items-center justify-between border border-black/10 dark:border-white/10 shadow-sm bg-white/40 dark:bg-white/[0.05] group-hover:bg-white/60 transition-colors">
+        <div className="macos-input pl-10 pr-4 sm:pr-4 py-2 w-full sm:w-[240px] md:w-[320px] rounded-full text-sm text-muted-foreground flex items-center justify-between border border-black/10 dark:border-white/10 shadow-sm bg-white/40 dark:bg-white/[0.05] group-hover:bg-white/60 transition-colors">
           <span className="truncate">Search everything...</span>
-          <kbd className="hidden sm:inline-flex h-5 items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
+          <kbd className="hidden sm:inline-flex h-5 items-center gap-1 rounded border bg-muted px-2 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
             <span className="text-xs">⌘</span>K
           </kbd>
         </div>
@@ -68,7 +68,7 @@ export function GlobalSearch() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden gap-0 bg-background border shadow-xl">
           <DialogTitle className="sr-only">Search stories, leads and clients</DialogTitle>
-          <div className="flex items-center border-b px-3">
+          <div className="flex items-center border-b px-4">
             <Search className="h-5 w-5 text-muted-foreground shrink-0" />
             <Input
               value={query}

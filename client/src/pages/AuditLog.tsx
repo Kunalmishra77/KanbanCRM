@@ -66,7 +66,7 @@ function AuditLogContent() {
                   placeholder="Search details..." 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9"
+                  className="pl-10"
                   aria-label="Search details"
                 />
               </div>
@@ -74,10 +74,10 @@ function AuditLogContent() {
           </div>
           
           <div className="flex gap-4 mt-4">
-            <div className="space-y-1.5 flex-1 max-w-[200px]">
+            <div className="space-y-2 flex-1 max-w-[200px]">
               <Label className="text-xs text-muted-foreground">User</Label>
               <Select value={filterUser} onValueChange={setFilterUser}>
-                <SelectTrigger className="h-9">
+                <SelectTrigger className="h-10">
                   <SelectValue placeholder="All Users" />
                 </SelectTrigger>
                 <SelectContent>
@@ -90,10 +90,10 @@ function AuditLogContent() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5 flex-1 max-w-[200px]">
+            <div className="space-y-2 flex-1 max-w-[200px]">
               <Label className="text-xs text-muted-foreground">Entity Type</Label>
               <Select value={filterType} onValueChange={setFilterType}>
-                <SelectTrigger className="h-9">
+                <SelectTrigger className="h-10">
                   <SelectValue placeholder="All Types" />
                 </SelectTrigger>
                 <SelectContent>
@@ -123,7 +123,7 @@ function AuditLogContent() {
               {filteredLogs.map((log: any) => {
                 const Icon = getEntityIcon(log.entityType);
                 return (
-                  <div key={log.id} className="p-4 hover:bg-muted/40 transition-colors flex gap-3">
+                  <div key={log.id} className="p-4 hover:bg-muted/40 transition-colors flex gap-4">
                     <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
                       <Icon className="h-4 w-4 text-muted-foreground" />
                     </div>

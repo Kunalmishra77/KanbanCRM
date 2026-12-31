@@ -202,7 +202,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
 
   // One copy only: in the header on phones, in the sidebar otherwise
   const acceptBox = isWaiting(story as any, user as any) ? (
-    <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-2" data-testid="modal-accept">
+    <div className="rounded-xl border border-border bg-muted/40 p-4 space-y-2" data-testid="modal-accept">
       <p className="text-sm">{giverName} gave you this story.</p>
       <AcceptDecline story={story as any} giverName={giverName} onDone={() => onOpenChange(false)} />
     </div>
@@ -438,7 +438,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
             <div className="w-full md:w-72 shrink-0 bg-muted/30 border-b md:border-b-0 md:border-r border-border">
               <button
                 type="button"
-                className="md:hidden w-full flex items-center justify-between gap-2 px-4 py-3 min-h-11 text-sm font-medium"
+                className="md:hidden w-full flex items-center justify-between gap-2 px-4 py-4 min-h-12 text-sm font-medium"
                 onClick={() => setShowMeta((v) => !v)}
                 aria-expanded={showMeta}
                 data-testid="button-toggle-meta"
@@ -449,9 +449,9 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
               <div className={cn("md:h-full md:max-h-none md:block overflow-y-auto overflow-x-hidden", showMeta ? "block max-h-[45dvh]" : "hidden")}>
               <div className="p-4 sm:p-6 flex flex-col gap-4 sm:gap-6 min-w-0">
                 <div>
-                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Status</h4>
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Status</h4>
                   <Badge variant="outline" className={cn(
-                    "w-full justify-center py-1.5 text-sm",
+                    "w-full justify-center py-2 text-sm",
                     story.status === 'Done' ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20" : "bg-background"
                   )}>
                     {story.status}
@@ -459,8 +459,8 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Assignee</h4>
-                  <div className="flex items-center gap-3 p-2 rounded-lg bg-background border border-border">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Assignee</h4>
+                  <div className="flex items-center gap-4 p-2 rounded-lg bg-background border border-border">
                     <Avatar className="h-8 w-8">
                       <AvatarFallback>{(story.person || 'U').charAt(0)}</AvatarFallback>
                     </Avatar>
@@ -483,8 +483,8 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Details</h4>
-                  <div className="space-y-3 text-sm">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Details</h4>
+                  <div className="space-y-4 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Priority</span>
                       <span className="font-medium">{story.priority}</span>
@@ -505,7 +505,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                 </div>
 
                 {!canWorkOn && (
-                  <div className="rounded-xl border bg-muted/40 p-3 text-sm" data-testid="mention-reader">
+                  <div className="rounded-xl border bg-muted/40 p-4 text-sm" data-testid="mention-reader">
                     You were @mentioned on this story: you can read it and reply in the comments. Only the people working on it can change it.
                   </div>
                 )}
@@ -516,7 +516,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                 {story.recurringTaskId && <RepeatControls ruleId={story.recurringTaskId} storyId={story.id} setBy={giverName} onDeleteCopy={() => { deleteStory(story.id); onOpenChange(false); }} onChanged={() => onOpenChange(false)} copyLabel={(story as any).occurrenceDate ? format(new Date((story as any).occurrenceDate + 'T12:00:00'), 'd MMM') : ''} />}
 
                 <div className="mt-auto">
-                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Tags</h4>
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">Tags</h4>
                   <div className="flex flex-wrap gap-2">
                     {(story.tags || []).map((tag: string) => (
                       <Badge key={tag} variant="secondary" className="text-xs">
@@ -531,7 +531,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
 
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col min-w-0 min-h-0">
-              <div className="p-3 sm:p-6 border-b border-border">
+              <div className="p-4 sm:p-6 border-b border-border">
                 <DialogHeader className="text-left">
                   <DialogDescription asChild>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
@@ -551,12 +551,12 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         />
                       ) : story.title}
                     </DialogTitle>
-                    <div className="flex gap-1.5 flex-shrink-0 self-end sm:self-auto">
+                    <div className="flex gap-2 flex-shrink-0 self-end sm:self-auto">
                       {isEditing ? (
                         <>
                           <Button
                             size="icon"
-                            className="rounded-full h-9 w-9"
+                            className="rounded-full h-10 w-10"
                             aria-label="Save changes"
                             onClick={saveEdits}
                             data-testid="button-save-story"
@@ -567,7 +567,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           <Button
                             variant="outline"
                             size="icon"
-                            className="rounded-full h-9 w-9"
+                            className="rounded-full h-10 w-10"
                             onClick={() => setIsEditing(false)}
                             aria-label="Cancel editing"
                             title="Cancel editing"
@@ -581,7 +581,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           <Button
                             variant="outline"
                             size="icon"
-                            className="rounded-full h-9 w-9"
+                            className="rounded-full h-10 w-10"
                             onClick={startEditing}
                             data-testid="button-edit-story"
                             aria-label="Edit story"
@@ -592,7 +592,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           <Button
                             variant="outline"
                             size="icon"
-                            className={cn("rounded-full h-9 w-9", showTimeLog && "bg-muted border-foreground")}
+                            className={cn("rounded-full h-10 w-10", showTimeLog && "bg-muted border-foreground")}
                             onClick={() => setShowTimeLog(!showTimeLog)}
                             data-testid="button-time-log"
                             aria-label="Log time"
@@ -605,7 +605,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           <Button
                             variant="outline"
                             size="icon"
-                            className="rounded-full h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10 hover:border-destructive"
+                            className="rounded-full h-10 w-10 text-destructive hover:text-destructive hover:bg-destructive/10 hover:border-destructive"
                             onClick={() => setShowDeleteConfirm(true)}
                             data-testid="button-delete-story"
                             aria-label="Delete story"
@@ -617,7 +617,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="rounded-full h-9 w-9 ml-1"
+                            className="rounded-full h-10 w-10 ml-1"
                             onClick={() => onOpenChange(false)}
                             data-testid="button-close-story"
                             aria-label="Close"
@@ -633,7 +633,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
 
                 {/* Phones: the sidebar is folded away, so due date, priority and Accept / Decline sit here */}
                 <div className="md:hidden mt-2 space-y-2">
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground" data-testid="header-facts">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" data-testid="header-facts">
                     <span className={cn(story.dueDate && story.status !== 'Done' && new Date(story.dueDate).getTime() < Date.now() && "font-medium text-destructive")}>
                       {story.dueDate ? `Due ${format(new Date(story.dueDate), 'MMM d')}` : 'No due date'}
                     </span>
@@ -645,7 +645,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                 {/* Time Log Panel */}
                 {showTimeLog && (
                   <div className="mt-4 p-4 rounded-lg bg-muted/40 border border-border animate-in fade-in slide-in-from-top-2">
-                    <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center justify-between mb-4">
                       <h4 className="text-sm font-medium flex items-center gap-2">
                         <Clock className="h-4 w-4" />
                         Log Time
@@ -654,7 +654,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <Label className="text-xs">Hours</Label>
                         <Input
@@ -679,7 +679,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         />
                       </div>
                     </div>
-                    <Button size="sm" className="mt-3 w-full" onClick={handleLogTime} data-testid="button-log-time">
+                    <Button size="sm" className="mt-4 w-full" onClick={handleLogTime} data-testid="button-log-time">
                       Log Time
                     </Button>
                   </div>
@@ -687,11 +687,11 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
               </div>
 
               <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0 min-w-0">
-                <div className="px-3 sm:px-6 pt-3 sm:pt-4 border-b border-border">
-                  <TabsList className="bg-transparent p-0 gap-4 sm:gap-6 h-auto w-full justify-start overflow-x-auto no-scrollbar">
+                <div className="px-4 sm:px-6 pt-4 sm:pt-4 border-b border-border">
+                  <TabsList className="bg-transparent p-0 gap-2 sm:gap-6 h-auto w-full justify-start overflow-x-auto no-scrollbar">
                     <TabsTrigger
                       value="details"
-                      className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all"
+                      className="bg-transparent p-0 pb-4 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all"
                       data-testid="tab-overview"
                     >
                       Overview
@@ -699,7 +699,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                     {isSalesStory && (
                       <TabsTrigger
                         value="numbers"
-                        className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all gap-1.5"
+                        className="bg-transparent p-0 pb-4 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all gap-2"
                         data-testid="tab-numbers"
                       >
                         Daily numbers
@@ -710,14 +710,14 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                       <>
                         <TabsTrigger
                           value="email"
-                          className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all"
+                          className="bg-transparent p-0 pb-4 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all"
                           data-testid="tab-email"
                         >
                           Email Draft
                         </TabsTrigger>
                         <TabsTrigger
                           value="emails"
-                          className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all"
+                          className="bg-transparent p-0 pb-4 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all"
                           data-testid="tab-emails"
                         >
                           Emails ({sentEmails.length})
@@ -726,11 +726,11 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                     ) : (
                       <TabsTrigger
                         value="email-soon"
-                        className="bg-transparent p-0 pb-3 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all gap-1.5"
+                        className="bg-transparent p-0 pb-4 rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground data-[state=active]:shadow-none transition-all gap-2"
                         data-testid="tab-email-soon"
                       >
                         Email
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Coming soon</span>
+                        <span className="rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">Soon</span>
                       </TabsTrigger>
                     )}
                   </TabsList>
@@ -741,7 +741,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                     <TabsContent value="details" className="mt-0 space-y-6 outline-none lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
                       <div className="space-y-6 min-w-0">
                       {isEditing ? (
-                        <div className="space-y-4 p-3 sm:p-4 rounded-xl border border-border bg-muted/30">
+                        <div className="space-y-4 p-4 sm:p-4 rounded-xl border border-border bg-muted/30">
                           <p className="text-xs font-semibold text-foreground uppercase tracking-wider">Editing Story</p>
                           <div className="space-y-2">
                             <Label className="text-xs">Description</Label>
@@ -753,13 +753,13 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                               data-testid="input-edit-description"
                             />
                           </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-2">
                               <Label className="text-xs">Status</Label>
                               <select
                                 value={editStatus}
                                 onChange={(e) => setEditStatus(e.target.value)}
-                                className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                                className="w-full h-10 rounded-md border border-input bg-background px-4 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
                                 data-testid="select-edit-status"
                               >
                                 <option value="To Do">To Do</option>
@@ -774,7 +774,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                               <select
                                 value={editPriority}
                                 onChange={(e) => setEditPriority(e.target.value)}
-                                className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                                className="w-full h-10 rounded-md border border-input bg-background px-4 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
                                 data-testid="select-edit-priority"
                               >
                                 <option value="Low">Low</option>
@@ -788,7 +788,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                 users={users}
                                 value={editAssignedTo}
                                 onChange={setEditAssignedTo}
-                                className="h-9 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                                className="h-10 bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                                 testId="select-edit-assignee"
                               />
                             </div>
@@ -834,7 +834,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                       ) : (
                         <div className="space-y-2">
                           <Label className="text-muted-foreground text-xs uppercase tracking-wider">Description</Label>
-                          <div className="min-h-[64px] p-3 sm:p-4 rounded-lg bg-muted/30 border border-border text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" data-testid="story-description">
+                          <div className="min-h-[64px] p-4 sm:p-4 rounded-lg bg-muted/30 border border-border text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]" data-testid="story-description">
                             <div className={cn(longDescription && !descExpanded && "line-clamp-6")}>{story.description || 'No description provided.'}</div>
                           </div>
                           {longDescription && (
@@ -845,12 +845,12 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         </div>
                       )}
 
-                      <div className="space-y-3">
+                      <div className="space-y-4">
                         <div className="flex items-center justify-between">
                           <Label className="text-muted-foreground text-xs uppercase tracking-wider">Progress</Label>
                           <span className="text-sm font-medium">{localProgress}%</span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
                           <input
                             type="range"
                             min="0"
@@ -873,7 +873,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                 variant="ghost"
                                 size="sm"
                                 className={cn(
-                                  "h-7 px-2 text-xs",
+                                  "h-8 px-2 text-xs",
                                   localProgress === val && "bg-muted font-semibold"
                                 )}
                                 disabled={!canWorkOn}
@@ -892,7 +892,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         <AttachmentStrip items={attachments} onOpenImage={openImage} />
                       </div>
                       {/* Comments live in Overview (one place to read and reply, no tab switching) */}
-                      <div className="space-y-4 pt-5 border-t border-border/60 min-w-0 lg:pt-0 lg:border-t-0 lg:border-l lg:pl-8 lg:sticky lg:top-0 lg:flex lg:flex-col lg:max-h-[calc(85vh-13rem)]" data-testid="overview-comments">
+                      <div className="space-y-4 pt-6 border-t border-border/60 min-w-0 lg:pt-0 lg:border-t-0 lg:border-l lg:pl-8 lg:sticky lg:top-0 lg:flex lg:flex-col lg:max-h-[calc(85vh-13rem)]" data-testid="overview-comments">
                         <Label className="text-muted-foreground text-xs uppercase tracking-wider">Comments ({comments.length})</Label>
                       {isLoadingComments ? (
                         <div className="flex items-center justify-center py-8">
@@ -915,13 +915,13 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                       {comment.createdAt ? format(new Date(comment.createdAt), 'MMM d, h:mm a') : ''}{comment.editedAt ? ' · edited' : ''}
                                     </p>
                                   </div>
-                                  <div className="p-3 rounded-r-xl rounded-bl-xl bg-muted/40 text-sm border border-border break-words space-y-2">
+                                  <div className="p-4 rounded-r-xl rounded-bl-xl bg-muted/40 text-sm border border-border break-words space-y-2">
                                     {editingComment?.id === comment.id ? (
                                       <div className="space-y-2" data-testid={`comment-edit-box-${comment.id}`}>
                                         <Textarea value={editingComment!.text} onChange={(e) => setEditingComment({ id: comment.id, text: e.target.value })} className="macos-input min-h-[90px] text-base sm:text-sm" autoFocus data-testid="input-edit-comment" />
                                         <div className="flex gap-2 justify-end">
-                                          <Button type="button" variant="outline" className="min-h-[44px] px-4" onClick={() => setEditingComment(null)}>Cancel</Button>
-                                          <Button type="button" className="min-h-[44px] px-4" disabled={!editingComment!.text.trim() || editComment.isPending} onClick={() => editComment.mutate({ id: comment.id, body: editingComment!.text.trim() }, { onSuccess: () => setEditingComment(null) })} data-testid="button-save-comment"><Check className="h-4 w-4 mr-1.5" />Save</Button>
+                                          <Button type="button" variant="outline" className="min-h-[48px] px-4" onClick={() => setEditingComment(null)}>Cancel</Button>
+                                          <Button type="button" className="min-h-[48px] px-4" disabled={!editingComment!.text.trim() || editComment.isPending} onClick={() => editComment.mutate({ id: comment.id, body: editingComment!.text.trim() }, { onSuccess: () => setEditingComment(null) })} data-testid="button-save-comment"><Check className="h-4 w-4 mr-2" />Save</Button>
                                         </div>
                                       </div>
                                     ) : <MentionText body={comment.body} />}
@@ -930,7 +930,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                         {(() => {
                                           const a: Attachment = { id: comment.id, name: comment.attachmentName, type: comment.attachmentType, url: comment.attachmentData, by: comment.authorName };
                                           return isImage(a) ? (
-                                            <div className="space-y-1.5">
+                                            <div className="space-y-2">
                                               <button type="button" onClick={() => openImage(a)} className="block" aria-label={`View ${a.name}`} data-testid="comment-image">
                                                 <img src={a.url} alt={a.name} className="max-w-full max-h-48 rounded-lg border border-border cursor-zoom-in hover:opacity-90" />
                                               </button>
@@ -950,15 +950,15 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                                     )}
                                   </div>
                                   {!comment.isSystem && editingComment?.id !== comment.id && (comment.authorId === (user as any)?.id || perms.manageAllRepeating(user as any)) && (
-                                    <div className="flex items-center gap-1 pt-0.5" data-testid={`comment-actions-${comment.id}`}>
+                                    <div className="flex items-center gap-1 pt-1" data-testid={`comment-actions-${comment.id}`}>
                                       {comment.authorId === (user as any)?.id && (
-                                        <Button type="button" variant="ghost" size="sm" className="min-h-[40px] px-2.5 text-xs gap-1.5 text-muted-foreground" onClick={() => setEditingComment({ id: comment.id, text: comment.body })} data-testid={`edit-comment-${comment.id}`}><Pencil className="h-3.5 w-3.5" />Edit</Button>
+                                        <Button type="button" variant="ghost" size="sm" className="min-h-[40px] px-2 text-xs gap-2 text-muted-foreground" onClick={() => setEditingComment({ id: comment.id, text: comment.body })} data-testid={`edit-comment-${comment.id}`}><Pencil className="h-4 w-4" />Edit</Button>
                                       )}
                                       {confirmCommentDelete === comment.id ? (<>
-                                        <Button type="button" variant="destructive" size="sm" className="min-h-[40px] px-3 text-xs" disabled={removeComment.isPending} onClick={() => { removeComment.mutate(comment.id); setConfirmCommentDelete(null); }} data-testid={`confirm-delete-comment-${comment.id}`}>Delete it</Button>
-                                        <Button type="button" variant="ghost" size="sm" className="min-h-[40px] px-3 text-xs" onClick={() => setConfirmCommentDelete(null)}>Keep</Button>
+                                        <Button type="button" variant="destructive" size="sm" className="min-h-[40px] px-4 text-xs" disabled={removeComment.isPending} onClick={() => { removeComment.mutate(comment.id); setConfirmCommentDelete(null); }} data-testid={`confirm-delete-comment-${comment.id}`}>Delete it</Button>
+                                        <Button type="button" variant="ghost" size="sm" className="min-h-[40px] px-4 text-xs" onClick={() => setConfirmCommentDelete(null)}>Keep</Button>
                                       </>) : (
-                                        <Button type="button" variant="ghost" size="sm" className="min-h-[40px] px-2.5 text-xs gap-1.5 text-muted-foreground hover:text-destructive" onClick={() => setConfirmCommentDelete(comment.id)} data-testid={`delete-comment-${comment.id}`}><Trash2 className="h-3.5 w-3.5" />Delete</Button>
+                                        <Button type="button" variant="ghost" size="sm" className="min-h-[40px] px-2 text-xs gap-2 text-muted-foreground hover:text-destructive" onClick={() => setConfirmCommentDelete(comment.id)} data-testid={`delete-comment-${comment.id}`}><Trash2 className="h-4 w-4" />Delete</Button>
                                       )}
                                     </div>
                                   )}
@@ -969,7 +969,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         </div>
                       )}
 
-                      <div className="flex gap-2 sm:gap-4 items-start mt-4 pt-4 border-t border-border sticky bottom-0 z-10 -mx-4 px-4 pb-3 bg-background sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 lg:bg-transparent"data-testid="comment-box">
+                      <div className="flex gap-2 sm:gap-4 items-start mt-4 pt-4 border-t border-border sticky bottom-0 z-10 -mx-4 px-4 pb-4 bg-background sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:pb-0 lg:bg-transparent"data-testid="comment-box">
                         <Avatar className="h-8 w-8">
                           <AvatarFallback>{userName.charAt(0)}</AvatarFallback>
                         </Avatar>
@@ -1053,7 +1053,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
 
                     {canEmail && (<>
                     <TabsContent value="email" className="mt-0 space-y-6 outline-none">
-                      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-3 sm:p-6 rounded-xl border border-border bg-card">
+                      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4 sm:p-6 rounded-xl border border-border bg-card">
                         <div className="flex items-center justify-between">
                           <h3 className="font-medium flex items-center gap-2">
                             <Mail className="h-4 w-4 text-muted-foreground" />
@@ -1160,14 +1160,14 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                         </div>
                       ) : sentEmails.length === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
-                          <History className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                          <History className="h-12 w-12 mx-auto mb-4 opacity-50" />
                           <p>No emails sent yet.</p>
                         </div>
                       ) : (
                         <div className="space-y-4">
                           {sentEmails.map((email: any) => (
-                            <div key={email.id} className="p-3 sm:p-4 rounded-xl border border-border bg-card min-w-0 [overflow-wrap:anywhere]" data-testid={`email-${email.id}`}>
-                              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-2">
+                            <div key={email.id} className="p-4 sm:p-4 rounded-xl border border-border bg-card min-w-0 [overflow-wrap:anywhere]" data-testid={`email-${email.id}`}>
+                              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mb-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
                                   <span className="font-medium text-sm min-w-0">{email.subject}</span>
@@ -1179,7 +1179,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
                               <div className="text-xs text-muted-foreground mb-2">
                                 To: {email.recipientName || 'Client'} {email.recipientEmail && `<${email.recipientEmail}>`}
                               </div>
-                              <div className="p-3 rounded-lg bg-muted/40 text-sm whitespace-pre-wrap border border-border">
+                              <div className="p-4 rounded-lg bg-muted/40 text-sm whitespace-pre-wrap border border-border">
                                 {email.body}
                               </div>
                             </div>
@@ -1202,7 +1202,7 @@ export function StoryModal({ story: initialStory, client, open, onOpenChange }: 
             <AlertDialogTitle>{story.recurringTaskId ? "Delete this repeating task?" : "Delete Story"}</AlertDialogTitle>
             <AlertDialogDescription asChild>
               {story.recurringTaskId ? (
-                <div className="space-y-3 text-sm text-muted-foreground" data-testid="repeat-delete-choice">
+                <div className="space-y-4 text-sm text-muted-foreground" data-testid="repeat-delete-choice">
                   <p>"{story.title}" repeats. What do you want to do?</p>
                   <p><b className="text-foreground">Delete for today only</b>: removes just {story.occurrenceDate ? `the ${story.occurrenceDate} copy` : "this copy"}. It comes back on its next day.</p>
                   <p>

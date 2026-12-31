@@ -58,10 +58,10 @@ export default function LeadDesk() {
   if (isLoading) return <div className="flex items-center justify-center h-[50vh]"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
   return (
-    <div className="space-y-3 animate-in fade-in duration-500" data-testid="lead-desk">
+    <div className="space-y-4 animate-in fade-in duration-500" data-testid="lead-desk">
       <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Lead Desk</h1>
       {mine.attention > 0 && tab !== "demos" && (
-        <button type="button" onClick={() => go({ tab: "demos" })} className="w-full text-left rounded-xl border border-red-300 dark:border-red-500/50 bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm hover:brightness-95" data-testid="demo-strip">
+        <button type="button" onClick={() => go({ tab: "demos" })} className="w-full text-left rounded-xl border border-red-300 dark:border-red-500/50 bg-red-50 dark:bg-red-500/10 px-4 py-2 text-sm hover:brightness-95" data-testid="demo-strip">
           <b className="text-red-700 dark:text-red-300">Needs you now:</b>{" "}
           {[mine.resultPending.length && `${mine.resultPending.length} demo result${mine.resultPending.length === 1 ? "" : "s"} not logged`, mine.unconfirmedSoon && `${mine.unconfirmedSoon} coming demo${mine.unconfirmedSoon === 1 ? "" : "s"} not confirmed`, mine.noTime.length && `${mine.noTime.length} demo without a time`, mine.convert.filter((c) => c.followUpOverdue).length && `${mine.convert.filter((c) => c.followUpOverdue).length} post-demo follow-up${mine.convert.filter((c) => c.followUpOverdue).length === 1 ? "" : "s"} overdue`].filter(Boolean).join(" · ")}
           <span className="ml-2 underline">Open Demos</span>
@@ -71,12 +71,12 @@ export default function LeadDesk() {
         {(isManager ? ORDER_MANAGER : ORDER_CALLER).map((id) => TABS.find(([t]) => t === id)!).filter(([id]) => id !== "bin" || perms.deleteDeskLeads(user as any)).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => go({ tab: id })} data-testid={`desk-tab-${id}`}
             className={cn("shrink-0 rounded-lg px-4 h-10 text-sm transition-colors", tab === id ? "bg-background shadow font-medium" : "text-muted-foreground hover:text-foreground")}>
-            {label}{id === "all" && <span className="ml-1.5 text-xs text-muted-foreground">{leads.length}</span>}{id === "demos" && mine.attention > 0 && <span className="ml-1.5 rounded-full bg-red-500 px-1.5 text-xs text-white" data-testid="demos-badge">{mine.attention}</span>}
+            {label}{id === "all" && <span className="ml-2 text-xs text-muted-foreground">{leads.length}</span>}{id === "demos" && mine.attention > 0 && <span className="ml-2 rounded-full bg-red-500 px-2 text-xs text-white" data-testid="demos-badge">{mine.attention}</span>}
           </button>
         ))}
       </div>
       {tab === "calling" && leadId && fromTab && (
-        <button type="button" onClick={() => go({ tab: fromTab, lead: null, from: null })} className="inline-flex items-center gap-1.5 rounded-lg border bg-background px-3 h-10 text-sm font-medium hover:bg-muted" data-testid="back-to-list">
+        <button type="button" onClick={() => go({ tab: fromTab, lead: null, from: null })} className="inline-flex items-center gap-2 rounded-lg border bg-background px-4 h-10 text-sm font-medium hover:bg-muted" data-testid="back-to-list">
           <ArrowLeft className="h-4 w-4" />Back to {({ all: "All leads", demos: "Demos", overview: "Overview", team: "Team" } as Record<string, string>)[fromTab]}
         </button>
       )}

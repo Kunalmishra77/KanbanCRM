@@ -24,11 +24,11 @@ const useClock = (ms = 30_000) => { const [n, setN] = useState(serverNow()); use
 function Timeline({ items, undoId, onUndo, busy }: { items: DeskActivity[]; undoId?: string; onUndo?: () => void; busy?: boolean }) {
   if (items.length === 0) return <p className="text-sm text-muted-foreground py-6 text-center" data-testid="timeline-empty">Nothing logged yet. The first call you log starts the history.</p>;
   return (
-    <ol className="space-y-3" data-testid="timeline">
+    <ol className="space-y-4" data-testid="timeline">
       {items.map((a) => (
-        <li key={a.id} className="flex gap-3" data-testid="timeline-entry">
-          <div className="flex flex-col items-center pt-1"><span className={cn("h-2.5 w-2.5 rounded-full", a.source === "import" ? "bg-muted-foreground/40" : "bg-primary")} /><span className="flex-1 w-px bg-border mt-1" /></div>
-          <div className="min-w-0 flex-1 pb-3">
+        <li key={a.id} className="flex gap-4" data-testid="timeline-entry">
+          <div className="flex flex-col items-center pt-1"><span className={cn("h-2 w-2 rounded-full", a.source === "import" ? "bg-muted-foreground/40" : "bg-primary")} /><span className="flex-1 w-px bg-border mt-1" /></div>
+          <div className="min-w-0 flex-1 pb-4">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <span className="font-semibold text-foreground">{a.source === "import" ? fmtDay(a.at) : fmtWhen(a.at)}</span>{a.source === "import" && <span className="text-muted-foreground">(time not recorded)</span>}
               <span className="text-muted-foreground">{a.userName}</span>
@@ -38,7 +38,7 @@ function Timeline({ items, undoId, onUndo, busy }: { items: DeskActivity[]; undo
             </div>
             {a.note && <p className="text-sm mt-1 whitespace-pre-wrap break-words">{a.note}</p>}
             {a.nextFollowUpAt && a.source !== "import" && <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><Clock className="h-3 w-3" />Next follow-up set for {fmtWhen(a.nextFollowUpAt)}</p>}
-            {undoId === a.id && onUndo && <button type="button" disabled={busy} onClick={onUndo} className="mt-1.5 rounded-md border border-red-300 text-red-700 dark:text-red-300 px-2 py-1 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-500/10" data-testid="undo-last">{busy ? "Undoing…" : "Made a mistake? Undo this entry"}</button>}
+            {undoId === a.id && onUndo && <button type="button" disabled={busy} onClick={onUndo} className="mt-2 rounded-md border border-red-300 text-red-700 dark:text-red-300 px-2 py-1 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-500/10" data-testid="undo-last">{busy ? "Undoing…" : "Made a mistake? Undo this entry"}</button>}
           </div>
         </li>
       ))}
@@ -52,11 +52,11 @@ function Journey({ status }: { status: string }) {
   if (status === "Not Interested") return <p className="text-xs font-medium text-muted-foreground" data-testid="journey">Closed: not interested</p>;
   const at = steps.findIndex(([s]) => s === status);
   return (
-    <ol className="flex items-center gap-0.5 overflow-x-auto text-xs" data-testid="journey" aria-label="Journey" title={STAGE_HELP[status as DeskStatus]}>
+    <ol className="flex items-center gap-1 overflow-x-auto text-xs" data-testid="journey" aria-label="Journey" title={STAGE_HELP[status as DeskStatus]}>
       {steps.map(([s, label], i) => (
-        <li key={s} className="flex items-center gap-0.5 shrink-0" aria-current={i === at ? "step" : undefined}>
+        <li key={s} className="flex items-center gap-1 shrink-0" aria-current={i === at ? "step" : undefined}>
           {i > 0 && <span className="text-muted-foreground/40">›</span>}
-          <span className={cn("rounded-full px-2 py-0.5", i === at ? "bg-primary text-primary-foreground font-semibold" : i < at ? "text-foreground/70" : "text-muted-foreground/60")}>{label}</span>
+          <span className={cn("rounded-full px-2 py-1", i === at ? "bg-primary text-primary-foreground font-semibold" : i < at ? "text-foreground/70" : "text-muted-foreground/60")}>{label}</span>
         </li>
       ))}
     </ol>
@@ -175,7 +175,7 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
       onError: (e: Error) => { setSaving(false); setError(e.message); },
     });
   };
-  const chip = (on: boolean) => cn("min-h-[32px] rounded-lg border px-2.5 text-xs font-medium transition-colors", on ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted border-border");
+  const chip = (on: boolean) => cn("min-h-[32px] rounded-lg border px-2 text-xs font-medium transition-colors", on ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted border-border");
   const [more, setMore] = useState(false);
   const REACHED_NOT = ["No answer", "Busy", "Switched off", "Not reachable", "Call cut"];
   const notReached = !!outcome && REACHED_NOT.includes(outcome);
@@ -183,36 +183,36 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
   const when = fromInput(follow);
 
   return (
-    <div className="rounded-xl border bg-card p-3 sm:p-4 space-y-4" data-testid="log-panel">
+    <div className="rounded-xl border bg-card p-4 sm:p-4 space-y-4" data-testid="log-panel">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold text-base">Log this call</h3>
         <span className="text-xstext-muted-foreground flex items-center gap-1 shrink-0" data-testid="punch-time"><Clock className="h-3 w-3" />{fmtWhen(now)}</span>
       </div>
 
       <section className="space-y-2" aria-label="Step 1">
-        <Label className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">1</span>How did it go?</Label>
+        <Label className="text-sm font-semibold"><span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">1</span>How did it go?</Label>
         <div className="flex flex-wrap gap-2" data-testid="outcomes">
-          <button type="button" aria-pressed={outcome === "Connected"} onClick={() => pickOutcome("Connected")} className={cn(chip(outcome === "Connected"), "min-h-[44px] px-4 text-sm")} data-testid="outcome-Connected">Spoke to them</button>
-          {["No answer", "Busy", "Switched off", "Not reachable", "Call cut"].map((o) => <button key={o} type="button" aria-pressed={outcome === o} onClick={() => pickOutcome(o)} className={cn(chip(outcome === o), "min-h-[44px] px-3 text-sm")} data-testid={`outcome-${o}`}>{o}</button>)}
-          {["Call back", "Wrong number"].map((o) => <button key={o} type="button" aria-pressed={outcome === o} onClick={() => pickOutcome(o)} className={cn(chip(outcome === o), "min-h-[44px] px-3 text-sm")} data-testid={`outcome-${o}`}>{o === "Call back" ? "Asked to call back" : o}</button>)}
+          <button type="button" aria-pressed={outcome === "Connected"} onClick={() => pickOutcome("Connected")} className={cn(chip(outcome === "Connected"), "min-h-[48px] px-4 text-sm")} data-testid="outcome-Connected">Spoke to them</button>
+          {["No answer", "Busy", "Switched off", "Not reachable", "Call cut"].map((o) => <button key={o} type="button" aria-pressed={outcome === o} onClick={() => pickOutcome(o)} className={cn(chip(outcome === o), "min-h-[48px] px-4 text-sm")} data-testid={`outcome-${o}`}>{o}</button>)}
+          {["Call back", "Wrong number"].map((o) => <button key={o} type="button" aria-pressed={outcome === o} onClick={() => pickOutcome(o)} className={cn(chip(outcome === o), "min-h-[48px] px-4 text-sm")} data-testid={`outcome-${o}`}>{o === "Call back" ? "Asked to call back" : o}</button>)}
         </div>
       </section>
 
       {notReached ? (
-        <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground" data-testid="keeping-stage-note">
+        <div className="rounded-lg border border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground" data-testid="keeping-stage-note">
           Keeping stage as <b className="text-foreground">{status}</b> — this attempt ({outcome}) and any note will be added on top of it.
         </div>
       ) : (
         <section className="space-y-2" aria-label="Step 2">
-          <Label className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">2</span>Where is this lead now?</Label>
+          <Label className="text-sm font-semibold"><span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">2</span>Where is this lead now?</Label>
           {demoPassed && (
-            <div className="text-xs rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 px-2 py-1.5 flex flex-wrap items-center gap-2" data-testid="demo-passed">
+            <div className="text-xs rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 px-2 py-2 flex flex-wrap items-center gap-2" data-testid="demo-passed">
               <span>The demo was set for {fmtWhen(lead.demoAt)}. Did it happen? Keep <b>Demo done</b>, pick <b>Book a demo</b> to set a new time, or cancel it if it was never held.</span>
               <button type="button" onClick={() => { setOutcome((o) => o ?? "Connected"); chooseStatus("Interested"); if (!note) setNote("Demo did not happen. Cancelled."); }} className="rounded-md border border-amber-600 px-2 py-1 font-semibold" data-testid="cancel-demo-passed">Demo did not happen: cancel it</button>
             </div>
           )}
           {lead.status === "Demo Booked" && !demoPassed && (
-            <div className="text-xs rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 px-2 py-1.5 flex flex-wrap items-center gap-2" data-testid="demo-already">
+            <div className="text-xs rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 px-2 py-2 flex flex-wrap items-center gap-2" data-testid="demo-already">
               <span>A demo is already booked for <b>{fmtWhen(lead.demoAt)}</b>. Booked by mistake? Pick <b>Interested</b> or <b>Callback</b> to cancel it, or change the time below.</span>
               <button type="button" onClick={() => { setOutcome((o) => o ?? "Connected"); chooseStatus("Interested"); if (!note) setNote("Demo cancelled (booked by mistake)."); }} className="rounded-md border border-amber-600 px-2 py-1 font-semibold" data-testid="cancel-demo">Cancel this demo</button>
             </div>
@@ -231,21 +231,21 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
                   className={cn(
                     chip(false),
                     status === s && cn(STATUS_TONE[s], "border-current ring-2 ring-current font-semibold"),
-                    "min-h-[44px] px-3.5 text-sm inline-flex items-center gap-1.5",
+                    "min-h-[48px] px-4 text-sm inline-flex items-center gap-2",
                     locked && "opacity-45 cursor-not-allowed hover:bg-background line-through decoration-muted-foreground/70",
                   )}
                   title={locked ? "Already spoken to earlier — cannot move back to Still trying." : STAGE_HELP[s]}
                   data-testid={`status-${s}`}
                 >
-                  {locked ? <Lock className="h-3.5 w-3.5 shrink-0" /> : <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", STATUS_BAR[s])} aria-hidden />}
+                  {locked ? <Lock className="h-4 w-4 shrink-0" /> : <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_BAR[s])} aria-hidden />}
                   {STAGE_LABEL[s] ?? s}
                 </button>
               );
             })}
           </div>
           {priorContact && (
-            <p className="text-xs text-amber-700 dark:text-amber-300 flex items-center gap-1.5" data-testid="still-trying-locked-note">
-              <Lock className="h-3.5 w-3.5 shrink-0" />
+            <p className="text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2" data-testid="still-trying-locked-note">
+              <Lock className="h-4 w-4 shrink-0" />
               <span><b>Still trying</b> is locked: already contacted{priorStage ? ` (earlier stage: ${priorStage})` : ""}.</span>
             </p>
           )}
@@ -254,28 +254,28 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
       )}
 
       {booking && !notReached && (
-        <div className="rounded-xl border-2 border-orange-300 dark:border-orange-500/50 bg-orange-50/60 dark:bg-orange-500/10 p-3 space-y-2" data-testid="demo-box">
+        <div className="rounded-xl border-2 border-orange-300 dark:border-orange-500/50 bg-orange-50/60 dark:bg-orange-500/10 p-4 space-y-2" data-testid="demo-box">
           <p className="text-sm font-semibold">Demo details <span className="font-normal text-xs text-muted-foreground">· both are required.{cal?.connected ? " It is added to the Google Calendar." : ""}</span></p>
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-1"><Label htmlFor="demo-at" className="text-xs">Date and time</Label>
               <WhenPicker id="demo-at" value={demoAt} onChange={changeDemo} />
               {demoAt && <p className="text-xs text-muted-foreground" data-testid="demo-picked">{fmtWhen(fromInput(demoAt))} · {relative(fromInput(demoAt), now)}</p>}</div>
             <div className="space-y-1"><Label className="text-xs">Who gives the demo</Label>
-              <div className="flex flex-wrap gap-1.5" data-testid="demo-hosts">{hosts.map((h) => <button key={h.id} type="button" aria-pressed={demoBy === h.id} onClick={() => setDemoBy(h.id)} className={cn(chip(demoBy === h.id), "min-h-[40px] px-3 text-sm")} data-testid={`host-${hostLabel(h)}`}>{hostLabel(h)}</button>)}</div></div>
+              <div className="flex flex-wrap gap-2" data-testid="demo-hosts">{hosts.map((h) => <button key={h.id} type="button" aria-pressed={demoBy === h.id} onClick={() => setDemoBy(h.id)} className={cn(chip(demoBy === h.id), "min-h-[40px] px-4 text-sm")} data-testid={`host-${hostLabel(h)}`}>{hostLabel(h)}</button>)}</div></div>
           </div>
         </div>
       )}
 
       <section className="space-y-2" aria-label="Step 3">
-        <Label htmlFor="desk-note" className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">3</span>Note <span className="font-normal text-muted-foreground">({outcome ? "optional" : "needed if nothing is tapped above"})</span></Label>
+        <Label htmlFor="desk-note" className="text-sm font-semibold"><span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">3</span>Note <span className="font-normal text-muted-foreground">({outcome ? "optional" : "needed if nothing is tapped above"})</span></Label>
         <Textarea id="desk-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Write a short note" data-testid="desk-note" className="min-h-[56px]" />
       </section>
 
       {!closed ? (
-        <section className="space-y-1.5" data-testid="nextstep" aria-label="Step 4">
-          <Label className="text-sm font-semibold"><span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">4</span>Call them again</Label>
-          <div className="flex flex-wrap gap-1.5" data-testid="followup">
-            {followUpPresets().map((p) => <button key={p.id} type="button" onClick={() => { setFollow(toInput(p.at)); setTouchedFollow(true); }} className={cn(chip(follow === toInput(p.at)), "px-2.5 text-xs")} data-testid={`preset-${p.id}`}>{p.label}</button>)}
+        <section className="space-y-2" data-testid="nextstep" aria-label="Step 4">
+          <Label className="text-sm font-semibold"><span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-muted text-foreground text-xs">4</span>Call them again</Label>
+          <div className="flex flex-wrap gap-2" data-testid="followup">
+            {followUpPresets().map((p) => <button key={p.id} type="button" onClick={() => { setFollow(toInput(p.at)); setTouchedFollow(true); }} className={cn(chip(follow === toInput(p.at)), "px-2 text-xs")} data-testid={`preset-${p.id}`}>{p.label}</button>)}
           </div>
           <WhenPicker id="desk-follow" value={follow} onChange={(v) => { setFollow(v); setTouchedFollow(true); }} />
           <p className="text-xs text-muted-foreground" data-testid="followup-picked">{follow ? <>We will remind you: <b className="text-foreground">{fmtWhen(when)}</b> · {relative(when, now)}</> : "Pick a date and time"} · <span data-testid="next-auto">for: <b className="text-foreground">{nextStep || "none"}</b></span></p>
@@ -283,24 +283,24 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
       ) : <p className="text-sm text-muted-foreground">{status === "Won" ? "Won: no more follow-ups are needed." : "Not interested: no more follow-ups are needed."}</p>}
 
       <div>
-        <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="text-sm text-primary underline min-h-[36px]" data-testid="toggle-more">{more ? "Hide extra options" : "Extra options (next step, chance to buy, WhatsApp / note)"}</button>
+        <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="text-sm text-primary underline min-h-[40px]" data-testid="toggle-more">{more ? "Hide extra options" : "Extra options (next step, chance to buy, WhatsApp / note)"}</button>
         {more && (
-          <div className="mt-2 space-y-3 rounded-xl border bg-muted/20 p-3" data-testid="more-options">
+          <div className="mt-2 space-y-4 rounded-xl border bg-muted/20 p-4" data-testid="more-options">
             {!closed && (
               <div className="space-y-1">
                 <Label className="text-xs font-semibold">What is the next call for?</Label>
-                <div className="flex flex-wrap gap-1.5">{nextStepsFor(status).map((s) => <button key={s} type="button" aria-pressed={nextStep === s} onClick={() => setNextStep(s)} className={chip(nextStep === s)} data-testid={`step-${s}`}>{s}</button>)}</div>
+                <div className="flex flex-wrap gap-2">{nextStepsFor(status).map((s) => <button key={s} type="button" aria-pressed={nextStep === s} onClick={() => setNextStep(s)} className={chip(nextStep === s)} data-testid={`step-${s}`}>{s}</button>)}</div>
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-1.5" data-testid="temps">
-              <span className="text-xs text-muted-foreground mr-0.5">Chance to buy</span>
-              {DESK_TEMPS.map((t) => <button key={t} type="button" aria-pressed={temp === t} onClick={() => setTemp(temp === t ? null : t)} className={chip(temp === t)} data-testid={`temp-${t}`}><span className={cn("inline-block h-2 w-2 rounded-full mr-1.5", TEMP_TONE[t])} />{t}</button>)}
+            <div className="flex flex-wrap items-center gap-2" data-testid="temps">
+              <span className="text-xs text-muted-foreground mr-1">Chance to buy</span>
+              {DESK_TEMPS.map((t) => <button key={t} type="button" aria-pressed={temp === t} onClick={() => setTemp(temp === t ? null : t)} className={chip(temp === t)} data-testid={`temp-${t}`}><span className={cn("inline-block h-2 w-2 rounded-full mr-2", TEMP_TONE[t])} />{t}</button>)}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5" data-testid="kind-row" role="tablist" aria-label="Type">
-              <span className="text-xs text-muted-foreground mr-0.5">This was a</span>
+            <div className="flex flex-wrap items-center gap-2" data-testid="kind-row" role="tablist" aria-label="Type">
+              <span className="text-xs text-muted-foreground mr-1">This was a</span>
               {DESK_KINDS.map((k) => (
                 <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)} data-testid={`kind-${k}`}
-                  className={cn("px-2.5 min-h-[30px] rounded-lg border text-xs font-medium", kind === k ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted border-border")}>{({ call: "Phone call", whatsapp: "WhatsApp", demo: "Demo meeting", note: "Just a note" } as Record<string, string>)[k] ?? k}</button>
+                  className={cn("px-2 min-h-[30px] rounded-lg border text-xs font-medium", kind === k ? "bg-foreground text-background border-foreground" : "bg-background hover:bg-muted border-border")}>{({ call: "Phone call", whatsapp: "WhatsApp", demo: "Demo meeting", note: "Just a note" } as Record<string, string>)[k] ?? k}</button>
               ))}
             </div>
           </div>
@@ -309,7 +309,7 @@ function LogPanel({ lead, activities, users, onSaved, hasNext }: { lead: DeskLea
 
       {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300" data-testid="log-error">{error}</p>}
       {/* Phones: Save stays in reach above the bottom bar while the form is on screen */}
-      <div className="flex flex-wrap gap-2 sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-3 border-t glass-bar px-3 py-2 sm:[backdrop-filter:none] sm:bg-transparent sm:static sm:mx-0 sm:border-0 sm:p-0">
+      <div className="flex flex-wrap gap-2 sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t glass-bar px-4 py-2 sm:[backdrop-filter:none] sm:bg-transparent sm:static sm:mx-0 sm:border-0 sm:p-0">
         <Button onClick={() => submit(true)} disabled={saving} className="flex-1 sm:flex-none min-h-[48px] gap-2 text-base" data-testid="save-next">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{hasNext ? "Save & next lead" : "Save"}
         </Button>
@@ -335,23 +335,23 @@ function EditDialog({ lead, users, open, onOpenChange, onDeleted }: { lead: Desk
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="macos-panel sm:max-w-lg">
         <DialogHeader><DialogTitle>Edit lead details</DialogTitle><DialogDescription>Fix a name or number, or hand the lead to someone else.</DialogDescription></DialogHeader>
-        <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5"><Label htmlFor="e-name">Name</Label><Input id="e-name" value={f.name} onChange={set("name")} /></div>
-            <div className="space-y-1.5"><Label htmlFor="e-phone">Phone</Label><Input id="e-phone" value={f.phone} onChange={set("phone")} inputMode="tel" /></div>
-            <div className="space-y-1.5"><Label htmlFor="e-alt">Alt phone</Label><Input id="e-alt" value={f.altPhone} onChange={set("altPhone")} inputMode="tel" /></div>
-            <div className="space-y-1.5"><Label htmlFor="e-email">Email</Label><Input id="e-email" value={f.email} onChange={set("email")} type="email" /></div>
+        <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2"><Label htmlFor="e-name">Name</Label><Input id="e-name" value={f.name} onChange={set("name")} /></div>
+            <div className="space-y-2"><Label htmlFor="e-phone">Phone</Label><Input id="e-phone" value={f.phone} onChange={set("phone")} inputMode="tel" /></div>
+            <div className="space-y-2"><Label htmlFor="e-alt">Alt phone</Label><Input id="e-alt" value={f.altPhone} onChange={set("altPhone")} inputMode="tel" /></div>
+            <div className="space-y-2"><Label htmlFor="e-email">Email</Label><Input id="e-email" value={f.email} onChange={set("email")} type="email" /></div>
           </div>
-          <div className="space-y-1.5"><Label htmlFor="e-company">Business / company</Label><Input id="e-company" value={f.company} onChange={set("company")} /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5"><Label htmlFor="e-source">Source</Label>
-              <select id="e-source" value={f.source} onChange={set("source")} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm">{sources.map((s) => <option key={s}>{s}</option>)}</select></div>
-            <div className="space-y-1.5"><Label htmlFor="e-campaign">Ad / campaign</Label><Input id="e-campaign" value={f.campaign} onChange={set("campaign")} /></div>
+          <div className="space-y-2"><Label htmlFor="e-company">Business / company</Label><Input id="e-company" value={f.company} onChange={set("company")} /></div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2"><Label htmlFor="e-source">Source</Label>
+              <select id="e-source" value={f.source} onChange={set("source")} className="w-full h-10 rounded-md border border-input bg-transparent px-4 text-sm">{sources.map((s) => <option key={s}>{s}</option>)}</select></div>
+            <div className="space-y-2"><Label htmlFor="e-campaign">Ad / campaign</Label><Input id="e-campaign" value={f.campaign} onChange={set("campaign")} /></div>
           </div>
-          <div className="space-y-1.5"><Label htmlFor="e-owner">Owner</Label>
-            <select id="e-owner" value={f.ownerId} onChange={set("ownerId")} disabled={!canAssign} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm disabled:opacity-60" data-testid="edit-owner">
+          <div className="space-y-2"><Label htmlFor="e-owner">Owner</Label>
+            <select id="e-owner" value={f.ownerId} onChange={set("ownerId")} disabled={!canAssign} className="w-full h-10 rounded-md border border-input bg-transparent px-4 text-sm disabled:opacity-60" data-testid="edit-owner">
               <option value="">Nobody yet</option>{owners.map((u) => <option key={u.id} value={u.id}>{`${u.firstName || ""} ${u.lastName || ""}`.trim()}{noDesk(u) ? " (no Lead Desk access)" : ""}</option>)}</select>{!canAssign && <p className="text-xs text-muted-foreground">A manager can give this lead to someone else.</p>}</div>
-          <div className="space-y-1.5"><Label htmlFor="e-form">What they filled in the form</Label><Textarea id="e-form" rows={2} value={f.formAnswers} onChange={set("formAnswers")} /></div>
+          <div className="space-y-2"><Label htmlFor="e-form">What they filled in the form</Label><Textarea id="e-form" rows={2} value={f.formAnswers} onChange={set("formAnswers")} /></div>
         </div>
         {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-300">{error}</p>}
         <DialogFooter className="gap-2 sm:justify-between">
@@ -386,50 +386,50 @@ export function DeskLeadPanel({ lead, users, onSaved, onDeleted, hasNext }: { le
   const demoText = lead.demoAt ? `${fmtDay(lead.demoAt)}, ${fmtTime(lead.demoAt)}` : "";
 
   return (
-    <div className="space-y-3" data-testid="lead-panel">
-      <div className="rounded-xl border bg-card p-3 sm:p-4 space-y-2.5">
-        <div className="flex items-start justify-between gap-3">
+    <div className="space-y-4" data-testid="lead-panel">
+      <div className="rounded-xl border bg-card p-4 sm:p-4 space-y-2">
+        <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-bold leading-tight break-words" data-testid="lead-name">{lead.name}</h2>
             {lead.company && <p className="text-xs text-muted-foreground break-words">{lead.company}</p>}
-            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+            <div className="flex flex-wrap items-center gap-2 mt-2">
               <Badge className={cn("text-xs hover:opacity-100", STATUS_TONE[lead.status])} data-testid="lead-status">{lead.status}</Badge>
-              {lead.temperature && <span className="inline-flex items-center gap-1 text-xs font-medium"><span className={cn("h-2.5 w-2.5 rounded-full", TEMP_TONE[lead.temperature])} />{lead.temperature}</span>}
+              {lead.temperature && <span className="inline-flex items-center gap-1 text-xs font-medium"><span className={cn("h-2 w-2 rounded-full", TEMP_TONE[lead.temperature])} />{lead.temperature}</span>}
               <span className="text-xs text-muted-foreground">{lead.source}{lead.campaign ? ` · ${lead.campaign}` : ""}</span>
             </div>
           </div>
-          <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" onClick={() => setEditing(true)} aria-label="Edit lead details" data-testid="edit-lead"><Pencil className="h-4 w-4" /></Button>
+          <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => setEditing(true)} aria-label="Edit lead details" data-testid="edit-lead"><Pencil className="h-4 w-4" /></Button>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <a href={telLink(lead.phone)} className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-3.5 min-h-[40px] font-semibold text-sm" data-testid="call-link"><Phone className="h-4 w-4" />{lead.phone}</a>
-          <a href={waLink(lead.phone)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border px-3 min-h-[40px] text-sm font-medium" data-testid="wa-link"><MessageCircle className="h-4 w-4 text-green-600" />WhatsApp</a>
-          {lead.altPhone && <a href={telLink(lead.altPhone)} className="inline-flex items-center gap-1.5 rounded-lg border px-3 min-h-[40px] text-sm"><Phone className="h-3.5 w-3.5" />{lead.altPhone}</a>}
-          {lead.email && <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-1.5 rounded-lg border px-3 min-h-[40px] text-sm break-all"><Mail className="h-3.5 w-3.5" />{lead.email}</a>}
+          <a href={telLink(lead.phone)} className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 min-h-[40px] font-semibold text-sm" data-testid="call-link"><Phone className="h-4 w-4" />{lead.phone}</a>
+          <a href={waLink(lead.phone)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border px-4 min-h-[40px] text-sm font-medium" data-testid="wa-link"><MessageCircle className="h-4 w-4 text-green-600" />WhatsApp</a>
+          {lead.altPhone && <a href={telLink(lead.altPhone)} className="inline-flex items-center gap-2 rounded-lg border px-4 min-h-[40px] text-sm"><Phone className="h-4 w-4" />{lead.altPhone}</a>}
+          {lead.email && <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-2 rounded-lg border px-4 min-h-[40px] text-sm break-all"><Mail className="h-4 w-4" />{lead.email}</a>}
         </div>
 
         {open && (
-          <div className={cn("rounded-lg border px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1", fu.tone === "red" ? "border-red-300 dark:border-red-500/50 bg-red-50/60 dark:bg-red-500/10" : fu.tone === "amber" ? "border-amber-300 dark:border-amber-500/50 bg-amber-50/60 dark:bg-amber-500/10" : "border-border bg-muted/30")} data-testid="next-box">
+          <div className={cn("rounded-lg border px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-1", fu.tone === "red" ? "border-red-300 dark:border-red-500/50 bg-red-50/60 dark:bg-red-500/10" : fu.tone === "amber" ? "border-amber-300 dark:border-amber-500/50 bg-amber-50/60 dark:bg-amber-500/10" : "border-border bg-muted/30")} data-testid="next-box">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next</span>
             <span className="text-sm font-semibold" data-testid="next-step">{lead.nextStep || "Not set yet"}</span>
-            <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold", TONE[fu.tone])} data-testid="lead-followup"><Clock className="h-3 w-3" />{fu.label}</span>
+            <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold", TONE[fu.tone])} data-testid="lead-followup"><Clock className="h-3 w-3" />{fu.label}</span>
             {lead.nextFollowUpAt && <span className="text-xs text-muted-foreground" data-testid="next-when">{fmtWhen(lead.nextFollowUpAt)}</span>}
           </div>
         )}
 
         {(lead.status === "Demo Booked" || lead.status === "Demo Done") && (
-          <p className="text-sm rounded-lg bg-orange-50/70 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/40 px-3 py-1.5" data-testid="demo-info">
+          <p className="text-sm rounded-lg bg-orange-50/70 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/40 px-4 py-2" data-testid="demo-info">
             <span className="font-semibold">{lead.status === "Demo Done" ? "Demo was" : "Demo"}: {demoText || <span className="text-red-600 dark:text-red-300">time not set</span>}</span>
             {lead.demoByName && <span className="text-muted-foreground"> given by <b className="text-foreground">{lead.demoByName}</b></span>}
-            {lead.status === "Demo Booked" && <span className={cn("ml-2 rounded-full px-2 py-0.5 text-xs font-medium", lead.demoConfirmedAt ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15 text-amber-700 dark:text-amber-300")} data-testid="demo-confirm-state">{lead.demoConfirmedAt ? "Client confirmed" : "Not confirmed yet"}</span>}
+            {lead.status === "Demo Booked" && <span className={cn("ml-2 rounded-full px-2 py-1 text-xs font-medium", lead.demoConfirmedAt ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15 text-amber-700 dark:text-amber-300")} data-testid="demo-confirm-state">{lead.demoConfirmedAt ? "Client confirmed" : "Not confirmed yet"}</span>}
             {lead.demoEventLink && <a href={lead.demoEventLink} target="_blank" rel="noreferrer" className="ml-2 text-xs text-primary underline whitespace-nowrap" data-testid="demo-calendar">On Google Calendar ↗</a>}
           </p>
         )}
-        {notLifting && open && <p className={cn("text-xs rounded-lg px-3 py-1.5 font-medium", (lead.attemptsSinceConnect ?? 0) >= 3 ? "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300" : "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300")} data-testid="not-lifting">Not lifting: called {lead.attemptsSinceConnect} times in a row without getting through.</p>}
+        {notLifting && open && <p className={cn("text-xs rounded-lg px-4 py-2 font-medium", (lead.attemptsSinceConnect ?? 0) >= 3 ? "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300" : "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300")} data-testid="not-lifting">Not lifting: called {lead.attemptsSinceConnect} times in a row without getting through.</p>}
 
         <button type="button" onClick={() => setInfo((v) => !v)} aria-expanded={info} className="text-xs text-primary underline min-h-[32px]" data-testid="toggle-info">{info ? "Hide call history details" : `${lead.frequency} touches · owner ${lead.ownerName || "nobody"}${lead.assignedAt ? ` since ${fmtDay(lead.assignedAt)}` : ""} · more`}</button>
         {info && (<div className="space-y-1">
-        <p className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5" data-testid="lead-stats">
+        <p className="text-xs text-muted-foreground flex flex-wrap gap-x-4 gap-y-1" data-testid="lead-stats">
           <span><b className="text-foreground tabular-nums" data-testid="lead-frequency">{lead.frequency}</b> touches</span>
           <span><b className="text-foreground tabular-nums" data-testid="lead-connected">{lead.connectedCount ?? 0}</b> connected</span>
           <span>last touch <b className="text-foreground" data-testid="lead-last">{lead.lastTouchAt ? relative(lead.lastTouchAt, now) : "never"}</b></span>
@@ -444,13 +444,13 @@ export function DeskLeadPanel({ lead, users, onSaved, onDeleted, hasNext }: { le
 
       <LogPanel lead={lead} activities={activities} users={users} onSaved={onSaved} hasNext={hasNext} />
 
-      <div className="rounded-xl border bg-card p-3 sm:p-4">
+      <div className="rounded-xl border bg-card p-4 sm:p-4">
         <h3 className="font-semibold mb-2 text-sm">History <span className="font-normal text-muted-foreground">· {activities.length} {activities.length === 1 ? "entry" : "entries"}</span></h3>
         <Timeline items={showAll ? activities : activities.slice(0, 3)} undoId={undoable?.id} busy={undo.isPending} onUndo={() => {
           if (!window.confirm("Undo this entry? The lead goes back to how it was before it (stage, call-again time, demo). The entry is removed from the history.")) return;
           undo.mutate(undefined, { onSuccess: ({ calendar }) => toast({ title: "Entry undone", description: `${lead.name} is back as it was${calendar?.status === "removed" ? " · demo taken off the calendar" : ""}. Log it again the right way.` }), onError: (e: Error) => toast({ title: "Could not undo", description: e.message, variant: "destructive" }) });
         }} />
-        {activities.length > 3 && <button type="button" className="mt-1 text-sm text-primary underline min-h-[36px]" onClick={() => setShowAll((v) => !v)} data-testid="history-toggle">{showAll ? "Show fewer" : `Show all ${activities.length}`}</button>}
+        {activities.length > 3 && <button type="button" className="mt-1 text-sm text-primary underline min-h-[40px]" onClick={() => setShowAll((v) => !v)} data-testid="history-toggle">{showAll ? "Show fewer" : `Show all ${activities.length}`}</button>}
       </div>
 
       <EditDialog lead={lead} users={users} open={editing} onOpenChange={setEditing} onDeleted={onDeleted} />

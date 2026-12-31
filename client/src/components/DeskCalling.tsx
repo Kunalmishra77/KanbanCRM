@@ -45,11 +45,11 @@ export function DeskCalling({ leads, users, selectedId, onSelect }: { leads: Des
   const nextAfter = (id: string) => { const i = queue.findIndex((l) => l.id === id); return queue[i + 1]?.id ?? queue.find((l) => l.id !== id)?.id ?? null; };
   const hasNext = !!current && queue.some((l) => l.id !== current.id);
 
-  const tab = (on: boolean) => cn("shrink-0 rounded-lg px-3 h-9 text-sm transition-colors", on ? "bg-background shadow font-medium" : "text-muted-foreground");
+  const tab = (on: boolean) => cn("shrink-0 rounded-lg px-4 h-10 text-sm transition-colors", on ? "bg-background shadow font-medium" : "text-muted-foreground");
 
   return (
     <div className="grid gap-4 lg:grid-cols-[330px_minmax(0,1fr)]" data-testid="desk-calling">
-      <aside className={cn("space-y-3 lg:sticky lg:top-0 lg:self-start", showQueue ? "block" : "hidden lg:block")} data-testid="queue">
+      <aside className={cn("space-y-4 lg:sticky lg:top-0 lg:self-start", showQueue ? "block" : "hidden lg:block")} data-testid="queue">
         <div className="flex gap-1 rounded-xl border bg-muted/30 p-1" role="tablist" aria-label="Whose leads">
           <button type="button" role="tab" aria-selected={scope === "mine"} onClick={() => setScope("mine")} className={cn(tab(scope === "mine"), "flex-1")} data-testid="scope-mine">My leads</button>
           {myDemos > 0 && <button type="button" role="tab" aria-selected={scope === "demos"} onClick={() => setScope("demos")} className={cn(tab(scope === "demos"), "flex-1")} data-testid="scope-demos">My demos <span className="text-xs">{myDemos}</span></button>}
@@ -60,8 +60,8 @@ export function DeskCalling({ leads, users, selectedId, onSelect }: { leads: Des
             <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className={tab(view === id)} data-testid={`view-${id}`}>{label} <span className="text-xs text-muted-foreground">{n}</span></button>
           ))}
         </div>
-        <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone or company" className="pl-9 h-10" data-testid="queue-search" /></div>
-        <div className="space-y-1.5 max-h-[60vh] lg:max-h-[calc(100vh-18rem)] overflow-y-auto pr-1" data-testid="queue-list">
+        <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone or company" className="pl-10 h-10" data-testid="queue-search" /></div>
+        <div className="space-y-2 max-h-[60vh] lg:max-h-[calc(100vh-18rem)] overflow-y-auto pr-1" data-testid="queue-list">
           {queue.length === 0 && (
             <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground" data-testid="queue-empty">
               <CheckCircle2 className="h-6 w-6 mx-auto mb-2 text-green-500" />
@@ -77,16 +77,16 @@ export function DeskCalling({ leads, users, selectedId, onSelect }: { leads: Des
               <div key={l.id}>
               {showHead && <p className="px-1 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground" data-testid={`section-${sec}`}>{SECTION[sec]}</p>}
               <button type="button" onClick={() => { onSelect(l.id); setShowQueue(false); }} data-testid={`queue-${l.id}`} aria-current={current?.id === l.id}
-                className={cn("w-full text-left rounded-xl border p-2.5 transition-colors min-h-[56px]", current?.id === l.id ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/50")}>
+                className={cn("w-full text-left rounded-xl border p-2 transition-colors min-h-[56px]", current?.id === l.id ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/50")}>
                 <div className="flex items-center gap-2">
-                  {l.temperature && <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", TEMP_TONE[l.temperature])} title={l.temperature} />}
+                  {l.temperature && <span className={cn("h-2 w-2 rounded-full shrink-0", TEMP_TONE[l.temperature])} title={l.temperature} />}
                   <span className="font-semibold text-sm truncate">{l.name}</span>
                   <span className="ml-auto text-xs text-muted-foreground shrink-0 tabular-nums" title="Touches logged">×{l.frequency}</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_TONE[l.status])}>{l.status}</span>
-                  {(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <span className="rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 text-xs font-medium" data-testid={`notlifting-${l.id}`}>Not lifting ×{l.attemptsSinceConnect}</span>}
-                  <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", TONE[fu.tone])}>{fu.label}</span>
+                <div className="flex flex-wrap items-center gap-2 mt-1">
+                  <span className={cn("rounded-full px-2 py-1 text-xs font-medium", STATUS_TONE[l.status])}>{l.status}</span>
+                  {(l.attemptsSinceConnect ?? 0) >= 2 && !isClosed(l.status) && <span className="rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-1 text-xs font-medium" data-testid={`notlifting-${l.id}`}>Not lifting ×{l.attemptsSinceConnect}</span>}
+                  <span className={cn("rounded-full border px-2 py-1 text-xs font-medium", TONE[fu.tone])}>{fu.label}</span>
                   {scope === "all" && l.ownerName && <span className="text-xs text-muted-foreground">{l.ownerName}</span>}
                 </div>
                 {l.nextStep && !isClosed(l.status) && <p className="text-xs text-muted-foreground mt-1 truncate" data-testid={`qstep-${l.id}`}>{l.nextStep}</p>}
@@ -97,9 +97,9 @@ export function DeskCalling({ leads, users, selectedId, onSelect }: { leads: Des
         </div>
       </aside>
 
-      <section className="min-w-0 space-y-3">
+      <section className="min-w-0 space-y-4">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="lg:hidden min-h-[40px] gap-1.5" onClick={() => setShowQueue((s) => !s)} data-testid="toggle-queue"><List className="h-4 w-4" />Queue ({queue.length})</Button>
+          <Button variant="outline" size="sm" className="lg:hidden min-h-[40px] gap-2" onClick={() => setShowQueue((s) => !s)} data-testid="toggle-queue"><List className="h-4 w-4" />Queue ({queue.length})</Button>
           {current && idx >= 0 && (
             <div className="flex items-center gap-1 ml-auto" data-testid="queue-position">
               <Button variant="outline" size="icon" className="h-10 w-10" disabled={idx <= 0} onClick={() => onSelect(queue[idx - 1].id)} aria-label="Previous lead"><ChevronLeft className="h-4 w-4" /></Button>

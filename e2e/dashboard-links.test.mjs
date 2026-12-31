@@ -61,7 +61,7 @@ async function as(me, visible) {
   return ctx.newPage();
 }
 const titles = async (p) => (await p.locator('h3').allInnerTexts()).filter((t) => /Sales call|login bug|own task|Finished report|Late invoice|Next month|Soon task|Old done|Founder own|Cold client/.test(t)).sort();
-const allBoard = async (p) => { const out = []; for (const tab of ['To Do', 'In Progress', 'Review', 'Done']) { await p.getByRole('tab', { name: new RegExp('^' + tab) }).click(); await p.waitForTimeout(300); out.push(...await titles(p)); } return out.sort(); };
+const allBoard = async (p) => { const out = []; for (const tab of ['Backlog', 'To Do', 'In Progress', 'Review', 'Done']) { await p.getByRole('tab', { name: new RegExp('^' + tab) }).click(); await p.waitForTimeout(300); out.push(...await titles(p)); } return out.sort(); };
 
 // Founder
 let p = await as(founder, stories);

@@ -108,11 +108,11 @@ export default function Clients() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">Clients</h1>
         </div>
-        <div className="flex w-full sm:w-auto flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+        <div className="flex w-full sm:w-auto flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
           {(
             <Button
               className="w-full sm:w-auto gap-2"
@@ -133,9 +133,9 @@ export default function Clients() {
             {CLIENT_STAGES.map((s) => {
               const count = clients.filter((c: any) => c.stage === s).length;
               return (
-                <TabsTrigger key={s} value={s} className="shrink-0 gap-1.5 px-2 sm:px-3 text-xs sm:text-sm font-medium">
+                <TabsTrigger key={s} value={s} className="shrink-0 gap-2 px-2 sm:px-4 text-xs sm:text-sm font-medium">
                   {s}
-                  <Badge variant="secondary" className="h-5 px-1.5 py-0 text-xs text-muted-foreground font-normal">
+                  <Badge variant="secondary" className="h-5 px-2 py-0 text-xs text-muted-foreground font-normal">
                     {count}
                   </Badge>
                 </TabsTrigger>
@@ -152,7 +152,7 @@ export default function Clients() {
               </div>
             ) : (
               // Container queries: the row follows the space left beside the sidebar, not the window
-              <div className="@container flex flex-col gap-3 w-full">
+              <div className="@container flex flex-col gap-4 w-full">
                 {filteredClients.map((client: ClientData) => {
                   const progress = getClientProgress(client, stories);
                   const health = getHealthScore(client, stories);
@@ -168,7 +168,7 @@ export default function Clients() {
                     <div key={client.id} className="w-full">
                       <Card className="w-full shadow-none">
                         {/* Phone: name, revenue, progress, then badges and actions */}
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 p-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @2xl:gap-y-3 @5xl:grid-cols-[minmax(0,1.3fr)_10rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 p-4 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @2xl:gap-y-4 @5xl:grid-cols-[minmax(0,1.3fr)_10rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
 
                           {/* Client Identity & Industry */}
                           <div className="col-span-2 min-w-0 @2xl:row-start-1 @5xl:col-span-1 @5xl:col-start-1">
@@ -180,11 +180,11 @@ export default function Clients() {
 
                           {/* Stage & Health Badges */}
                           <div className="col-start-1 flex flex-wrap items-center gap-2 @max-2xl:order-1 @2xl:col-start-3 @2xl:row-start-2 @2xl:justify-end @5xl:col-start-2 @5xl:row-start-1 @5xl:justify-start">
-                            <Badge variant="outline" className={cn("border-0 text-xs px-2 py-0.5 rounded-full", health.color)}>
+                            <Badge variant="outline" className={cn("border-0 text-xs px-2 py-1 rounded-full", health.color)}>
                               {health.label}
                             </Badge>
                             <Badge variant="outline" className={cn(
-                              "border-0 text-xs px-2 py-0.5 rounded-full",
+                              "border-0 text-xs px-2 py-1 rounded-full",
                               client.stage === 'Hot' ? "bg-red-500/10 text-red-600 dark:text-red-300" :
                               client.stage === 'Warm' ? "bg-orange-500/10 text-orange-600 dark:text-orange-300" :
                               client.stage === 'Dropped' ? "bg-gray-500/10 text-foreground/80" :
@@ -199,7 +199,7 @@ export default function Clients() {
                             <div className="col-span-2 min-w-0 space-y-1 @2xl:col-span-1 @2xl:col-start-1 @2xl:row-start-2 @5xl:col-start-3 @5xl:row-start-1">
                               <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs">
                                 <span className="text-muted-foreground flex items-center gap-1">
-                                  <Receipt className="h-3.5 w-3.5" />
+                                  <Receipt className="h-4 w-4" />
                                   Revenue Collected
                                 </span>
                                 <span className="font-semibold tabular-nums">
@@ -251,7 +251,7 @@ export default function Clients() {
 
                           {/* Quick details action & dropdown */}
                           <div className="col-start-2 flex items-center justify-end gap-1 @max-2xl:order-1 @2xl:col-start-3 @2xl:row-start-1 @5xl:col-start-5">
-                            <Button asChild variant="ghost" size="sm" className="h-10 sm:h-9 text-xs">
+                            <Button asChild variant="ghost" size="sm" className="h-10 sm:h-10 text-xs">
                               <Link href={`/clients/${client.id}`}>View Details</Link>
                             </Button>
                             {(

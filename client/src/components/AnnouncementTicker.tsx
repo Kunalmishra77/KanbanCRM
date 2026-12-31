@@ -31,9 +31,9 @@ export function AnnouncementTicker() {
         tabIndex={copy === 0 ? 0 : -1}
         aria-hidden={copy === 1}
         onClick={() => setLocation(`/announcements?id=${a.id}`)}
-        className="inline-flex items-center gap-2 px-5 text-sm whitespace-nowrap hover:text-primary focus:outline-none focus-visible:underline"
+        className="inline-flex items-center gap-2 px-6 text-sm whitespace-nowrap hover:text-primary focus:outline-none focus-visible:underline"
       >
-        {a.isPinned ? <Pin className="h-3.5 w-3.5 text-primary shrink-0" /> : <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />}
+        {a.isPinned ? <Pin className="h-4 w-4 text-primary shrink-0" /> : <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />}
         <span className="font-semibold">{a.title}</span>
         <span className="text-muted-foreground">— {a.body.length > 120 ? `${a.body.slice(0, 120)}…` : a.body}</span>
       </button>
@@ -44,7 +44,7 @@ export function AnnouncementTicker() {
       <button
         type="button"
         onClick={() => setLocation("/announcements")}
-        className="flex shrink-0 items-center gap-2 bg-primary px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white dark:text-primary-foreground"
+        className="flex shrink-0 items-center gap-2 bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white dark:text-primary-foreground"
       >
         <Megaphone className="h-4 w-4" />
         <span className="hidden sm:inline">Announcements</span>

@@ -35,7 +35,7 @@ export default function Login() {
             {loginError && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 dark:border-red-500/40 bg-red-50 dark:bg-red-500/20 px-3 py-2 text-sm text-red-700 dark:text-red-300"
+                className="rounded-lg border border-red-200 dark:border-red-500/40 bg-red-50 dark:bg-red-500/20 px-4 py-2 text-sm text-red-700 dark:text-red-300"
                 data-testid="login-error"
               >
                 {loginError === "not_registered"

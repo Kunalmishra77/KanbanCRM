@@ -29,7 +29,7 @@ export function LeadNotes({ leadId }: { leadId: string }) {
         ) : (
           <div className="space-y-4">
             {comments.map((comment: any) => (
-              <div key={comment.id} className="flex gap-3">
+              <div key={comment.id} className="flex gap-4">
                 <Avatar className="h-8 w-8 mt-1">
                   <AvatarFallback>{comment.authorName?.charAt(0) || 'U'}</AvatarFallback>
                 </Avatar>
@@ -40,7 +40,7 @@ export function LeadNotes({ leadId }: { leadId: string }) {
                       {new Date(comment.createdAt).toLocaleString()}
                     </span>
                   </div>
-                  <div className="text-sm bg-background/90 text-foreground p-3 rounded-md border shadow-sm whitespace-pre-wrap">
+                  <div className="text-sm bg-background/90 text-foreground p-4 rounded-md border shadow-sm whitespace-pre-wrap">
                     {comment.body}
                   </div>
                 </div>

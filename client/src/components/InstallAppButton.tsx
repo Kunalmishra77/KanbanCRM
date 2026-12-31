@@ -37,7 +37,7 @@ export function InstallAppButton({ variant = "icon" }: InstallAppButtonProps) {
           variant="outline"
           size="sm"
           onClick={handleClick}
-          className="h-9 gap-2 rounded-full border-primary/30 bg-white/60 dark:bg-white/[0.08] text-primary hover:bg-primary/10"
+          className="h-10 gap-2 rounded-full border-primary/30 bg-white/60 dark:bg-white/[0.08] text-primary hover:bg-primary/10"
           aria-label="Install AGENTiX app"
           data-testid="button-install-app"
         >
@@ -64,27 +64,27 @@ export function InstallAppButton({ variant = "icon" }: InstallAppButtonProps) {
           </DialogHeader>
 
           {isIOS ? (
-            <ol className="space-y-3 text-sm">
-              <li className="flex items-start gap-3">
-                <Share className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <ol className="space-y-4 text-sm">
+              <li className="flex items-start gap-4">
+                <Share className="mt-1 h-4 w-4 shrink-0 text-primary" />
                 <span>Open this page in <b>Safari</b> and tap the <b>Share</b> button.</span>
               </li>
-              <li className="flex items-start gap-3">
-                <PlusSquare className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <li className="flex items-start gap-4">
+                <PlusSquare className="mt-1 h-4 w-4 shrink-0 text-primary" />
                 <span>Choose <b>Add to Home Screen</b>, then tap <b>Add</b>.</span>
               </li>
             </ol>
           ) : (
-            <ol className="space-y-3 text-sm">
-              <li className="flex items-start gap-3">
-                <MoreVertical className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <ol className="space-y-4 text-sm">
+              <li className="flex items-start gap-4">
+                <MoreVertical className="mt-1 h-4 w-4 shrink-0 text-primary" />
                 <span>
                   In <b>Chrome</b> or <b>Edge</b>, open the browser menu (<b>⋮</b>) and choose{" "}
                   <b>Install AGENTiX</b> (or <b>Add to Home screen</b> on Android).
                 </span>
               </li>
-              <li className="flex items-start gap-3">
-                <Download className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <li className="flex items-start gap-4">
+                <Download className="mt-1 h-4 w-4 shrink-0 text-primary" />
                 <span>
                   On desktop you can also click the install icon at the right end of the address bar.
                 </span>
@@ -92,7 +92,7 @@ export function InstallAppButton({ variant = "icon" }: InstallAppButtonProps) {
             </ol>
           )}
           {!isIOS && (
-            <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="install-already-note">
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm" data-testid="install-already-note">
               <p className="font-medium">Nothing happens, or you see "Open in app" in the address bar?</p>
               <p className="mt-1 text-muted-foreground">
                 Then AGENTiX is already installed on this computer, so the browser will not install it again, and it keeps the

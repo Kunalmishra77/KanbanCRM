@@ -143,7 +143,7 @@ export default function Dashboard() {
   const salesAllowed = perms.viewSales(user as any);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">{greeting}, {user?.firstName || 'there'}</h1>
         <p className="text-sm text-muted-foreground">{format(new Date(), 'EEEE, d MMMM')}</p>
@@ -155,7 +155,7 @@ export default function Dashboard() {
         <div className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/30 p-1 w-full sm:w-fit" role="tablist" aria-label="Dashboard" data-testid="dashboard-tabs">
           {tabs.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={activeTab === t.id} onClick={() => pickTab(t.id)} data-testid={`dash-tab-${t.id}`}
-              className={cn("shrink-0 rounded-lg border px-4 h-9 text-sm transition-colors", activeTab === t.id ? "bg-card border-border text-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
+              className={cn("shrink-0 rounded-lg border px-4 h-10 text-sm transition-colors", activeTab === t.id ? "bg-card border-border text-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>
               {t.label}
             </button>
           ))}
@@ -181,7 +181,7 @@ export default function Dashboard() {
 
       {activeTab === 'business' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 [&>*]:min-w-0">
             {canViewFinance && (
               <Kpi title="Expected Revenue" value={`₹${totalExpected.toLocaleString('en-IN')}`} icon={IndianRupee}
                 onClick={() => setLocation('/insights/revenue')} testId="stat-card-revenue">
@@ -209,11 +209,11 @@ export default function Dashboard() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="text-base">Expected vs Received Revenue</CardTitle>
                   <div className="flex items-center gap-4 text-xs">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded" style={{ background: EXPECTED_FILL }} />
                       <span className="text-muted-foreground">Expected</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded bg-primary" />
                       <span className="text-muted-foreground">Received</span>
                     </div>
@@ -285,9 +285,9 @@ export default function Dashboard() {
                     <span className="text-xs text-muted-foreground">Clients</span>
                   </div>
                 </div>
-                <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-3">
+                <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-4">
                   {statusDistribution.map((item) => (
-                    <div key={item.name} className="flex items-center gap-1.5 text-xs">
+                    <div key={item.name} className="flex items-center gap-2 text-xs">
                       <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
                       <span className="text-muted-foreground">{item.name}</span>
                       <span className="font-medium tabular-nums">{item.value}</span>
@@ -313,7 +313,7 @@ export default function Dashboard() {
                     </Button>}
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-3 p-4 pt-0">
+                <CardContent className="space-y-4 p-4 pt-0">
                   {editingTarget ? (
                     <div className="flex flex-wrap gap-2 items-center">
                       <span className="text-muted-foreground">₹</span>
@@ -343,9 +343,9 @@ export default function Dashboard() {
 
           {/* HR/Owner: Leads Pipeline Summary */}
           {canManageTeam && (
-            <div className="space-y-3">
+            <div className="space-y-4">
               <h2 className="text-lg font-semibold">Leads Pipeline Summary</h2>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 [&>*]:min-w-0">
                 {['New', 'Contacted', 'Proposal Sent', 'Negotiation'].map(stage => {
                   const stageLeads = leads.filter(l => l.stage === stage);
                   const totalValue = stageLeads.reduce((acc, l) => acc + Number(l.estimatedValue || 0), 0);
@@ -361,9 +361,9 @@ export default function Dashboard() {
 
           {/* Payroll Summary */}
           {canViewPayroll && (
-            <div className="space-y-3">
+            <div className="space-y-4">
               <h2 className="text-lg font-semibold">Payroll Overview</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
                 <Kpi title="This Month Salary" value={`₹${currentMonthSalary.toLocaleString('en-IN')}`} icon={IndianRupee} onClick={() => setLocation('/salary')}>
                   <p>{monthLabel}</p>
                 </Kpi>
@@ -417,13 +417,13 @@ function Kpi({ title, value, icon: Icon, onClick, testId, className = '', childr
   return (
     <Card role="button" tabIndex={0} onClick={onClick} onKeyDown={onKeyDown} data-testid={testId}
       className={`cursor-pointer transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}>
-      <CardContent className="p-3 sm:p-4">
+      <CardContent className="p-4 sm:p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
           {Icon && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />}
         </div>
         <div className="mt-1 text-xl sm:text-2xl font-semibold tabular-nums tracking-tight text-foreground break-words">{value}</div>
-        <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">{children}</div>
+        <div className="mt-1 space-y-1 text-xs text-muted-foreground">{children}</div>
       </CardContent>
     </Card>
   );

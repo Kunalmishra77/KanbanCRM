@@ -78,12 +78,12 @@ function MentionItem({ m, onDone, resolved }: { m: Mention; onDone?: () => void;
         </span>
       </button>
       {!resolved && !replying && (
-        <div className="flex gap-2 mt-1.5">
-          <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => setReplying(true)} data-testid="mention-reply">
-            <CornerDownRight className="h-3.5 w-3.5" /> Reply
+        <div className="flex gap-2 mt-2">
+          <Button size="sm" variant="outline" className="h-8 gap-2" onClick={() => setReplying(true)} data-testid="mention-reply">
+            <CornerDownRight className="h-4 w-4" /> Reply
           </Button>
-          <Button size="sm" variant="ghost" className="h-8 gap-1.5 text-muted-foreground" onClick={onDone} title="No reply needed" data-testid="mention-done">
-            <Check className="h-3.5 w-3.5" /> Done
+          <Button size="sm" variant="ghost" className="h-8 gap-2 text-muted-foreground" onClick={onDone} title="No reply needed" data-testid="mention-done">
+            <Check className="h-4 w-4" /> Done
           </Button>
         </div>
       )}
@@ -93,7 +93,7 @@ function MentionItem({ m, onDone, resolved }: { m: Mention; onDone?: () => void;
           <div className="flex gap-2 justify-end">
             <Button size="sm" variant="ghost" className="h-8" onClick={() => setReplying(false)}>Cancel</Button>
             <Button size="sm" className="h-8 text-white" disabled={!text.trim() || createComment.isPending} onClick={send} data-testid="mention-reply-send">
-              {createComment.isPending && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}Send reply
+              {createComment.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Send reply
             </Button>
           </div>
         </div>

@@ -28,7 +28,7 @@ function TeamPerformanceContent() {
 
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Team Performance</h1>
 
-          <div className="grid grid-cols-1 [&>*]:min-w-0 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 [&>*]:min-w-0 gap-4 sm:grid-cols-3">
             {[
               { label: "Total Assigned Tasks", value: totalAssigned, icon: Users },
               { label: "Total Completed", value: totalCompleted, icon: CheckCircle2 },
@@ -50,7 +50,7 @@ function TeamPerformanceContent() {
             {teamStats?.map((stat: any) => (
               <Card key={stat.user.id}>
                 <CardContent className="p-4">
-                  <div className="flex items-center gap-3 mb-4">
+                  <div className="flex items-center gap-4 mb-4">
                     <Avatar className="h-10 w-10 rounded-full">
                       <AvatarImage src={stat.user.profileImageUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${stat.user.firstName}`} />
                       <AvatarFallback>{(stat.user.firstName || 'U').charAt(0)}</AvatarFallback>
@@ -61,7 +61,7 @@ function TeamPerformanceContent() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="text-xs text-muted-foreground">Assigned</p>
                       <p className="text-xl font-semibold tabular-nums">{stat.totalAssigned}</p>

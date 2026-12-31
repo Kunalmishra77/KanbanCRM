@@ -48,7 +48,7 @@ export default function Settings() {
 
       <div className="grid gap-4 [&>*]:min-w-0">
         <Card data-testid="card-install-app">
-          <CardHeader className="flex flex-row items-center gap-3 space-y-0 pb-4">
+          <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-4">
             <MonitorSmartphone className="h-5 w-5 shrink-0 text-muted-foreground" />
             <div>
               <CardTitle>Desktop &amp; mobile app</CardTitle>
@@ -61,7 +61,7 @@ export default function Settings() {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center gap-3 space-y-0 pb-4">
+          <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-4">
             <User className="h-5 w-5 shrink-0 text-muted-foreground" />
             <CardTitle>Profile</CardTitle>
           </CardHeader>
@@ -83,14 +83,14 @@ export default function Settings() {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center gap-3 space-y-0 pb-4">
+          <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-4">
             <Palette className="h-5 w-5 shrink-0 text-muted-foreground" />
             <CardTitle>Appearance</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-3">
+            <div className="space-y-4">
               <Label className="text-sm font-medium">Theme</Label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {themeOptions.map((option) => (
                   <Button
                     key={option.value}
@@ -121,15 +121,15 @@ export default function Settings() {
         </Card>
         {isFounder && (
           <Card>
-            <CardHeader className="flex flex-row flex-wrap items-center gap-3 space-y-0 pb-4">
+            <CardHeader className="flex flex-row flex-wrap items-center gap-4 space-y-0 pb-4">
               <Users className="h-5 w-5 shrink-0 text-muted-foreground" />
               <CardTitle className="flex-1">User Role Management</CardTitle>
               <Button size="sm" onClick={() => setShowAddMember(true)}>Add Member</Button>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-4">
               {(allUsers as any[]).map((u: any) => (
-                <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border">
-                  <div className="flex items-center gap-3 min-w-0">
+                <div key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border">
+                  <div className="flex items-center gap-4 min-w-0">
                     <Avatar className="h-8 w-8 shrink-0">
                       <AvatarImage src={u.profileImageUrl || undefined} />
                       <AvatarFallback className="text-xs">{u.firstName?.charAt(0)}{u.lastName?.charAt(0)}</AvatarFallback>

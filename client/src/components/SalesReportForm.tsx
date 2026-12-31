@@ -74,39 +74,39 @@ export function SalesReportForm({ storyId, storyTitle, occurrenceDate, canEdit }
         Fill in today's numbers and save. They go straight to the Sales dashboard, so you do not need to type them in a comment. The team lead's report is the team total: team members' reports must add up to it.
       </p>
       {fromDesk && (
-        <p className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs" data-testid="sales-from-desk">
+        <p className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs" data-testid="sales-from-desk">
           Filled automatically from your Lead Desk work, and it updates as you log calls. Add the deal value, target and reason yourself. If you change a number by hand, it stops updating by itself.
         </p>
       )}
       {!fromDesk && canEdit && product === "agentix" && desk?.any && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 px-3 py-2 text-xs" data-testid="sales-desk-offer">
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 px-4 py-2 text-xs" data-testid="sales-desk-offer">
           <span className="flex-1 min-w-[12rem]">Lead Desk shows {desk.calls} calls, {desk.connected} connected, {desk.followUps} follow-ups, {desk.demosBooked} demos booked, {desk.demosDone} demos done, {desk.orders} won for this day.</span>
           <Button type="button" size="sm" variant="outline" onClick={useDesk} data-testid="sales-use-desk">Use Lead Desk numbers</Button>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
           <Label htmlFor="sales-product" className="text-xs">Product</Label>
           <select id="sales-product" value={product} onChange={(e) => setProduct(e.target.value)} disabled={!canEdit} data-testid="sales-product"
-            className="w-full h-10 rounded-md border border-input bg-white/60 dark:bg-white/[0.08] px-3 text-sm">
+            className="w-full h-10 rounded-md border border-input bg-white/60 dark:bg-white/[0.08] px-4 text-sm">
             {SALES_PRODUCTS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="sales-date" className="text-xs">Numbers for</Label>
           <Input id="sales-date" type="date" value={date} max={istDate()} onChange={(e) => setDate(e.target.value)} disabled={!canEdit} className="h-10" data-testid="sales-date" />
         </div>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
         {fields.map((f) => (
-          <div key={f.key} className="space-y-1.5">
+          <div key={f.key} className="space-y-2">
             <Label htmlFor={`sales-${f.key}`} className="text-xs">{f.label}</Label>
             <Input id={`sales-${f.key}`} inputMode={f.money ? "decimal" : "numeric"} placeholder="0" value={vals[f.key] ?? ""} disabled={!canEdit}
               onChange={(e) => setVals((v) => ({ ...v, [f.key]: e.target.value }))} className="h-10" data-testid={`sales-${f.key}`} />
           </div>
         ))}
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="sales-reason" className="text-xs">Reason, if the target was not achieved</Label>
         <Textarea id="sales-reason" value={reason} onChange={(e) => setReason(e.target.value)} disabled={!canEdit} rows={2} className="resize-none" data-testid="sales-reason" />
       </div>

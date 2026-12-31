@@ -43,7 +43,7 @@ export function MultiPicker({
           type="button"
           data-testid={testId}
           className={cn(
-            "flex h-9 max-w-[220px] items-center gap-1.5 rounded-lg border px-3 text-sm transition-colors",
+            "flex h-10 max-w-[220px] items-center gap-2 rounded-lg border px-4 text-sm transition-colors",
             selected.length > 0
               ? "border-primary/50 bg-primary/10 text-primary font-medium"
               : "border-border bg-white/50 dark:bg-white/[0.08] text-foreground hover:bg-muted/50",
@@ -53,7 +53,7 @@ export function MultiPicker({
           <span className="truncate">{label}</span>
           {selected.length > 0 ? (
             <X
-              className="h-3.5 w-3.5 shrink-0 opacity-70 hover:opacity-100"
+              className="h-4 w-4 shrink-0 opacity-70 hover:opacity-100"
               aria-label={`Clear ${noun} filter`}
               onClick={(e) => {
                 e.stopPropagation();
@@ -61,7 +61,7 @@ export function MultiPicker({
               }}
             />
           ) : (
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" />
+            <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
           )}
         </button>
       </PopoverTrigger>
